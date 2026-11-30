@@ -14,17 +14,10 @@ You can also start from existing patterns (BOM.xml, DXF) or a mesh with UV seams
 
 ## Requirements
 
-Windows 64-bit / Blender 5.2 / NVIDIA GeForce RTX 20, 30, 40 or 50 series. Mac is not supported. See [Installation and prerequisites](install.md) for details.
+Windows 64-bit / Blender 5.2 / NVIDIA GeForce RTX 20, 30, 40 or 50 series. Mac is not supported.
+This is an **alpha version**. Screens and steps will keep changing, and saved .blend files may not open in a later version.
 
-## Installation
-
-Open the **[Extensions installation page](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/)** and drag its button into Blender. See [Installation and prerequisites](install.md) for the first-time steps and how to add the physics engine used for simulation.
-
-## Getting started
-
-After installing, dress one garment from start to finish with [Your first garment](first-garment.md).
-
-This is an **alpha version**. Features are missing, and the screens and steps will keep changing. Saved .blend files may not open in a later version. Use the guide corresponding to your installed version.
+Install by dragging the button on the [Extensions installation page](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/) into Blender. For the steps, start from "Installation and prerequisites" in the table below.
 
 Some screenshots use the Japanese UI. The English captions and surrounding text explain the corresponding controls.
 

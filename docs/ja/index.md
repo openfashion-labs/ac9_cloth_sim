@@ -14,17 +14,10 @@ Blender の中で、2D の型紙と 3D の服を行き来しながら服を作�
 
 ## 動作環境
 
-Windows 64ビット / Blender 5.2 / NVIDIA GeForce RTX 20・30・40・50シリーズ。Mac は対象外です。詳しくは「[インストールと前提](install.md)」をご覧ください。
+Windows 64ビット / Blender 5.2 / NVIDIA GeForce RTX 20・30・40・50シリーズ。Mac は対象外です。
+いまは **α版** です。画面と手順はこれからも変わり、保存した .blend が次の版で開けない場合があります。
 
-## インストール
-
-**[Extensionsの導入ページ](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/)** を開き、ボタンを Blender へドラッグ＆ドロップします。初めての手順と、シミュレーションに使う物理エンジンの入れ方は「[インストールと前提](install.md)」をご覧ください。
-
-## はじめる
-
-入れたら「[はじめての 1 着](first-garment.md)」で、1 着を最後まで着せてみてください。
-
-いまは **α版** です。機能は足りず、画面と手順はこれからも変わります。保存した .blend が次の版で開けない場合があります。インストールした版に対応する説明書を使ってください。
+[Extensionsの導入ページ](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/)のボタンを Blender へドラッグして入れます。手順は下の表の「インストールと前提」から順にどうぞ。
 
 ## 読む順番
 
