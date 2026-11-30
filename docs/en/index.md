@@ -4,14 +4,29 @@ sidebar_position: 1
 slug: /
 ---
 
-# AC9 Cloth Sim Manual
+# AC9 Cloth Sim
 
-Install from the **[Extensions installation page](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/)** by dragging its button into Blender. See [Installation and prerequisites](install.md) for the steps.
+A Blender add-on for making garments while moving between 2D patterns and 3D clothes.
+Draw patterns, sew them together, dress an avatar, and check the silhouette and drape with a physics simulation.
+You can also start from existing patterns (BOM.xml, DXF) or a mesh with UV seams.
 
-Some screenshots use the Japanese UI. The English captions and surrounding text explain the corresponding controls; an English page does not imply that every screenshot shows the English UI.
+<!-- The owner will add the entry image or video -->
 
-This is the manual for a Blender add-on for making garments while moving between 2D patterns and 3D clothes. Draw patterns, sew them together, dress an avatar, and check the silhouette and drape with a physics simulation.
-It is currently an **alpha version**. Use the guide corresponding to your installed version. Features are missing, and the screens and steps will keep changing.
+## Requirements
+
+Windows 64-bit / Blender 5.2 / NVIDIA GeForce RTX 20, 30, 40 or 50 series. Mac is not supported. See [Installation and prerequisites](install.md) for details.
+
+## Installation
+
+Open the **[Extensions installation page](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/)** and drag its button into Blender. See [Installation and prerequisites](install.md) for the first-time steps and how to add the physics engine used for simulation.
+
+## Getting started
+
+After installing, dress one garment from start to finish with [Your first garment](first-garment.md).
+
+This is an **alpha version**. Features are missing, and the screens and steps will keep changing. Saved .blend files may not open in a later version. Use the guide corresponding to your installed version.
+
+Some screenshots use the Japanese UI. The English captions and surrounding text explain the corresponding controls.
 
 ## Reading order
 

@@ -17,19 +17,7 @@ Windows 64ビット / Blender 5.2 / NVIDIA GeForce RTX 20・30・40・50シリ�
 
 ## インストール
 
-**[Extensionsの導入ページを開く](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/)**
-
-1. 導入ページの本体のボタンを、Blender 5.2の画面へドラッグ＆ドロップします。
-2. 初めてのときは配布元の追加を確認し、同じボタンをもう一度ドラッグします。以後の更新はBlenderの拡張機能の画面に届きます。
-3. シミュレーションに使う物理エンジン Newton は、アドオン設定の「物理エンジンを入れる」から追加します。対応する Newton が変わらない本体更新では、Newton 自体を再ダウンロードせずに使えます。
-
-<details>
-<summary>ZIPから手動でインストールする場合</summary>
-
-[最新のRelease](https://github.com/openfashion-labs/ac9_cloth_sim/releases/latest)のAssetsから全部入りZIP（`ac9_cloth_sim-<版>-full.zip`）を選び、展開せずに使います。
-手動で入れた場合、更新は自動で届きません。詳しい手順は説明書をご覧ください。
-
-</details>
+**[インストールの手順（説明書）](https://openfashion-labs.github.io/ac9_cloth_sim/ja/install/)** — [Extensionsの導入ページ](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/)のボタンを Blender へドラッグ＆ドロップして入れます。初めての手順・物理エンジンの入れ方・ZIP から手動で入れる方法は、説明書にまとめています。
 
 ## 困ったとき
 

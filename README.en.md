@@ -17,19 +17,7 @@ This is alpha software. Features and controls may change. Saved .blend files may
 
 ## Installation
 
-**[Open the Extensions installation page](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/)**
-
-1. Drag the add-on's button from that page into a Blender 5.2 window.
-2. The first time, confirm adding the repository, then drag the same button again. Later updates appear in Blender's extensions screen.
-3. Add Newton, the physics engine used for simulation, with **Install Runtime** in the add-on preferences. Add-on updates that keep the same compatible Newton reuse it without downloading Newton again.
-
-<details>
-<summary>Manual ZIP installation</summary>
-
-Choose the all-in-one ZIP (`ac9_cloth_sim-<version>-full.zip`) from the Assets of the [latest Release](https://github.com/openfashion-labs/ac9_cloth_sim/releases/latest) and use it without extracting it.
-A manual installation does not receive updates automatically. See the user guide for installation steps.
-
-</details>
+**[Installation steps (user guide)](https://openfashion-labs.github.io/ac9_cloth_sim/install/)** — drag the button on the [Extensions installation page](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/) into Blender. The user guide covers the first-time steps, adding the physics engine, and manual ZIP installation.
 
 ## Help
 
