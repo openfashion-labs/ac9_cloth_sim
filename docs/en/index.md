@@ -10,7 +10,7 @@ Install from the **[Extensions installation page](https://openfashion-labs.githu
 
 Some screenshots use the Japanese UI. The English captions and surrounding text explain the corresponding controls; an English page does not imply that every screenshot shows the English UI.
 
-This is the manual for an add-on that loads garment patterns in Blender, sews them together, puts them on an avatar, and lets you check how the cloth settles.
+This is the manual for a Blender add-on for making garments while moving between 2D patterns and 3D clothes. Draw patterns, sew them together, dress an avatar, and check the silhouette and drape with a physics simulation.
 It is currently an **alpha version**. Use the guide corresponding to your installed version. Features are missing, and the screens and steps will keep changing.
 
 ## Reading order

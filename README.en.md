@@ -2,8 +2,9 @@
 
 [日本語](README.md)
 
-A Blender add-on for importing and editing garment patterns, sewing them together and dressing an avatar.
-Edit a pattern, dress the avatar again, and check how the cloth settles with a physics simulation.
+A Blender add-on for making garments while moving between 2D patterns and 3D clothes.
+Draw patterns, sew them together, dress an avatar, and check the silhouette and drape with a physics simulation.
+You can also start from existing patterns (BOM.xml, DXF) or a mesh with UV seams.
 
 **[User guide (English)](https://openfashion-labs.github.io/ac9_cloth_sim/) · [説明書（日本語）](https://openfashion-labs.github.io/ac9_cloth_sim/ja/)**
 
@@ -20,7 +21,7 @@ This is alpha software. Features and controls may change. Saved .blend files may
 
 1. Drag the add-on's button from that page into a Blender 5.2 window.
 2. The first time, confirm adding the repository, then drag the same button again. Later updates appear in Blender's extensions screen.
-3. Add the calculation components (Newton) needed for simulation with **Install Runtime** in the add-on preferences. Updates that keep the same compatible components do not download them again.
+3. Add Newton, the physics engine used for simulation, with **Install Runtime** in the add-on preferences. Add-on updates that keep the same compatible Newton reuse it without downloading Newton again.
 
 <details>
 <summary>Manual ZIP installation</summary>
