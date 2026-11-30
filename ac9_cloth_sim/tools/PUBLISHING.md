@@ -45,7 +45,7 @@ mainのpublish-distributionを **mode=preflight** で実行し、固定した `t
 
 読取でdraftが見えないことは、draft不存在や書込み権限の証明ではない。preflightの成功を後日の許可証にせず、実行時にも全条件を再確認する。
 
-成功後、**同じrun ID/source SHAでmode=publish** を実行する。各assetをdraftへ置き、3ZIPを再取得照合してから、RuntimeはPre-releaseかつLatest=false、本体は通常ReleaseかつLatest=trueとして、この順に公開する。本体の題は `AC9 Cloth Sim <版>`、本文はCHANGELOGの対象節、Runtimeには `.github/runtime_release_notes.md` を使う。直後に `releases/latest` のタグ・通常区分・公開状態を検査し、今回の本体でなければ失敗として目録更新前に止める。公開後も匿名取得してCIの3形式とサイズ/SHAを比較する。[GitHub CLIのRelease属性](https://cli.github.com/manual/gh_release_edit)
+成功後、**同じrun ID/source SHAでmode=publish** を実行する。各assetをdraftへ置き、3ZIPを再取得照合してから、RuntimeはPre-releaseかつLatest=false、本体は通常ReleaseかつLatest=trueとして、この順に公開する。本体の題は `AC9 Cloth Sim <版>`、本文はCHANGELOGの対象節、Runtimeには `.github/runtime_release_notes.md` を使う。直後に `releases/latest` のタグ・通常区分・公開状態・題名・本文を検査し、今回の本体/対象CHANGELOG節と一致しなければ目録更新前に失敗する。再開時も既存の通常Releaseを無条件には受け入れず、誤った公開本文を自動で上書きしない。公開後も匿名取得してCIの3形式とサイズ/SHAを比較する。[GitHub CLIのRelease属性](https://cli.github.com/manual/gh_release_edit)
 
 ## 5. 目録・サイト・本番導入
 
@@ -60,7 +60,7 @@ docsは固定catalogをサイトへ取り込み、他系統・静的ファイル
 1. ログアウト状態のGitHubトップ日英に準備中表記がなく、正式導入ページへ進める。
 2. 本体が通常Release・Latestで、本文に変更点とα版の明記があり、`releases/latest` が今回の本体タグを返す。
 3. 導入ページが今回の版を示し、ドラッグリンクが本番の目録を指定している。
-4. 説明書の日英トップ・インストール頁から導入ページへ進める。docs CIは生成HTMLを配信前、本番ページと目録の版を配信後に検査する。失敗しても配信済み状態が自動で戻るわけではないため、成功扱いせず停止箇所を残す。
+4. 説明書の日英トップ・インストール頁から導入ページへ進める。docs CIは生成HTMLと目録、導入ページの見出し版を検査する。mainの配信ではmanifestとも照合してからartifactを作り、配信直前のmain/catalog世代検査で同じ組を保証する。合流直後に旧版catalogしかなければ旧サイトを維持し、新asset/catalog公開後の再実行を待つ。配信後も本番ページ・目録・見出し版を照合する。失敗しても配信済み状態が自動で戻るわけではないため、成功扱いせず停止箇所を残す。
 5. 隔離Blenderで、本番リンクURLから初回導入・前版の分離/全部入りからの更新を確認する。物理的なブラウザ→Blenderのドラッグは本人が行う（11/30決定）。AIが空の隔離Blenderと本番リンクを用意し、本人確認を待つ。HTML/index検査をこの操作の確認済み扱いにしない。
 
 ## 6. 停止からの再開

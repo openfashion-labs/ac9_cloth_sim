@@ -23,7 +23,7 @@ def catalog(version='0.6.0'):
         index['data'].append({'id':package,'version':ver,'archive_url':archive})
         links.append('<a draggable="true" href="'+archive+'?'+urlencode({'repository':entry.INDEX,'platforms':'windows-x64'})+'">Drag</a>')
     links.append('<a href="https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/v'+version+'/ac9_cloth_sim-'+version+'-full.zip">ZIP</a>')
-    return ''.join(links),index
+    return '<h1>AC9 Cloth Sim '+version+'</h1>'+''.join(links),index
 
 
 class Entry(unittest.TestCase):
@@ -65,6 +65,11 @@ class Entry(unittest.TestCase):
         html,index=catalog()
         self.assertEqual(entry.check_drag_page(html,index),{'drag_links':2,'version':'0.6.0'})
 
+    def test_visible_heading_cannot_remain_at_previous_version(self):
+        html,index=catalog()
+        with self.assertRaisesRegex(ValueError,'displayed version'):
+            entry.check_drag_page(html.replace('<h1>AC9 Cloth Sim 0.6.0</h1>','<h1>AC9 Cloth Sim 0.5.0</h1>'),index)
+
     def test_wrong_repository_platform_duplicate_and_missing_full_fail(self):
         html,index=catalog()
         for broken in (html.replace('repository=','wrong='),html.replace('windows-x64','linux-x64'),
@@ -79,6 +84,7 @@ class Entry(unittest.TestCase):
             folder=root/'extensions/preview';folder.mkdir(parents=True)
             html,index=catalog();(folder/'index.html').write_text(html,encoding='utf-8');(folder/'index.json').write_text(json.dumps(index),encoding='utf-8')
             self.assertEqual(entry.check_build(root)['rendered_pages'],4)
+            with self.assertRaisesRegex(ValueError,'manifest'):entry.check_build(root,expected_version='0.7.0')
             (root/'ja/install/index.html').write_text(page()+'公開準備中',encoding='utf-8')
             with self.assertRaises(ValueError):entry.check_build(root)
 

@@ -66,7 +66,8 @@ class Completion(unittest.TestCase):
         publisher.ensure_asset=Mock(side_effect=lambda tag,entry,sha: {
             'tag':tag,'name':entry['path'],'url':'https://example.invalid/'+entry['path']})
         publisher.wait_release=Mock(return_value={'draft':draft,'prerelease':False,'published_at':'now'})
-        publisher.api=Mock(return_value={'tag_name':latest,'draft':False,'prerelease':False,'published_at':'now'})
+        publisher.api=Mock(return_value={'tag_name':latest,'draft':False,'prerelease':False,'published_at':'now',
+                                         'name':'AC9 Cloth Sim 0.6.0','body':BODY})
         build={'runtime_version':'1.0.0','packages':{role:{'path':role+'.zip'} for role in ('full','main','runtime')}}
         return publisher,build
 
@@ -110,6 +111,16 @@ class Completion(unittest.TestCase):
             with patch.object(p,'command') as command,patch.object(p.urllib.request,'urlopen',side_effect=lambda *a,**k: io.BytesIO(b'zip')),patch.object(p,'verify_release_assets'):
                 publisher.publish_assets(build,'0.6.0','a'*40,root,[])
             command.assert_not_called()
+
+    def test_replay_rejects_wrong_title_or_body_before_catalog_or_download(self):
+        for key,value in (('name','Wrong title'),('body',''),('body','Alpha.\n- Wrong changes.')):
+            with self.subTest(key=key,value=value),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp);publisher,build=self.publish(root,draft=False)
+                publisher.api.return_value[key]=value
+                with patch.object(p,'command') as command,patch.object(p.urllib.request,'urlopen') as get, \
+                        self.assertRaisesRegex(ValueError,'title/body'):
+                    publisher.publish_assets(build,'0.6.0','a'*40,root,[])
+                command.assert_not_called();get.assert_not_called()
 
     def test_command_includes_exit_code_and_stderr_but_redacts_tokens(self):
         result=subprocess.CompletedProcess([],403,stdout='',stderr='HTTP 403: denied secret-token-123')
@@ -163,6 +174,39 @@ class VersionReset(unittest.TestCase):
             base=commit('0.5.0',True);bad=commit('0.6.0',True);head=commit('0.6.0',False)
             with self.assertRaisesRegex(ValueError,'Version-changing commit'):reset.check_history(root,base,head)
             self.assertEqual(reset.check_history(root,bad,head)['version_resets'],[])
+
+    @patch.dict(os.environ, {'GIT_CONFIG_COUNT': '0'})
+    def test_current_base_may_advance_without_being_head_ancestor(self):
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
+            root=Path(tmp)
+            def git(*args):
+                result=subprocess.run(['git','-C',str(root),*args],capture_output=True,text=True,encoding='utf-8')
+                if result.returncode:raise RuntimeError(result.stderr)
+                return result.stdout.strip()
+            git('init');git('config','user.email','test@example.invalid');git('config','user.name','Test')
+            (root/'ac9_cloth_sim').mkdir();(root/'.github').mkdir()
+            (root/'ac9_cloth_sim/blender_manifest.toml').write_text('version="0.5.0"',encoding='utf-8')
+            (root/'.github/release_scope.json').write_text(json.dumps(self.scope(True,False,'0.5.0')),encoding='utf-8')
+            git('add','.');git('commit','-m','initial');ancestor=git('rev-parse','HEAD')
+            git('checkout','-b','base');(root/'base.txt').write_text('advanced',encoding='utf-8')
+            git('add','base.txt');git('commit','-m','advance base');base=git('rev-parse','HEAD')
+            git('checkout','-b','feature',ancestor);(root/'feature.txt').write_text('feature',encoding='utf-8')
+            git('add','feature.txt');git('commit','-m','feature')
+            self.assertEqual(reset.check_history(root,base)['version_resets'],[])
+            (root/'ac9_cloth_sim/blender_manifest.toml').write_text('version="0.6.0"',encoding='utf-8')
+            (root/'.github/release_scope.json').write_text(json.dumps(self.scope(True,False)),encoding='utf-8')
+            git('add','.');git('commit','-m','bad bump')
+            with self.assertRaisesRegex(ValueError,'Version-changing'):reset.check_history(root,base)
+            git('checkout','-b','base-version',base)
+            (root/'ac9_cloth_sim/blender_manifest.toml').write_text('version="0.6.0"',encoding='utf-8')
+            (root/'.github/release_scope.json').write_text(json.dumps(self.scope(False,False)),encoding='utf-8')
+            git('add','.');git('commit','-m','correct base bump')
+            (root/'.github/release_scope.json').write_text(json.dumps(self.scope(True,False)),encoding='utf-8')
+            git('add','.');git('commit','-m','later approval');advanced=git('rev-parse','HEAD')
+            git('checkout','-b','lagging-feature',ancestor)
+            (root/'other-feature.txt').write_text('other',encoding='utf-8')
+            git('add','.');git('commit','-m','other feature');git('merge','--no-edit','base-version')
+            self.assertEqual(reset.check_history(root,advanced)['version_resets'],[])
 
 
 if __name__=='__main__':unittest.main()

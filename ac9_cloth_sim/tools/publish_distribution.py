@@ -342,6 +342,11 @@ class Publisher:
         if (latest.get('tag_name') != 'v' + version or latest.get('draft') is not False
                 or latest.get('prerelease') is not False or not latest.get('published_at')):
             raise ValueError('Latest release does not identify the published application v' + version)
+        expected_body = main_release_notes(self.root, version).strip()
+        body = latest.get('body')
+        if (latest.get('name') != 'AC9 Cloth Sim ' + version or not isinstance(body, str)
+                or body.replace('\r\n', '\n').strip() != expected_body):
+            raise ValueError('Latest release title/body differ from the reviewed CHANGELOG section')
         return latest
 
     def execute(self, run_id, sha, work, *, preflight=False):

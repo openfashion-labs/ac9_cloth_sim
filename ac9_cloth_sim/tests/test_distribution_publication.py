@@ -175,7 +175,8 @@ class Publication(unittest.TestCase):
                 return {'tag': tag, 'name': name, 'url': f'https://github.com/{REPO}/releases/download/{tag}/{name}'}
             publisher.ensure_asset = ensure
             publisher.release = lambda tag: {'draft': tag not in published, 'prerelease': False, 'published_at': '2026-11-25' if tag in published else None}
-            publisher.api = Mock(return_value={'tag_name': 'v0.4.1', 'draft': False, 'prerelease': False, 'published_at': '2026-11-25'})
+            publisher.api = Mock(return_value={'tag_name': 'v0.4.1', 'draft': False, 'prerelease': False, 'published_at': '2026-11-25',
+                                               'name': 'AC9 Cloth Sim 0.4.1', 'body': 'Alpha release.\n- Changes.\n'})
             def cmd(*args, **kwargs):
                 self.assertEqual(len(checked), 3)
                 self.assertEqual(args[:3], ('gh', 'release', 'edit'))

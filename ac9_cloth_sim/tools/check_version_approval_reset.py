@@ -38,7 +38,9 @@ def check_history(root, base, head='HEAD'):
         if not re.fullmatch(r'[A-Za-z0-9_./-]+', ref) or ref.startswith('-'):
             raise ValueError('Invalid history reference')
         refs.append(git('rev-parse', '--verify', ref + '^{commit}'))
-    git('merge-base', '--is-ancestor', *refs)
+    # A PR may legitimately lag the current base. Require shared history, then
+    # inspect commits reachable from its head but not from the current base.
+    git('merge-base', *refs)
     def version(commit):
         for name in ('ac9_cloth_sim/blender_manifest.toml', 'blender_manifest.toml'):
             text = git('show', commit + ':' + name, allow_missing=True)
@@ -50,12 +52,14 @@ def check_history(root, base, head='HEAD'):
     for commit in commits:
         parents = git('rev-list', '--parents', '-n', '1', commit).split()[1:]
         new = version(commit)
-        for parent in parents[:1]:
-            old = version(parent)
-            if old != new:
-                scope = json.loads(git('show', commit + ':.github/release_scope.json'))
-                validate_transition(old, new, scope)
-                resets.append({'commit': commit, 'from': old, 'to': new})
+        parent_versions = [version(parent) for parent in parents]
+        # A merge inheriting an existing parent version is not a new bump.
+        # Its original version-changing commit is checked unless already in base.
+        if parent_versions and new not in parent_versions:
+            old = parent_versions[0]
+            scope = json.loads(git('show', commit + ':.github/release_scope.json'))
+            validate_transition(old, new, scope)
+            resets.append({'commit': commit, 'from': old, 'to': new})
     return {'commits_checked': len(commits), 'version_resets': resets}
 
 

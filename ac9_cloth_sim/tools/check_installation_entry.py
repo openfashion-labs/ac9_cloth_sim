@@ -22,20 +22,28 @@ STALE = re.compile(r'公開準備中|正式公開前|まだ利用できません
 class Page(HTMLParser):
     def __init__(self):
         super().__init__(); self.links = []; self.parts = []; self.skip = 0
+        self.headings = []; self.heading = None
 
     def handle_starttag(self, tag, attrs):
         if tag in ('script', 'style', 'template'):
             self.skip += 1
         if not self.skip and tag == 'a':
             self.links.append(dict(attrs))
+        if not self.skip and tag == 'h1':
+            self.heading = []
 
     def handle_endtag(self, tag):
+        if not self.skip and tag == 'h1' and self.heading is not None:
+            self.headings.append(' '.join(' '.join(self.heading).split()))
+            self.heading = None
         if tag in ('script', 'style', 'template') and self.skip:
             self.skip -= 1
 
     def handle_data(self, data):
         if not self.skip:
             self.parts.append(data)
+            if self.heading is not None:
+                self.heading.append(data)
 
 
 def check_sources(root):
@@ -82,13 +90,15 @@ def check_drag_page(text, index):
     version = rows['ac9_cloth_sim']['version']
     if not re.fullmatch(r'\d+\.\d+\.\d+', version):
         raise ValueError('Unexpected public main version')
+    if page.headings != ['AC9 Cloth Sim ' + version]:
+        raise ValueError('Installation page displayed version differs from the catalog')
     full = f'https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/v{version}/ac9_cloth_sim-{version}-full.zip'
     if not any(link.get('href') == full for link in page.links):
         raise ValueError('Missing all-in-one alternative on public installation page')
     return {'drag_links': 2, 'version': version}
 
 
-def check_build(directory):
+def check_build(directory, expected_version=None):
     directory = Path(directory)
     for route in ROUTES:
         files = [directory / route / 'index.html']
@@ -100,6 +110,8 @@ def check_build(directory):
         check_page(path.read_text(encoding='utf-8'), route or '/')
     drag = check_drag_page((directory / 'extensions/preview/index.html').read_text(encoding='utf-8'),
                            json.loads((directory / 'extensions/preview/index.json').read_text(encoding='utf-8')))
+    if expected_version is not None and drag['version'] != expected_version:
+        raise ValueError('Built installation page/catalog version differs from the application manifest')
     return {'rendered_pages': len(ROUTES), **drag}
 
 
@@ -128,7 +140,7 @@ def main():
     args = parser.parse_args()
     report = check_sources(args.root)
     if args.site_build:
-        report.update(check_build(args.site_build))
+        report.update(check_build(args.site_build, args.expected_version))
     if args.public:
         if not args.expected_version:
             parser.error('--public requires --expected-version')
