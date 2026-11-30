@@ -7,22 +7,20 @@ sidebar_position: 2
 
 ## インストール
 
-> この説明は0.5.0の候補です。分離版の正式公開前は、[0.4.0のRelease](https://github.com/openfashion-labs/ac9_cloth_sim/releases/tag/v0.4.0)の全部入りZIPを使います。
+### Extensionsから入れる（おすすめ）
 
-### Extensionsから入れる（0.5.0・公開準備中）
-
-正式公開後は、この節からExtensionsの導入ページへ案内します。現在はまだ利用できません。
+**[Extensionsの導入ページを開く](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/)**
 
 1. Blender 5.2を開き、プリファレンスでオンラインアクセスを許可します。
-2. 導入ページの本体インストールボタンをBlenderへドラッグ＆ドロップします。
+2. 導入ページの本体のボタンをBlenderへドラッグ＆ドロップします。
 3. 配布元が未登録なら追加を確認し、同じボタンをもう一度ドラッグします。
 4. 本体をインストールし、アドオン設定の「**計算部品を入れる**」から対応するRuntime（Newton/Warp）を追加します。初回は両方必要です。
-5. 対応するRuntimeが変わらない本体更新では、Runtimeを再取得しません。全部入りZIPで入れた旧環境からの自動移行は行いません。
+5. 以後の更新はBlenderの拡張機能の画面に届きます。対応するRuntimeが変わらない本体更新では、Runtimeを再取得しません。全部入りZIPで入れた旧環境からの自動移行は行いません。
 
 ### ZIPから手動で入れる
 
 1. Blender **5.2** を使います。配布版は5.2より前のBlenderには入りません。
-2. 現在は0.4.0 Releaseの `ac9_cloth_sim-0.4.0.zip` をダウンロードします。0.5.0公開後の全部入り版は `ac9_cloth_sim-0.5.0-full.zip` です。**解凍しません**。
+2. [最新のRelease](https://github.com/openfashion-labs/ac9_cloth_sim/releases/latest)のAssetsから全部入りZIP（`ac9_cloth_sim-<版>-full.zip`）をダウンロードします。**解凍しません**。手動で入れた場合、更新は自動で届きません。
 3. 「編集」→「プリファレンス」（Edit → Preferences）の「アドオン」（Add-ons）を開きます。
 4. 右上の **∨** →「Install from Disk…」（ディスクからインストール…）からZIPを選び、インストールします。
 5. **AC9 Cloth Sim** が有効になっていることを確認します。

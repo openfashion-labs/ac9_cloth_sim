@@ -6,7 +6,7 @@ slug: /
 
 # AC9 Cloth Sim Manual
 
-This source is the **0.5.0 release candidate**. The public release remains 0.4.0. This candidate is not published; the completed settings, shape and diagnosis images are included.
+Install from the **[Extensions installation page](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/)** by dragging its button into Blender. See [Installation and prerequisites](install.md) for the steps.
 
 Some screenshots use the Japanese UI. The English captions and surrounding text explain the corresponding controls; an English page does not imply that every screenshot shows the English UI.
 

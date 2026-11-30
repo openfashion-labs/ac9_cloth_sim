@@ -7,22 +7,20 @@ sidebar_position: 2
 
 ## Installation
 
-> This guide describes the 0.5.0 candidate. Until split distribution is published, use the all-in-one ZIP from the [0.4.0 Release](https://github.com/openfashion-labs/ac9_cloth_sim/releases/tag/v0.4.0).
+### Install through Extensions (recommended)
 
-### Install through Extensions (0.5.0 — in preparation)
-
-After publication, this section will link to the Extensions installation page. It is not available yet.
+**[Open the Extensions installation page](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/)**
 
 1. Open Blender 5.2 and allow online access in Preferences.
-2. Drag the main installation button from that page into Blender.
+2. Drag the add-on's button from that page into Blender.
 3. If the repository is unknown, confirm adding it, then drag the same button again.
 4. Install the add-on. In its preferences, use **Install Runtime** to add the compatible Runtime (Newton/Warp). Both are required on the first installation.
-5. Add-on updates reuse the Runtime if its compatible version has not changed. Existing all-in-one installations are not migrated automatically.
+5. Later updates appear in Blender's extensions screen. Add-on updates reuse the Runtime if its compatible version has not changed. Existing all-in-one installations are not migrated automatically.
 
 ### Install manually from a ZIP
 
 1. Use Blender **5.2**; the distributed version does not install on earlier Blender versions.
-2. Currently download `ac9_cloth_sim-0.4.0.zip` from the 0.4.0 Release. After 0.5.0 publication, its all-in-one file will be `ac9_cloth_sim-0.5.0-full.zip`. **Do not extract it**.
+2. Download the all-in-one ZIP (`ac9_cloth_sim-<version>-full.zip`) from the Assets of the [latest Release](https://github.com/openfashion-labs/ac9_cloth_sim/releases/latest). **Do not extract it**. A manual installation does not receive updates automatically.
 3. Open Edit → Preferences → Add-ons.
 4. Choose **Install from Disk…** from the **∨** menu at the top right, select the ZIP, and install it.
 5. Check that **AC9 Cloth Sim** is enabled.
