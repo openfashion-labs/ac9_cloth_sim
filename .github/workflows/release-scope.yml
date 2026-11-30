@@ -10,5 +10,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
       - run: python3 -m unittest discover -s ac9_cloth_sim/tests -p test_release_scope.py
+      - run: python3 -m unittest discover -s ac9_cloth_sim/tests -p test_distribution_publication.py
       - run: python3 ac9_cloth_sim/tools/check_release_scope.py --root . --phase plan
+      - run: python3 -m unittest discover -s ac9_cloth_sim/tests -p test_publication_completion.py
+      - run: python3 -m unittest discover -s ac9_cloth_sim/tests -p test_installation_entry.py
+      - run: python3 ac9_cloth_sim/tools/check_installation_entry.py --root .
+      - name: Verify flags were reset in each version-changing commit
+        # Check original PR commits; a final squash combines the reset and later approval.
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 ac9_cloth_sim/tools/check_version_approval_reset.py --root . --base "$BASE_SHA" --head "$HEAD_SHA"
+      - name: Check repository permission visibility with the Actions token
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          REVIEWER_LOGIN: ${{ github.actor }}
+          REVIEWER_ID: ${{ github.actor_id }}
+        run: |
+          python3 ac9_cloth_sim/tools/publish_distribution.py --check-access \
+            --reviewer-login "$REVIEWER_LOGIN" --reviewer-id "$REVIEWER_ID"

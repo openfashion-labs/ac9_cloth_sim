@@ -3,6 +3,14 @@ name: publish-distribution
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: Check all publication guards first, or publish the exact tested artifacts
+        required: true
+        default: preflight
+        type: choice
+        options:
+          - preflight
+          - publish
       tested_run_id:
         description: Successful release PR CI run whose exact ZIPs were accepted
         required: true
@@ -15,9 +23,9 @@ on:
 permissions:
   contents: read
 
-# Share the entire publication window with docs build/deploy, not only the tag.
+# Only publication shares the Pages queue; preflight must not replace its pending run.
 concurrency:
-  group: pages
+  group: ${{ github.ref == 'refs/heads/main' && inputs.mode == 'publish' && 'pages' || format('publication-preflight-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -37,6 +45,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TESTED_RUN_ID: ${{ inputs.tested_run_id }}
           SOURCE_SHA: ${{ inputs.source_sha }}
+          PUBLICATION_MODE: ${{ inputs.mode }}
+          PYTHONUTF8: '1'
         run: |
+          action=--preflight
+          if [ "$PUBLICATION_MODE" = publish ]; then action=--execute; fi
           python3 ac9_cloth_sim/tools/publish_distribution.py --run-id "$TESTED_RUN_ID" --source-sha "$SOURCE_SHA" \
-            --work "$RUNNER_TEMP/distribution-publication" --execute
+            --work "$RUNNER_TEMP/distribution-publication" "$action"
+      - name: Keep the preflight evidence
+        if: always() && inputs.mode == 'preflight'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: publication-preflight
+          path: ${{ runner.temp }}/distribution-publication/*.json
+          if-no-files-found: warn
+          retention-days: 5

@@ -35,4 +35,17 @@ class ReleaseScope(unittest.TestCase):
         with self.assertRaises(ValueError):
             M.validate_docs_concurrency('concurrency:\n  group: '+M.DOCS_GROUP+'\n  cancel-in-progress: true\n')
 
+    def test_preflight_has_its_own_run_group_and_only_main_publish_shares_pages(self):
+        M.validate_publication_concurrency('concurrency:\n  group: '+M.PUBLISH_GROUP+'\n  cancel-in-progress: false\n')
+
+    def test_preflight_cannot_replace_a_pending_pages_job(self):
+        for group in ('pages', '${{ github.ref }}', M.PUBLISH_GROUP.replace("inputs.mode == 'publish'", "inputs.mode != 'publish'"),
+                      M.PUBLISH_GROUP.replace('github.run_id', 'github.workflow')):
+            with self.subTest(group=group), self.assertRaises(ValueError):
+                M.validate_publication_concurrency('concurrency:\n  group: '+group+'\n  cancel-in-progress: false\n')
+
+    def test_publication_cannot_cancel_running_pages_jobs(self):
+        with self.assertRaises(ValueError):
+            M.validate_publication_concurrency('concurrency:\n  group: '+M.PUBLISH_GROUP+'\n  cancel-in-progress: true\n')
+
 if __name__=='__main__':unittest.main()

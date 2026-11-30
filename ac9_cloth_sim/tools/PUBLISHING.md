@@ -1,36 +1,73 @@
 # 分離配布の公開手順
 
-公開は `publish-distribution.yml` の手動実行で行う。タグの `release.yml` はビルド/検査だけを行い、既存assetを差し替えない。PRのCIが作った同じZIPを昇格させ、公開時に再ビルドしない。
+公開担当がこの手順と版ごとの台帳を照合する。通常はmainの `publish-distribution.yml` を使い、PR CIで検査した同じZIPを昇格させる。公開時に作り直さない。タグpushの `release.yml` はビルド/検査だけで、Releaseへ添付しない。
 
-## 公開前に揃えるもの
+## 1. 最終レビュー前に形を揃える
 
-1. 本体/Runtime/全部入りのCIと、同じ成果物での導入検査を完了する。採用するrelease workflowのrun IDとPR head SHAを固定する。保持期限を過ぎたartifactは使えない。再実行でZIPを作り直した場合は別成果物として検査する。
-2. Runtimeの別Release配布について、同梱NVIDIAライセンスの配布条件を確認する。[条項適用の判断記録](RUNTIME_DISTRIBUTION_ASSESSMENT.md)に判断主体・条項ごとの根拠・共有wheel領域の限界を残す。既存の0.4.0全部入りへの承認を流用せず、単に「standalone SDKではない」と表示したことを条件確認の代わりにしない。
-3. 接続処理と配布条件の確認後、maintainerが `.github/release_scope.json` の `asset_publication_approved` をtrueにし、解消した残件を外す。**最終公開候補ではtrueにし、公開後の `production_install_update_check` だけを残す。公開完了の `ready` は、その確認が終わるまでfalseのまま。実際の許可状態は対象候補のJSONを確認する。** この設定を含む最終headについてCIを通し、owner承認を得てmainへ通常マージする。設定だけで公開は実行されない。
-4. 既存の権限を持つ担当者が、mainのマージcommitに対する `v<本体版>` を用意する。初回Runtimeは `runtime-<runtime版>` のタグも用意し、既存Runtimeタグを移動しない。`v*` の既存保護を解除/迂回しない。workflow自身はタグを作らない。
+対象機能と見送り、full/main/runtime、日英説明書、[Runtimeの条項適用判断](RUNTIME_DISTRIBUTION_ASSESSMENT.md)、公開範囲JSONを揃える。既存全部入りへの承認や「SDKではない」との表示だけを、分離配布の条件確認へ流用しない。
 
-## 公開を実行する
+版を上げるコミットで、`ac9_cloth_sim/blender_manifest.toml` と `.github/release_scope.json` の版を揃え、`asset_publication_approved` と `ready` を両方falseへ戻す。release-scope CIはPRの各コミットを検査し、後続コミットで戻しても版上げ時の戻し忘れを拒否する。最終的な公開許可は後続の同じ版のコミットで記録し、最終headへのレビューを受ける。squash後のmainには許可済みの最終状態が入るため、コミットごとの戻し忘れ検査は合流前のPR履歴に対して行う。
 
-mainを対象にpublish-distributionを手動実行し、検査したrun IDとレビューされたPR head SHAを渡す。PR headとsquash後のmainはcommit SHAが異なるが、ファイルのtreeは一致する必要がある。別の変更がmainへ入った場合は止まり、古い版をそのまま公開しない。
+README日英・説明書の日英トップ/導入頁・CHANGELOGは、同じ候補に公開後の文面を用意する。導入ページは恒久URLを使い、「公開準備中」の切替用PRを後から必要とする形にしない。`check_installation_entry.py` をsourceと生成HTMLへ実行する。本文はルートの `CHANGELOG.md` の対象版の節から取り、日付・変更点・α版の明記を必須とする。Unreleasedや準備中の節は公開前に拒否する。
 
-- 成功した同じrepoのrelease PR CI、merged PR、同じheadへの承認をAPIで検査する。承認は各人の最新状態を使い、OWNER/MEMBER/COLLABORATORのApproveだけを数える。source treeと現在mainも照合する。
-- artifactを取得し、3ZIPのCRC/サイズ/SHA/ID/版/wheel構成を検査する。
-- mainタグとRuntimeタグの存在を確認。本体タグは現在mainを指すことを確認する。
-- 旧公開記録と同じURLに異なるSHAを割り当てない。既存assetはサイズ/利用可能なdigestを見た後、実ダウンロードしてSHAを照合する。`--clobber`は使わない。
-- 新規assetはdraftへ置き、全assetを再取得照合してからprereleaseとして公開する。Runtime Releaseには `.github/runtime_release_notes.md` を使用し、AC9用の計算部品・本体の導入経路・各ライセンスの適用を明示する。公開後にも匿名取得して3形式のサイズ/SHAを照合する。
-- 検証済み参照から公開目録と導入ページを生成し、Gitの `distribution-catalog` ブランチへ記録する。本体コードの追加PRは作らない。mainへの直接pushやブランチ保護変更はしない。
-- docs workflowをmainから明示実行する。GITHUB_TOKENによるpushだけに起動を依存しない。[GitHub公式のイベント説明](https://docs.github.com/en/actions/concepts/security/github_token)
+積み重ねたPRは、先行PRを合流して後続のbaseをmainへ変更し、競合を解消する。**base/headが確定してから最終Approveを依頼する。** 後でbaseやcommitを変更すると、内容が同じでも再Approveが必要になることがある。候補README・説明書候補の閲覧方法・配布物・未完をレビュー依頼へ添える。OSS範囲の承認を機能全体の保証として扱わない。
 
-## 説明書サイトと目録を一緒に維持する
+内部PR/mainのrelease-scope CIで、公開処理の回帰とActions tokenによる権限APIの読取りを確認する。fork PRはそのAPI検査を除いて回帰を通す。担当者のIDと実権限はログでも確認する。`--check-access` は認証情報を出さず、公開操作もしない。
 
-docs workflowは固定したcatalog SHAの `website/static/extensions/` を通常のサイトへ取り込み、サイト全体をビルドする。他系統と通常の静的ファイルを保持する。mainのdocsビルド/配信と公開処理は同じ `pages` concurrency groupを使う。PRのビルドはPR番号ごとの別groupへ分け、公開の待機runを押し出さない。GitHub concurrencyはFIFOの保証ではないため、遅れて到着したmain/catalogの世代は配信直前のhead照合で拒否する。
+## 2. 同じ成果物で導入を検査する
 
-配信前にcurrent main/catalogがビルド時から変わっていないことと、公開index・保持台帳・3形式の匿名取得bytesを照合する。取得失敗/世代不一致/台帳欠落は旧サイトを保持して停止する。初回でasset公開許可だけ済み、まだcatalogが無い場合も配信を止める。assetとcatalogを準備した後の再実行が配信の再開点となる。
+成功した同一repoのrelease PR CIのrun IDと、最終head SHAを固定する。artifact保持は5日なので、その期限内にレビュー・合流・タグ・事前検査・公開を終える。3ZIPのCRC/サイズ/SHA/ID/版/固定wheelを確認する。別runで再生成したZIPは、同名でも別の成果物として扱う。
 
-GitHubのCLIは `--clobber` を付けると既存assetを先に削除するため、この経路では使用しない。[公式説明](https://cli.github.com/manual/gh_release_upload)
+同じZIPで本体+Runtimeの初回導入、全部入りの導入、旧版からの更新、本体再導入時の依存維持を検査する。Windowsでは短い専用の隔離プロファイルを使い、ユーザーの設定を試験台にしない。長い検査パスでの失敗は保存し、未使用の短いプロファイルで確認し直す。導入検査と布の品質検査は分ける。
 
-## 公開後の確認と中断からの再開
+manifest/JSONはUTF-8で読み書きし、子の配布元生成には `sys.executable` を使う。WindowsのUTF-8モード無効時にも日本語入りデータを通して検査する。
 
-正式HTTPSのページ/index/本体/Runtime/全部入りを匿名取得できること、実目録とassetのSHA、Blenderで初回導入/本体だけの更新を確認する。ローカル候補のD&D成功を正式URLの結果へ流用しない。
+## 3. 最終承認・合流・タグ
 
-asset公開後にサイト配信で止まっても、既存assetを上書きせず同じrunから再開する。同じURL/同じSHAなら再利用する。mainやcatalogが先へ進んだ場合は古いジョブを無理に再開せず、最新の状態を確認する。GitHub側の実書込権限、保護タグ操作、匿名HTTPS/CDN、最終Blender更新は外部環境で実行するまで未検証。
+maintainerが `asset_publication_approved=true` とし、公開後の `production_install_update_check` だけを残した最終候補についてCI/Approveを得て、通常の保護ルールに従いsquashマージする。`ready` は本番導入確認までfalseを維持する。設定だけで公開は実行されない。push・PR作成/変更/閉鎖・マージ・公開設定変更は、今回の本人指示に従い各実行前に確認する。
+
+承認は各人の最新の有効状態を使い、対象SHAへのApproveと、そのユーザーIDに一致する**リポジトリのwrite/admin権限**をAPIで照合する。maintainはこのAPI上writeへ対応する。`author_association` は認証環境で見え方が変わるため許可条件に使わない。非権限者・古いSHA・失効承認、API障害・ID不一致には許可を与えない。[GitHubの権限API](https://docs.github.com/en/rest/collaborators/collaborators#get-repository-permissions-for-a-user)
+
+既存権限の担当者が `v<本体版>` を現在mainへ用意し、初回Runtimeは `runtime-<runtime版>` も用意する。既存公開タグを移動せず、保護を変更/解除して通さない。runtimeタグも保護対象か事前に確認する。公開workflow自身はタグを作らない。
+
+## 4. Actionsで事前検査し、同じ入力で公開する
+
+mainのpublish-distributionを **mode=preflight** で実行し、固定した `tested_run_id` / `source_sha` を渡す。これが既定モード。Release作成/upload/edit、remote push、docs dispatchを行わない。成功のpreflight.jsonと、失敗のfailure.jsonを `publication-preflight` artifactへ残す。外部コマンド失敗時は終了コードとstderrを示す（環境変数のtoken/password/secret値は伏せる）。取得・検査用のローカル作業領域は作成する。事前検査の待ち行列はrun IDごとに分け、本番公開・配信の待機枠を置き換えない。
+
+この事前検査は合流・タグpush後にしか通せない。タグ後にmainへのコミットが必要な失敗が出たら、タグを動かさず次のパッチ版（0.6.0なら0.6.1）へ上げる。Actions公開の通し成功はまだ未検証。Actionsで止まった場合は、同じ承認済みツール・固定入力を既存maintainer認証で手元実行する経路を代替とするが、本人確認を取ってから行う。
+
+事前検査と公開実行は同じ関門を通る。
+
+1. 同じrepoの成功したrelease PR CIとsource、mainへ合流済みのPR、同headの有効な権限者の承認。
+2. source treeと現在mainの完全一致、3ZIPとscopeの整合、必要なタグと本体タグのmain一致。
+3. 既存catalogの保持台帳、版の後退とURL/SHA上書きの拒否、Runtime説明の準備。
+4. 既存Release/assetの重複・サイズ/digestと、認証付き再取得によるbytes照合。
+
+読取でdraftが見えないことは、draft不存在や書込み権限の証明ではない。preflightの成功を後日の許可証にせず、実行時にも全条件を再確認する。
+
+成功後、**同じrun ID/source SHAでmode=publish** を実行する。各assetをdraftへ置き、3ZIPを再取得照合してから、RuntimeはPre-releaseかつLatest=false、本体は通常ReleaseかつLatest=trueとして、この順に公開する。本体の題は `AC9 Cloth Sim <版>`、本文はCHANGELOGの対象節、Runtimeには `.github/runtime_release_notes.md` を使う。直後に `releases/latest` のタグ・通常区分・公開状態を検査し、今回の本体でなければ失敗として目録更新前に止める。公開後も匿名取得してCIの3形式とサイズ/SHAを比較する。[GitHub CLIのRelease属性](https://cli.github.com/manual/gh_release_edit)
+
+## 5. 目録・サイト・本番導入
+
+検証済み参照から目録を生成し `distribution-catalog` ブランチへ記録して、mainのdocsを明示実行する。mainへ直接pushしない。GITHUB_TOKENのpushによる別workflowの自動起動には依存しない。[イベントの説明](https://docs.github.com/en/actions/concepts/security/github_token)
+
+docsは固定catalogをサイトへ取り込み、他系統・静的ファイルを保持する。mainのdocsと公開処理は同じpages concurrency、PRは番号ごとの別groupを使う。配信直前にmain/catalog先端・保持台帳・匿名3形式のbytesを照合する。未作成catalog・取得失敗・古い世代は旧サイトを保持して停止する。初回のcatalog待ちは、asset/catalog準備後のdocs再実行が再開点。
+
+本番HTTPSのページ/index/3ZIP、Blenderでの初回導入/本体再導入/旧版からの更新を検査し、URL/SHA/版と結果を残す。ローカル候補URLの結果を流用しない。完了後の状態表示同期は通常レビューで行い、公開済みタグ/ZIPは変えない。
+
+「公開した」と報告する前に、次の5項目を本番で照合する。実装済み・本番確認済み・未確認を分け、1〜3の画面を報告へ貼る。HTTP200やZIP導入だけを、この完成条件の代わりにしない。
+
+1. ログアウト状態のGitHubトップ日英に準備中表記がなく、正式導入ページへ進める。
+2. 本体が通常Release・Latestで、本文に変更点とα版の明記があり、`releases/latest` が今回の本体タグを返す。
+3. 導入ページが今回の版を示し、ドラッグリンクが本番の目録を指定している。
+4. 説明書の日英トップ・インストール頁から導入ページへ進める。docs CIは生成HTMLを配信前、本番ページと目録の版を配信後に検査する。失敗しても配信済み状態が自動で戻るわけではないため、成功扱いせず停止箇所を残す。
+5. 隔離Blenderで、本番リンクURLから初回導入・前版の分離/全部入りからの更新を確認する。物理的なブラウザ→Blenderのドラッグは本人が行う（11/30決定）。AIが空の隔離Blenderと本番リンクを用意し、本人確認を待つ。HTML/index検査をこの操作の確認済み扱いにしない。
+
+## 6. 停止からの再開
+
+- 失敗箇所と外部に何を作成/公開したかを確認する。承認照合で止まっても、再Approve依頼の前に同headの承認が残っているか調べる。
+- 片方だけのReleaseが公開済みで止まる場合がある。Latest不一致でも公開済みassetは消さず、原因と現状態を記録し、同じ入力での安全な再開か次の版への修正を選ぶ。
+- 新規draft作成成功後は同じタグの読取だけを最大7回・待機合計61秒まで行う。見えなければupload前に明示エラーで止まる。API失敗や重複を「未作成」として救済しない。
+- 同じrun/sourceを新しい作業領域で再実行して全関門を再確認する。既存assetは再取得し同SHAなら再利用する。異なるbytesの上書き、`--clobber`、force、タグ移動はしない。[上書き動作](https://cli.github.com/manual/gh_release_upload)
+- 公開後の目録/サイトだけの失敗も同じ入力から再開する。同じ来歴の再試行ではcatalog_parentだけを変える不要なcommitを作らない。main/catalogが進んだ場合やartifact失効時は、古いジョブを無理に通さず対象と成果物を確認し直す。
+- 認証や公開ツールの不具合に対して許可条件を緩めない。コード修正は通常レビューへ戻す。例外的に既存maintainer認証で**同じ承認済みツール**を使う場合は、経路・権限・ログ保存先を示して本人の許可を得る。秘密情報をコピー/出力せず、並行公開/配信がないことを確認し、全関門・固定入力を保って記録と結果を共有する。
