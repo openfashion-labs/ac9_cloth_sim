@@ -28,3 +28,20 @@
   --ifm-color-primary-lightest: #4fddbf;
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
 }
+
+
+/* Body links must remain identifiable without hover or color alone. */
+.theme-doc-markdown a:not(.hash-link) {
+  color: #0066cc;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.theme-doc-markdown a:not(.hash-link):hover {
+  color: #004c99;
+}
+[data-theme='dark'] .theme-doc-markdown a:not(.hash-link) {
+  color: #66b3ff;
+}
+[data-theme='dark'] .theme-doc-markdown a:not(.hash-link):hover {
+  color: #99ccff;
+}
