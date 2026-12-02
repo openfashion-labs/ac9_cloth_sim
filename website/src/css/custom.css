@@ -45,3 +45,14 @@
 [data-theme='dark'] .theme-doc-markdown a:not(.hash-link):hover {
   color: #99ccff;
 }
+
+/* Installation actions keep readable button text instead of body-link blue. */
+.theme-doc-markdown a.install-drag:not(.hash-link),
+.theme-doc-markdown a.install-drag:not(.hash-link):hover,
+[data-theme='dark'] .theme-doc-markdown a.install-drag:not(.hash-link),
+[data-theme='dark'] .theme-doc-markdown a.install-drag:not(.hash-link):hover {
+  color: #fff;
+  background-color: #265da0;
+  border-color: #265da0;
+  text-decoration: none;
+}

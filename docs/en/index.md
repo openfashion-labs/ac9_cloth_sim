@@ -17,7 +17,7 @@ You can also start from existing patterns (BOM.xml, DXF) or a mesh with UV seams
 Windows 64-bit / Blender 5.2 / NVIDIA GeForce RTX 20, 30, 40 or 50 series. Mac is not supported.
 This is an **alpha version**. Screens and steps will keep changing, and saved .blend files may not open in a later version.
 
-Install by dragging the button on the [Extensions installation page](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/) into Blender. For the steps, start from "Installation and prerequisites" in the table below.
+Install by dragging the button on the [Extensions installation page](installation.md) into Blender. For the steps, start from "Installation and prerequisites" in the table below.
 
 Some screenshots use the Japanese UI. The English captions and surrounding text explain the corresponding controls.
 

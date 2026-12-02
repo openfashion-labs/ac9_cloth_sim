@@ -5,13 +5,13 @@ This writes only a new local directory. It performs no upload, deployment or
 network verification; the publisher must provide actual downloaded-asset checks.
 """
 import argparse
-import html
 import json
 from pathlib import Path
 import tempfile
 from urllib.parse import urlencode, urlsplit
 
 from build_candidate_repository import build_candidate
+from installation_redirect import render_redirect
 from verify_release_assets import valid_asset_url, valid_sha256
 
 EXPECTED_BASE = 'https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/'
@@ -65,19 +65,7 @@ def build_public(source, references, existing, output, base_url, version):
         for key in ('platforms', 'python_versions'):
             if row.get(key):query[key] = ','.join(row[key])
         links[role] = record['url'] + '?' + urlencode(query)
-    escape = lambda value: html.escape(value, quote=True)
-    page = f'''<!doctype html>
-<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>AC9 Cloth Sim {escape(version)} — 実験版</title>
-<style>body{{font:18px/1.7 sans-serif;max-width:740px;margin:36px auto;padding:0 24px}}a.install{{display:inline-block;background:#265da0;color:white;padding:16px 24px;border-radius:6px}}code{{overflow-wrap:anywhere}}</style>
-<h1>AC9 Cloth Sim {escape(version)}</h1><p>週次更新の実験版（Preview）です。Blender 5.2・Windows x64向けです。</p>
-<p><a class="install" draggable="true" href="{escape(links['main'])}">このリンクをBlenderへドラッグ</a></p>
-<ol><li>Blenderのオンラインアクセスを許可し、本体リンクをドラッグします。</li>
-<li>配布元が未登録なら追加を確認し、同じリンクをもう一度ドラッグします。</li>
-<li>本体を導入し、「計算部品を入れる」から対応するRuntimeを導入します。</li></ol>
-<p>初回は本体とRuntimeの両方が必要です。対応するRuntimeが変わらない本体更新では、Runtimeを再取得しません。</p>
-<p>手動導入には<a href="{escape(packages['full']['url'])}">全部入りZIP</a>も利用できます。既存環境からの自動移行は行いません。</p>
-<details><summary>配布元と部品</summary><code>{escape(base_url+'index.json')}</code><p><a draggable="true" href="{escape(links['runtime'])}">対応Runtime</a></p></details></html>'''
+    page = render_redirect()
     output.mkdir(parents=True)
     (output / 'index.json').write_text(json.dumps(index, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (output / 'index.html').write_text(page + '\n', encoding='utf-8')

@@ -17,7 +17,7 @@ This is alpha software. Features and controls may change. Saved .blend files may
 
 ## Installation
 
-**[Installation steps (user guide)](https://openfashion-labs.github.io/ac9_cloth_sim/install/)** — drag the button on the [Extensions installation page](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/) into Blender. The user guide covers the first-time steps, adding the physics engine, and manual ZIP installation.
+**[Installation steps (user guide)](https://openfashion-labs.github.io/ac9_cloth_sim/installation/)** — drag the button on the [Extensions installation page](https://openfashion-labs.github.io/ac9_cloth_sim/installation/) into Blender. The user guide covers the first-time steps, adding the physics engine, and manual ZIP installation.
 
 ## Help
 

@@ -45,3 +45,8 @@ node_modules/
 
 # Wheels are downloaded by release.yml, never committed (warp-lang is about 150 MB)
 /ac9_cloth_sim/wheels/
+
+# Generated from the distribution catalog at site build time
+/docs/ja/installation.md
+/docs/en/installation.md
+/website/static/extensions/

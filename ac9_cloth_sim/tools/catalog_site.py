@@ -10,6 +10,7 @@ import urllib.request
 
 from publish_distribution import CATALOG, PREFIX, BASE_URL, command
 from verify_release_assets import valid_asset_url, valid_sha256
+from installation_redirect import write_redirect
 
 
 def remote_head(root, name):
@@ -29,7 +30,7 @@ def overlay(root):
     if catalog:
         command('git', 'fetch', 'origin', catalog, cwd=root)
         files = command('git', 'ls-tree', '-r', '--name-only', catalog, '--', 'website/static/extensions', cwd=root).splitlines()
-        required = {PREFIX + '/' + n for n in ('index.json', 'index.html', 'publication-ledger.json', 'publication.json')}
+        required = {PREFIX + '/' + n for n in ('index.json', 'publication-ledger.json', 'publication.json')}
         if not required.issubset(files):
             raise ValueError('Existing catalog branch is incomplete')
         for name in files:
@@ -38,6 +39,8 @@ def overlay(root):
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(command('git', 'show', catalog + ':' + name, cwd=root) + '\n', encoding='utf-8')
+    # Replace an older catalog's standalone page without moving its index.json.
+    write_redirect(root / PREFIX)
     return {'source_head': source, 'catalog_sha': catalog}
 
 

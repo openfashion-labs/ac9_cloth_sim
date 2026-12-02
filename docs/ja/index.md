@@ -17,7 +17,7 @@ Blender の中で、2D の型紙と 3D の服を行き来しながら服を作�
 Windows 64ビット / Blender 5.2 / NVIDIA GeForce RTX 20・30・40・50シリーズ。Mac は対象外です。
 いまは **α版** です。画面と手順はこれからも変わり、保存した .blend が次の版で開けない場合があります。
 
-[Extensionsの導入ページ](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/)のボタンを Blender へドラッグして入れます。手順は下の表の「インストールと前提」から順にどうぞ。
+[Extensionsの導入ページ](installation.md)のボタンを Blender へドラッグして入れます。手順は下の表の「インストールと前提」から順にどうぞ。
 
 ## 読む順番
 

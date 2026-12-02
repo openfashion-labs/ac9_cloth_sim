@@ -24,6 +24,9 @@ const repoUrl = `https://github.com/${SITE.org}/${SITE.repo}`;
 const hasDocs = fs.existsSync(path.resolve(__dirname, '../docs/en'));
 const hasDocsJa = fs.existsSync(path.resolve(__dirname, '../docs/ja'));
 
+// Generate inspectable Markdown/HTML from the overlaid catalog before loading docs.
+require('./plugins/installation-pages.cjs').generateInstallationPages(path.resolve(__dirname, '..'));
+
 const config: Config = {
   title: SITE.title,
   tagline: SITE.tagline,

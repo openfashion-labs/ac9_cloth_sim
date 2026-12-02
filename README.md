@@ -17,7 +17,7 @@ Windows 64ビット / Blender 5.2 / NVIDIA GeForce RTX 20・30・40・50シリ�
 
 ## インストール
 
-**[インストールの手順（説明書）](https://openfashion-labs.github.io/ac9_cloth_sim/ja/install/)** — [Extensionsの導入ページ](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/)のボタンを Blender へドラッグ＆ドロップして入れます。初めての手順・物理エンジンの入れ方・ZIP から手動で入れる方法は、説明書にまとめています。
+**[インストールの手順（説明書）](https://openfashion-labs.github.io/ac9_cloth_sim/ja/installation/)** — [Extensionsの導入ページ](https://openfashion-labs.github.io/ac9_cloth_sim/ja/installation/)のボタンを Blender へドラッグ＆ドロップして入れます。初めての手順・物理エンジンの入れ方・ZIP から手動で入れる方法は、説明書にまとめています。
 
 ## 困ったとき
 

@@ -21,6 +21,8 @@ import urllib.request
 from check_release_scope import addon_dir, validate_packages, validate_plan
 from verify_release_assets import verify_release_assets, valid_asset_url, valid_sha256
 
+from installation_redirect import write_redirect
+
 CATALOG = 'distribution-catalog'
 PREFIX = 'website/static/extensions/preview'
 BASE_URL = 'https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/'
@@ -414,8 +416,9 @@ class Publisher:
                 '--references', str(refs_path), '--existing', str(old_path), '--out', str(generated),
                 '--base-url', BASE_URL, '--main-version', version)
         destination.mkdir(parents=True, exist_ok=True)
-        for filename in ('index.json', 'index.html', 'publication-ledger.json'):
+        for filename in ('index.json', 'publication-ledger.json'):
             shutil.copyfile(generated / filename, destination / filename)
+        write_redirect(destination)
         publication_path = destination / 'publication.json'
         previous = json.loads(publication_path.read_text(encoding='utf-8')) if publication_path.exists() else None
         publication = catalog_publication(previous, sha, run_id, head, parent, references)

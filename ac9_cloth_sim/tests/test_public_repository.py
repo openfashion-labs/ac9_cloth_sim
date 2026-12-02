@@ -40,7 +40,9 @@ class PublicRepository(unittest.TestCase):
         query = parse_qs(urlsplit(result['links']['main']).query)
         self.assertEqual(query['repository'], [public.EXPECTED_BASE + 'index.json'])
         page = (self.output / 'index.html').read_text(encoding='utf-8')
-        self.assertIn(self.refs['packages']['full']['url'], page)
+        self.assertIn('../../ja/installation/', page)
+        self.assertIn('../../installation/', page)
+        self.assertNotIn('draggable=', page)
         self.assertNotIn('127.0.0.1', page)
         self.assertNotIn('候補', page)
 

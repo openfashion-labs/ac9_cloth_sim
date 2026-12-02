@@ -214,6 +214,8 @@ class Publication(unittest.TestCase):
             self.assertEqual((work / 'website/static/manual.txt').read_text(), 'existing manual')
             self.assertEqual((other / 'index.json').read_text(), '{"retained":true}\n')
             self.assertTrue((directory / 'index.html').exists())
+            self.assertIn('/ja/installation/', (directory / 'index.html').read_text(encoding='utf-8'))
+            self.assertIn('/installation/', (directory / 'index.html').read_text(encoding='utf-8'))
             site.assert_heads(result['source_head'], result['catalog_sha'], site.remote_head(work, 'main'), site.remote_head(work, publication.CATALOG))
 
 

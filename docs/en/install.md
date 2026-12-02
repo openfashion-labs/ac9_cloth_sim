@@ -9,7 +9,7 @@ sidebar_position: 2
 
 ### Install through Extensions (recommended)
 
-**[Open the Extensions installation page](https://openfashion-labs.github.io/ac9_cloth_sim/extensions/preview/)**
+**[Open the Extensions installation page](installation.md)**
 
 1. Open Blender 5.2 and allow online access in Preferences.
 2. Drag the add-on's button from that page into Blender.
