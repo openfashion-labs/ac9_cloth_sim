@@ -45,18 +45,34 @@ After installing the main add-on, open AC9 Cloth Sim under Preferences > Add-ons
 - Check the GPU name in Task Manager → Performance → GPU.
 - This is alpha software; saved .blend files may not open in a later version.
 
-## Requirements for the calculation
+<a id="requirements-for-the-calculation"></a>
 
-- The simulation is calculated by a separate program, NVIDIA's Newton. Open **AC9 Cloth Sim** in Preferences under Add-ons. Split installations use the Runtime added through preferences; all-in-one ZIPs use bundled components, so you can leave the **Newton Python** field empty. In a development environment, put a Python that has Newton installed in this field.
-- If it isn't specified enough, pressing **Simulate** shows "Set the Newton Python in the add-on preferences" and it doesn't start.
-- **Fast Simulation Start** in the same Preferences (on by default): gets the calculation ready ahead of time and keeps it waiting, keeps the garment of the last Simulate run, and after a pattern edit prepares the next Simulate run in the background, so runs start sooner. It uses more GPU memory (more for a larger garment), and Blender may pause briefly after an edit. If the GPU runs out of memory, turn it off: every run then starts from preparation.
-- You need Windows and an NVIDIA GPU (GeForce RTX 20, 30, 40 or 50 series). Keep the driver up to date (see "System requirements and GPU verification" above).
-- Even with the same settings, the result can vary by several centimeters from one calculation to the next. Don't judge good or bad from a single result.
+## Calculation requirements
 
-## What to do first
+**Normally leave Newton Python empty.** The Extensions installation uses the additional Runtime; the all-in-one ZIP uses its bundled components. Supplying a custom development Python environment is a separate operation.
 
-- With a test .blend, first save it under a different name after opening it. The simulation history (the timeline frames) is made in the `AC9_ClothSim_jobs` folder next to the saved .blend (if you haven't saved, it goes to a temporary folder, and you can't play the history back later).
-- The last shape of the dressed garment stays inside the .blend. If you hand just the .blend to another PC, the last shape is visible when you open it, and you can continue from it with **Simulate** (only playing back the history isn't possible).
-- It assumes the avatar is standing straight and facing the -Y direction (the front).
+The target systems are Windows and NVIDIA GeForce RTX 20, 30, 40 and 50 series GPUs. Check the GPU in Windows Task Manager under **Performance > GPU**. Follow any driver-update or unsupported-GPU message shown during installation or startup.
 
-After installation, see [Before you start](before-start.md) for project storage, initial settings and recorded progress.
+## Install, repair and update Runtime {#runtime}
+
+| Situation | Action |
+|---|---|
+| Only the main add-on is installed through Extensions | Press Install Runtime in the add-on preferences to add the matching components |
+| Repair is requested | Restart Blender, then use Repair Runtime in the add-on preferences to restore missing files from installed components |
+| Repair fails | Keep the message and reinstall Runtime using the distribution's instructions. Do not manually delete shared Python-component folders |
+| Update the main add-on | Check for updates in Blender's extension manager for an Extensions installation; reinstall the new all-in-one ZIP for manual installation. Restart afterwards |
+| Update Runtime | Check the matching version in the distribution instructions. A main add-on update that uses the same Runtime does not require downloading it again |
+
+Initial preparation can take time. While status messages under AC9 Run are progressing, wait rather than repeatedly pressing Start. See the [settings reference](preferences.md) for Fast Simulation Start and working storage.
+
+### Stop using or uninstall the add-on {#uninstall}
+
+Save your project and stop simulation. Use the installed extension's removal action under **Edit > Preferences > Get Extensions**. If the separate Runtime is also no longer needed, remove it through the same manager. Disable the main add-on if you only want to stop using it temporarily. Removing extensions is separate from [cleaning up project data](saving.md#cache).
+
+See the [Blender extension-management manual](https://docs.blender.org/manual/en/5.0/editors/preferences/extensions.html) for the manager itself.
+
+<a id="what-to-do-first"></a>
+
+## First preparations
+
+Save your project and continue to [Before you start](before-start.md). For moving data, see [Saving, frames and backups](saving.md). Use an upright avatar facing -Y.

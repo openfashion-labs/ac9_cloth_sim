@@ -1,72 +1,109 @@
 ---
-title: Seams
-sidebar_position: 5
+title: Add and Edit Seams
+sidebar_position: 7
 ---
 
-# Seams
+# Add and Edit Seams
 
-What this panel is for: checking, adding, and fixing which edges get sewn to which. Seams are created when you load a pattern, but they can be wrong, so you review them here.
+A seam joins a section of a piece's outline or internal line to another section. The sides are called A and B. Whether checking imported seams or adding your own, first identify the corresponding sections.
 
-In 3D, a seam is shown as the sewing edges on both sides plus lines connecting their correspondence. Between a piece being placed and a piece that has been simulated, the lines connect whatever shapes are currently displayed. The lines follow when you move pieces or edit vertices. Connections to pieces hidden from the screen are not shown.
+| What you want to do | Where or which tool |
+|---|---|
+| Review the seam list | Lists > Seams |
+| Change sections or partners | Edit Seams |
+| Sew two sections | Add Seam |
+| Join multiple edges or sections | Add M:N |
 
-## What a seam is
+## Check imported seams
 
-One seam is a specification that sews "this section of piece A's outline (or internal line)" to "this section of piece B." A section is stored as edges of the outline plus fractions, so rebuilding the mesh doesn't break a seam. One side is called side A and the other side B.
+Open **Lists > Seams** in the sidebar. Each row is one seam, with lengths for both sides and their difference.
 
-## The list
+![The seam list and the lengths of both sides](../img/fg_lists_seams.png)
 
-The **Seams** tab in **Lists** shows one seam per row. From the left: a colored square for the seam, the name (label), `length of side A / length of side B` (mm), and the difference (mm) if there is one. The icon on the left is a warning (please check), a pencil (added by you), a chain (read from the BOM), or an empty square (off, not sewn).
+| List icon | Meaning |
+|---|---|
+| Warning | Needs checking |
+| Pencil | Added by you |
+| Chain | Imported from BOM |
+| Empty square | Off; not sewn |
 
-![the Seams tab of Lists](../img/fg_lists_seams.png)
+Select a row to open **AC9 Seam** in the Properties editor. Check the piece names, A/B lengths, and warning reasons against the labels on the pattern. The arrow at the top right of the list filters to seams of selected pieces.
 
-- The top row shows "○ seams, ○ to check". BOM seams are kept per garment group and don't change when you turn pieces on or off (fixing the group rebuilds them, and seams you added or confirmed are kept).
-- The arrow button at the top right of the list narrows it to the seams of the selected pieces (off by default).
-- When you select a seam, **AC9 Seam** appears in the Tool tab at the lower right. Seams are also color-coded on the pattern (orange for ones to check, gray for off).
+For a warned seam, check its partner and section before pressing **Confirm** to mark it reviewed. Confirm does not automatically repair the sewing partner.
 
-## The seam editing tool (Edit Seams)
+## Add one seam {#add-seam}
 
-Hold it from **Edit Seams** in the **Pattern** panel (or from the tool column on the left). Use it on the pattern.
+1. Choose **Add Seam** in the Pattern panel or toolbar.
+2. Choose a selection mode in the **Tool Header** at the top of the view.
 
-- Click to select a seam. Click the same spot again to get the next overlapping seam. Click somewhere that isn't a seam to clear the selection.
-- Shift+click adds or removes a seam (Shift+click on a name in the list does the same). While two or more are selected, the Tool tab shows only the count plus **On**/**Off** and **Delete**, which apply to everything selected. Double-click selects the whole piece.
-- While you hold **Edit Seams**, the internal lines of all pieces also appear thin (a guide for lining up the ends of seams).
-- Drag the end (white dot) of a selected seam to change its section. It moves along outlines and internal lines and snaps to corners, notches, and the ends of other seams (Ctrl turns snapping off).
-- The two ends of the selected seam are joined with a dotted line, and the lengths of both sides and their difference are shown.
-- **M**: moves the side under the cursor to another place (click the destination; **F** flips the direction). A moved spot counts as newly sewn on the next **Simulate**.
-- **N**: places a notch and its partner. **Ctrl+N** places just one side. **X** or **Delete**: deletes the selected seam.
-- To undo: Ctrl+Z.
+| Mode | How to select |
+|---|---|
+| One Edge | Click the highlighted edge |
+| Two Points | Click a start and end on the same line, including positions partway along an edge |
 
-## Add Seam and Add Seam (M:N)
+3. Select side A, then side B. Start both from matching ends: for a shoulder, neckline end to armhole end on each side.
+4. Check both lengths and their difference, then press **Enter** or click again to confirm.
 
-- Select **One Edge** or **Two Points** in the **Tool Header** at the top of the viewport. The Tool tab on the right shows attributes of the selected item.
-- **One Edge**: click the highlighted edge. Outlines and internal rectangles use the same operation. **Two Points**: click the start and end anywhere on the line. The selection mode stays the same for sides A and B.
-- With the magnet on, points snap to corners and notches. Holding Ctrl temporarily inverts snapping while still picking the line. Internal rectangles offer all four corners. If an old line has no identifiable edges, the tool asks you to use Two Points instead of silently selecting the whole loop.
-- **Add Seam**: select side A, then side B from the matching end. Check their lengths and difference, then press Enter or click again to confirm. **F** changes the direction around a loop. Backspace undoes one edge selection or point input; Esc or right-click cancels. No seam is stored before confirmation. Added seams are named "U1", "U2", and so on.
-- **Add Seam (M:N)** (called **Add M:N** in the **Pattern** panel): uses the same selection and snapping rules. Add the required edges or sections on side A, finish each section, then press Enter to move to side B. Add the sections on B and press Enter to confirm. Both sides are divided by the fraction of their joined length and stored as a group of one-to-one seams.
+**F** reverses a section that goes the wrong way around an outline. **Backspace** takes back one edge or point; **Esc/right-click** cancels before confirmation.
 
-## Settings for the selected seam (AC9 Seam)
+With the magnet on, corners and notches snap. Holding Ctrl temporarily inverts snapping while continuing to pick the line itself. Outlines and internal rectangles use the same selection modes; their corners can snap too. If an individual edge cannot be identified, use Two Points.
 
-- At the top are the seam's name and the reason it needs checking (in red). If there is a duplicate sewing the same two edges, a warning appears.
-- The piece name for each of A and B (the name with the number in parentheses, if it has a name), the section, and the length. Labels for A and B also appear on the pattern.
-- **A**/**B** under **Fit the length of**: fits the length of the side you pressed to the other side (easing). If the end of the section is a corner, the corner moves along the edge; if it is in the middle of an edge, the end slides.
-- **A**/**B** under **Flip the direction of**: reverses the direction of that side. Use it when the seam would be sewn twisted.
-- **Off** or **On**: don't sew / sew that seam.
-- **Confirm**: marks it as checked (the warning goes away). Only appears on seams that have a warning.
-- **Delete**: deletes the seam.
-- **Fold Angle** and **Direction**: the angle the two pieces keep across the seam (0 means none), and whether it is a **Mountain** or a **Valley** fold, seen from the face of the piece that turns. When you change them, the adjusted shape folds right away. Choose the piece that turns with **Turns**. Seams that continue in a straight line get the same angle. When it can't fold, the reason appears.
+## Join multiple sections {#many-to-many}
 
-See the [fold timing table](fold-roles.md#when-settings-apply) for how angle, direction and Turns affect the adjusted shape and a running simulation.
+Use **Add M:N** when one or both sides need multiple edges or sections. Selection and snapping work as for a single seam.
 
-- **Pull**: how the seam pulls the pieces together. **Straight**, or **Round** (passes around a body part; pick the part with **Part**).
+1. Add the required edges or sections on side A.
+2. Finish selecting the sections, then press **Enter** to proceed to B.
+3. Add B's edges or sections and press **Enter** to confirm.
 
-## Seam lengths and notches (Lengths & Notches)
+The joined lengths are divided proportionally into a group of one-to-one seams.
 
-For the selected seam, this shows the lengths of side A and side B, the ease (the length difference, in mm and %), and the number of notches. Notches without a partner show in red. For each section divided by notches, a table shows the A/B lengths, that section's ease, and the running total up to there.
+## Edit a section or partner {#edit-seam}
 
-- **From the other end**: counts from the opposite end.
-- **A**/**B** under **Lay the notches of**: places the notches of the side you pressed at the same fractional positions as the other side (ease is divided among the sections).
-- **Notches from BOM**: loads the BOM's notches onto the pattern (existing notches stay). Only appears for garments read from a BOM.
+Choose **Edit Seams** and click a seam on the pattern. Clicking the same place again cycles through overlapping seams. Shift+click adds/removes; click empty space to deselect.
 
-## Smooth connection at the ends of a seam (Blend)
+| What you want to do | Operation |
+|---|---|
+| Move a section end | Drag the white endpoint along the outline/internal line. It snaps to corners, notches, and other seam ends; Ctrl disables snapping |
+| Reattach one side elsewhere | Point at that side, press **M**, and click its destination. **F** changes direction |
+| Add paired notches | **N**; **Ctrl+N** adds one side only |
+| Delete the selected seam | **X/Delete** or Delete |
+| Undo | **Ctrl+Z** |
 
-When you line up two pieces along a seam, the outline can bend (form a corner) at the end of the seam. In the **Blend** section, check the kink (in degrees) at both ends of the seam (From and To). Press **Blend** and the outline for 30 mm from that end is bent half-and-half on the two pieces so they connect smoothly (left and right pairs too). Where there is no corner, or there is a reason it can't be fixed, the reason appears instead of the button.
+A reattached section is treated as newly sewn during continued simulation. Check both lengths and their difference on the pattern, and the two sewing edges and correspondence lines in 3D. Connections to hidden pieces are not displayed.
+
+With multiple seams selected, the Properties editor's on/off and delete actions affect them all. Edit Seams also shows internal lines as section-selection guides. Double-click selects a whole piece.
+
+## Settings for the selected seam
+
+Use **AC9 Seam** in the Properties editor or the right-click menu. Reattachment and notch operations that need a pointer location use right-click or keys.
+
+| Action | Effect |
+|---|---|
+| Turn Off / Turn On | Keeps the seam definition while toggling whether it is sewn |
+| Match lengths, changing A or B | Fits the chosen side to the other side and ease. Check the pattern because corners or section ends move |
+| Reverse Direction | Reverses one side; check this if sewing twists |
+| Delete | Removes the seam definition |
+
+Length matching opens an input window in the pattern view. A corner endpoint moves along an edge; an endpoint within an edge slides. Duplicate sewing of the same two sections produces a warning.
+
+## Check lengths, ease, and notches
+
+Open **Lengths & Notches** for A/B lengths, ease, and notches. Ease is the difference between the lengths being joined. The table shows lengths and ease per notch-delimited section, plus running totals. Unpaired notches appear red.
+
+| Action | Use |
+|---|---|
+| From the other end | Count lengths from the opposite end |
+| A/B under Lay the notches of | Place that side's notches at the partner's fractional positions, distributing ease across sections |
+| Notches from BOM | Add BOM notches while retaining existing ones; available for BOM garments |
+
+## Fold across a seam
+
+Fold Angle, Direction, and Turns control the fold between two connected pieces. Folding the adjusted shape and keeping a crease during simulation are separate. See [Folds](fold-roles.md) and [when settings apply](fold-roles.md#when-settings-apply).
+
+## Experimental settings
+
+These settings appear with **Experimental Features** enabled in preferences.
+
+- **Pull:** choose Straight or Round. Round passes around a body part; choose it with Part.
+- **Blend:** use this when the outlines of two pieces lined up along a seam form a corner at a seam end. Check the kink at each end. Blend curves 30 mm of outline from that end, split between the two pieces, to connect them smoothly. Mirror partners follow too. Unavailable cases show a reason.

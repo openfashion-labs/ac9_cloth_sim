@@ -34,7 +34,7 @@ library.
 | Pattern data (shapes, seams, placement, fabrics, settings) | in the .blend (text `AC9_ClothSim_Spec_<garment>`) | — |
 | Adjusted Shapes | in the .blend (`AC9_Placed_<piece>`) | placed again; **Back to Placed Shape**, **Back to Flat** |
 | The garment's last shape | in the .blend (the mesh of `AC9_Garment_<garment>`) | the next run (replaced); **Back to Adjusted Shape** |
-| Frames of the run | folder `AC9_ClothSim_jobs` next to the saved .blend | **Delete Cache**; dressing another garment |
+| Frames of the run | folder `AC9_ClothSim_jobs` next to the saved .blend | **Delete Frames**; dressing another garment |
 | The simulation log | text `AC9_ClothSim_Log` | — |
 
 - Run before saving the .blend and the frames go to a temporary folder and cannot be played back later. Save first.

@@ -7,37 +7,49 @@ sidebar_position: 3
 
 This page gathers only the Blender views and operations you need to use AC9 Cloth Sim. For Blender as a whole, see [the official Blender manual](https://docs.blender.org/manual/en/latest/) and similar resources.
 
-Blender's menus and buttons appear in Japanese if you switch Blender to Japanese. On this page, Blender's own menus are written with their English names.
+This page uses the English interface.
 
 <!-- video: Blender basics (3 to 5 minutes, recorded in plain Blender with the default screen) -->
 
-## Reading the screen
+## Opening the work screen
 
-![the sidebar on the AC9 Cloth Sim tab](img/d_layout_sidebar.png)
+### 1. Find the 3D Viewport
 
-AC9 Cloth Sim is operated from these 4 places.
+In Blender's **Layout** workspace, the large view is the **3D Viewport**. The tabs along the top, such as Layout and Modeling, switch between workspaces.
 
-| Place | Where it is | What it is for |
-|---|---|---|
-| **3D Viewport** | The large part of the screen | Where you see the body and garment in 3D. The pattern is also laid out flat here |
-| **Sidebar** | The right edge of the 3D Viewport. Show or hide it with the **N** key | The vertical "AC9 Cloth Sim" tab holds the panels for loading, pattern, lists, placement, and measurement |
-| **Toolbar (tool column)** | The left edge of the 3D Viewport. Show or hide it with the **T** key | Where you switch "tools" for fixing the pattern, adding seams, placing, and so on |
-| **Tool tab of the Properties editor** | Lower right of the screen. Among the vertical icons, the tab shaped like a screwdriver and wrench | Shows the **run buttons** (AC9 Run) and the settings of the selected item |
+### 2. Open the AC9 Cloth Sim sidebar
 
-- **The run buttons (such as "Simulate") are in the Tool tab, not in the sidebar.** You won't find them if the Properties editor is on another tab (Render, Object, and so on).
-- The tabs lined up at the top of the screen (Layout, Modeling, and so on) are "workspaces", which switch how the screen is arranged. Pressing **Work Screen** in the sidebar creates a workspace for AC9 Cloth Sim.
+1. Move the pointer over the 3D Viewport and press **N** to show its sidebar.
+2. Click the vertical **AC9 Cloth Sim** tab at the right edge.
+3. Expand **Setup** with the arrow beside its heading.
 
-### Work Screen
+If the tab is missing, check that the add-on is enabled ([installation](install.md)) and that the pointer was over the 3D Viewport when you pressed N.
 
-| Position | What is there |
+<a id="open-work-screen"></a>
+
+### 3. Switch to Work Screen
+
+Press **Work Screen** in **Setup**. The image below shows the sidebar **before switching**, with the button you need.
+
+![Before switching: the Work Screen button in Setup](img/d_layout_sidebar.png)
+
+### 4. Look around the new work screen
+
+The button switches to the AC9 Cloth Sim workspace. **The rest of this guide uses this workspace.** The image below shows the screen **after switching**.
+
+![After switching: the whole Work Screen](img/d_screen_guide.svg)
+
+| Place | What you do there |
 |---|---|
-| Left | 3D Viewport (see the body and garment in 3D) |
-| Middle | Pattern view (the flat pattern seen from directly above. **It cannot be rotated**) |
-| Right | Tool tab of the Properties editor |
+| **1: 3D Viewport** on the left | View the body and garment; place pieces around the body |
+| **2: Pattern view** in the middle | Draw and edit the flat pattern. This view cannot rotate |
+| **3: Toolbar** at the left of the pattern view | Choose pattern-editing tools here. The left 3D view also has a toolbar for 3D Placement. **T** toggles the toolbar in that view |
+| **4: Sidebar** at the right of the pattern view | Open AC9 Cloth Sim panels. **N** shows or hides the sidebar |
+| **5: Properties editor**, the separate area on the far right | Its Tool tab shows the simulation controls and selected-item attributes |
 
-![the whole Work Screen](img/d_screen_plain.png)
+**Simulate is in the Properties editor.** If another tab is open, choose its Tool tab, marked with a screwdriver-and-wrench icon.
 
-The work screen has no Outliner (the list of things in the scene) and no Timeline (the strip of frames). To move through frames, see "Frames and the Timeline" below.
+To return to the original workspace, click **Layout** along the top.
 
 ## Moving the view
 
@@ -70,7 +82,7 @@ In "Edit" > "Preferences" > "Input", turn on these two options.
 | Select all | **A** |
 | Deselect all | **Alt+A** |
 
-- The item you selected last is called the "active" one, and it is drawn in a brighter color than the other selected items. **The Tool tab shows the settings of the active item.** If the setting you expect doesn't appear, check what is active.
+- The item you selected last is called the "active" one, and it is drawn in a brighter color than the other selected items. **The Properties editor shows the settings of the active item.** If the setting you expect doesn't appear, check what is active.
 - For a button that can't be pressed (gray), put the cursor on it and the reason it can't be pressed appears.
 
 ## Moving and undoing
@@ -100,17 +112,17 @@ Notes:
 
 - **Even if you fix a pattern in Edit Mode, it doesn't go into the pattern data.** The pattern is a display that is rebuilt from the pattern data (the information of one garment). Fix it with AC9's tools.
 - AC9's tools are only in the Object Mode tool column. **When you enter Edit Mode, the AC9 tools disappear.** If the tools vanish, return to Object Mode with **Tab**.
-- You use Edit Mode only when fixing the shape of the dressed garment by hand (after **Fix by Hand**).
+- You use Edit Mode only when fixing the shape of the dressed garment yourself (after **Fix This Frame**, if you were playing frames).
 
 ## Hiding and showing
 
 - **H** hides the selected item, and **Alt+H** shows everything. A hidden item has not been deleted.
-- When you don't want to use a pattern piece, don't hide it with **H**; set the piece's state to "Off" (see "The 4 states of a piece" in [Concepts](concepts.md)).
+- When you don't want to use a pattern piece, don't hide it with **H**; set the piece's state to "Off" (see "The 4 states of a piece" in [Workflow](features/pieces.md)).
 - If you turn off the button of two overlapping circles at the upper right of the 3D Viewport (Overlays), the lines and colors that AC9 Cloth Sim draws on screen also disappear.
 
 ## Frames and the Timeline
 
-The progress of the simulation is kept as an animation, frame by frame.
+When you run with **Keep Simulate Frames** on, the frames of the simulation are kept as an animation, frame by frame (it is off by default, and then only the shape where it stopped is kept).
 
 - **Space** plays and stops.
 - **←** / **→** move one frame at a time, and **Shift+←** / **Shift+→** jump to the first and last frame.
@@ -119,15 +131,11 @@ The progress of the simulation is kept as an animation, frame by frame.
 
 ## Saving files
 
-- Save with **Ctrl+S**. The first time you save, you are asked for a location and name.
-- **Save once before simulating.** The frames of the progress are created in the `AC9_ClothSim_jobs` folder next to the saved .blend. If you haven't saved, they are created in a temporary folder and can't be played back later.
-- The final shape of the dressed garment is saved inside the .blend. Even if you hand only the .blend to another computer, the final shape is visible and you can continue from it (only playback of the progress is not possible).
-- If you move or rename the .blend after saving, the progress folder can no longer be found (the final shape remains).
+Press Ctrl+S to save. See [Saving, frames and backups](saving.md) for storage, moving and backup details.
 
 ## Installing the add-on and language
 
-- For how to install the add-on, see "Installation" in the [README](https://github.com/openfashion-labs/ac9_cloth_sim/blob/main/README.en.md#installation). After installing a new version, restart Blender.
-- To use it in Japanese or another language, set "Translation" to that language under "Interface" in "Edit" > "Preferences". The sidebar tab name "AC9 Cloth Sim" and some text and error messages stay in English.
+See [Installation and requirements](install.md) for installing, updating and language settings.
 
 ## Common stumbling points
 

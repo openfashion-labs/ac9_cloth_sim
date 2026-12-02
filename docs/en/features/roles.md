@@ -1,6 +1,6 @@
 ---
 title: Piece Roles (Experimental)
-sidebar_position: 13
+sidebar_position: 16
 ---
 
 # Piece Roles (Experimental)
@@ -11,9 +11,9 @@ This page is for **Experimental Features**. You do not need to assign roles to u
 
 - **Piece Roles** in the sidebar shows the garment kind, the number of assigned roles and the number to check.
 - **Propose Roles** uses seam connections, pattern shapes, arrangement points and names. It does not overwrite roles you assigned yourself. Review entries marked for checking.
-- To assign one yourself, select a piece and choose **Role** in **AC9 Piece** on the Tool tab. Its mirror partner receives the same role.
+- To assign one yourself, select a piece and choose **Role** in **AC9 Piece** on the Properties editor. Its mirror partner receives the same role.
 
-![Piece Roles panel](../img/d_roles_panel.png)
+![Piece Roles panel (Experimental Features on)](../img/d_roles_panel.png)
 
 ## Phase Sim
 
@@ -21,8 +21,8 @@ This page is for **Experimental Features**. You do not need to assign roles to u
 
 Normal **Simulate** does not use the role-based sewing order. Use current **AC9 Piece** settings such as **Ends** to control placement. See [Folds](fold-roles.md) for fold angles, and [Piece States and Layering](pieces.md) for motion and collision.
 
-## Files from earlier versions
+## If a shape remains after disabling experimental features
 
-Older files may retain rings, placed shapes or start-shape settings created using roles. Turning Experimental Features off does not erase saved settings or shapes. Check the current placement and fields such as Ends, and place only the pieces that need it again.
+Hiding experimental features does not delete an already saved placement shape. To change it, inspect the current placement and settings such as Ends, then place the required pieces again. Changing a role alone does not rebuild the current shape.
 
-Changing a role and rebuilding the current shape are different operations. Roles are not a required step for normal dressing, and planned automatic dressing is not a current operation.
+See the [3D Placement settings table](placement.md#piece-placement-settings) for ends, wrap, height and related controls.

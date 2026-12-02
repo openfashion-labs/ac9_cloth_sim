@@ -23,7 +23,7 @@ That is why a piece picked in the 2D pattern is also picked in 3D, and the other
 The dressed garment is one mesh for all pieces ([Data Model](data-model.md)). Blender's own click and box select
 pick only the garment as a whole.
 
-When an AC9 tool (**Whole Pieces**, **Place** and others) clicks the dressed garment, AC9 finds which piece the
+When an AC9 tool (**Whole Pieces**, **3D Placement** and others) clicks the dressed garment, AC9 finds which piece the
 clicked face belongs to and puts a **handle** in the middle of that piece. The handle is an Empty,
 `AC9_Move_<piece>` (collection `AC9_ClothSim_Move`). Moving the handle with G / R moves that piece's part of the
 garment mesh with it. The move and rotate gizmo shows up on the piece because the handle is what is selected.
@@ -50,8 +50,8 @@ on a click off the gizmo. AC9 notices it and puts back what Whole Pieces picked.
 
 When you pick a piece with **Whole Pieces**, the move and rotate gizmo shows on a placed piece's object, and on the
 handle of a dressed piece. It does not show on the flat pattern (it is locked). It shows only where the view's Object
-Gizmos are on. They are off by default in Blender; the **Work Screen** turns them on in its two views, move or
-rotate as the tool's **Gizmo** switch says (W switches it).
+Gizmos are on. They are off by default in Blender; the **Work Screen** turns them on in its 3D view, move or
+rotate as the move and rotate icons in the 3D view's header say (W switches it), and off in its pattern view.
 
 ## When the gizmo is not where you expect
 

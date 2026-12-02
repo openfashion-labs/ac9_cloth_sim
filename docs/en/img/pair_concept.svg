@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650">
+  <rect width="1200" height="650" fill="white" />
+  <g id="geometry">
+    <line x1="600" y1="140" x2="600" y2="535" stroke="#D5DFE3" stroke-width="2" />
+    <polygon points="80,420 240,420 240,315 180,250 80,315" fill="#EFF5F7" stroke="#293A45" stroke-width="3" />
+    <polygon points="350,420 510,420 510,315 410,250 350,315" fill="#EFF5F7" stroke="#293A45" stroke-width="3" />
+    <line x1="270" y1="340" x2="320" y2="340" stroke="#246B91" stroke-width="3" stroke-dasharray="8 7" />
+    <polygon points="755,440 1055,440 1055,330 1010,265 955,245 925,280 885,280 855,245 800,265 755,330" fill="#EFF5F7" stroke="#293A45" stroke-width="3" />
+    <line x1="905" y1="225" x2="905" y2="465" stroke="#246B91" stroke-width="2" stroke-dasharray="8 7" />
+  </g>
+  <g id="labels-en">
+    <text data-label="v10.title" x="40" y="56" font-family="Meiryo,sans-serif" font-size="32" fill="#293A45">A pair of pieces / symmetry within one piece</text>
+    <text data-label="v10.status" x="40" y="100" font-family="Meiryo,sans-serif" font-size="22" fill="#71808A">Two paired pieces versus symmetry within one piece</text>
+    <text data-label="v10.pair" x="55" y="170" font-family="Meiryo,sans-serif" font-size="27" fill="#293A45">Two pieces made by Mirror Copy</text>
+    <text data-label="v10.left" x="101" y="468" font-family="Meiryo,sans-serif" font-size="23" fill="#293A45">Piece 1</text>
+    <text data-label="v10.right" x="373" y="468" font-family="Meiryo,sans-serif" font-size="23" fill="#293A45">Piece 2</text>
+    <text data-label="v10.relation" x="65" y="533" font-family="Meiryo,sans-serif" font-size="23" fill="#293A45">Two separate outlines form one pair</text>
+    <text data-label="v10.single" x="650" y="170" font-family="Meiryo,sans-serif" font-size="25" fill="#293A45">One piece with centerline symmetry</text>
+    <text data-label="v10.axis" x="925" y="227" font-family="Meiryo,sans-serif" font-size="22" fill="#246B91">Centerline</text>
+    <text data-label="v10.one" x="853" y="498" font-family="Meiryo,sans-serif" font-size="23" fill="#293A45">Piece 1</text>
+    <text data-label="v10.within" x="650" y="543" font-family="Meiryo,sans-serif" font-size="22" fill="#293A45">Match left and right within the same piece</text>
+    <text data-label="v10.note1" x="40" y="595" font-family="Meiryo,sans-serif" font-size="20" fill="#71808A">Pattern-shape linking and 3D placement linking are set separately.</text>
+    <text data-label="v10.note2" x="40" y="630" font-family="Meiryo,sans-serif" font-size="20" fill="#71808A" />
+  </g>
+</svg>

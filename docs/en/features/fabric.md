@@ -1,43 +1,27 @@
 ---
-title: Fabrics and Garment Settings
-sidebar_position: 9
+title: Choose and Adjust Fabric and Interlining
+sidebar_position: 10
 ---
 
-# Fabrics and Garment Settings
+# Choose and Adjust Fabric and Interlining
 
-## AC9 Garment in the Tool tab
+Use fabrics and interlinings for weight and stiffness. Use [Color and Thickness](appearance.md) for appearance and [Particle Distance](run.md#particle-distance) for mesh resolution.
 
-It appears in the Tool tab when nothing is selected.
+<a id="ac9-garment-in-the-tool-tab"></a>
 
-![AC9 Garment in the Tool tab](../img/d_tool_tab.png)
+<a id="ac9-piece-in-the-tool-tab"></a>
 
-- **Garment**: the garment you are working with.
-- **Particle Distance (mm)**: the spacing of the points when the cloth is divided into fine triangles (in mm, from 2 to 30, default 6). The smaller it is, the finer the wrinkles that show up, but the slower it runs. 4 mm takes about twice as long as 6 mm.
-- **Default Fabric**: the fabric used by pieces that don't have their own fabric. The default for a new garment is **Cotton Jersey**.
-- **Default Material**: the default Blender material used for the appearance of pieces, separate from the fabric's physical properties.
-- **Base Color**: edit the assigned material's color here. Every piece sharing that material changes together. Assign a separate material first for a separate color.
-- **Result**: the results box (see the "Run" section).
+## Assign a fabric to pieces
 
-## AC9 Piece in the Tool tab
+1. Select pieces and open AC9 Piece in the Properties editor on the right.
+2. Choose Fabric and, if needed, Interlining. The pencil opens the material values for editing.
+3. Simulate to inspect the shape.
 
-It appears in the Tool tab when you've selected a piece. If you select several, the fields show the value of one of the selected pieces; if the values differ, the field name turns red and shows "(mixed)", and changing it affects everything selected.
+With multiple selection, one piece supplies the displayed value; differing values appear red with (mixed). Check the selection before editing. Editing a shared fabric or interlining changes every piece using that fabric or interlining.
 
-![AC9 Piece in the Tool tab](../img/d_tool_piece.png)
+## Choose the garment default
 
-- The top field: the piece's name (for display; you can also set it with F2). Below it are the number, width x height and the outline length, and the garment group it belongs to.
-- **Symmetric Edit**: editing one piece of a symmetric pair (a "left and right pair").
-- **State**: the four states ("Piece States and Layering") and **Invert Selection**.
-- **Role**: the role. Roles are experimental and not required for normal Simulate; see [Piece Roles](roles.md).
-- **Fabric** and **Interlining**: the fabric and interlining. The pencil on the right opens a screen for fixing that fabric's or interlining's numbers (the same screen as **Edit...** in the **Fabrics** tab of **Lists**).
-- **Material**: the Blender material used for appearance. If empty, the garment's **Default Material** is used.
-- Use **Base Color** below it to change the color without switching workspaces. Editing an inherited default also changes other pieces using that default. This simple control is unavailable for node-driven colors or a selection using different materials.
-- **Thickness**: whether to show the placed pieces and the dressed garment with thickness (appearance only). A fold over an internal line shows as two layers.
-- **Layer** (when Experimental Features is on, or when a piece has a layer): 0 to 9. Between pieces with different numbers, the higher one is kept outside the lower one. When things have settled, set it back to 0 (the arrow on the right does it for all pieces). It doesn't go back automatically. Near a seam joining a piece to another layer, the layer does not apply and the usual contact holds; a narrow piece sewn along its edge can have every vertex there, and then its Layer has no effect. Check the warning and log at the start of the run for the number of vertices reached by Layer. This records Layer coverage; it is separate from the red marks of current-shape diagnosis. Use **Diagnose** to inspect current intrusion, crossings and stretch.
-- **Distance (mm)**: point spacing per piece (finer for only the small parts). The arrow on the left returns it to the garment's value.
-- **Elastic**: the rate of shrinking along the piece's long axis (100 means no shrinking).
-- **Closes Onto**: the partner piece it is fastened to with buttons ("Buttons (Fasteners)").
-- Whether it has been placed ("Placed" or "Not placed yet") and the number of internal lines.
-- Changes take effect from the next time you press **Simulate** (for what takes effect when changed while it runs, see the "Simulate" section of "Dress (run)").
+Deselect everything and choose Default Fabric in AC9 Garment. Pieces without an individual assignment use it. New garments default to Cotton Jersey.
 
 ## The fabrics and interlinings list (Fabrics)
 
@@ -45,14 +29,14 @@ The **Fabrics** tab in **Lists** shows that garment's fabrics. One of them is th
 
 ![the Fabrics tab of Lists](../img/d_lists_fabrics.png)
 
-- One row is one fabric: the color, the name, and the number of pieces using it. Press a row and the pieces of that fabric are selected, and **AC9 Fabric** appears in the Tool tab. **New** at the bottom adds a new fabric with the same numbers as the default fabric.
+- One row is one fabric: the color, the name, and the number of pieces using it. Press a row and the pieces of that fabric are selected, and **AC9 Fabric** appears in the Properties editor. **New** at the bottom adds a new fabric with the same numbers as the default fabric.
 - **AC9 Fabric**: the name, **Preset** (pick from the prepared fabrics), the numbers (weight, bending, thickness, stretch, shear, hysteresis), **Edit...** (fix the numbers), **Make Default**, **Select Pieces**, and **Delete** (the default fabric can't be deleted).
 - The lower half is the interlining list; press a row to get **AC9 Interlining** (**Preset**, **Edit...**, **Select Pieces**, **Delete**). Fixing it affects every piece with that interlining. Add one with **New** and attach it with **Interlining** in **AC9 Piece**.
 - **Color by Fabric** at the very bottom shows each fabric's color on the pattern.
 
 ## What the fabric numbers mean (Edit Fabric)
 
-The numbers in **Edit Fabric** (opened with **Edit...**) are measured values of real cloth. Start from the closest preset and change only what is missing, a little at a time.
+The numbers in **Edit Fabric** (opened with **Edit...**) use both measured and estimated preset values; see the sources below. Start from the closest preset and change only what is missing, a little at a time.
 
 | Field | What it is | Higher | Lower | Scale (presets) |
 |---|---|---|---|---|
@@ -93,21 +77,17 @@ An estimated fabric is a starting point: change it in Edit Fabric to match a rea
 - To stiffen just one piece, an **Interlining** (it adds weight and bending, like a real one) or **Strengthen** (below) is easier than changing the fabric.
 - Stretch and Shear do little to how a cloth drapes. Change them when the cloth should stretch, or follow the body's curves.
 
-## Runtime anomaly recording (Experimental)
 
-With Experimental Features enabled, **Record Run Anomalies** appears under AC9 Run > Settings. This research option records candidate piece drift, opposing seam pulls and seam turning during simulation. It normally records and continues. It is not a garment property.
 
-- It is off by default. Turn it on before **Simulate**. With Experimental off, a saved checkbox from an older file is ignored by ordinary UI runs, while its saved value is retained. Explicit research presets and headless settings remain supported.
-- A record is a candidate for a problem, and it can occur on a good garment too.
-- Read results in AC9 Run > Settings > Log. Off, enabled with no candidates, and candidates recorded are distinct. The log lists stage, frame and target; stage anomaly.json files and job.json retain records.
-- This is separate from current-shape diagnosis and does not repaint historical locations red. The default crossing guard remains independent. Recording may use a cold one-shot start instead of the faster prepared/session path.
+
+## Shrink with Elastic
+
+Select pieces and set Elastic under Simulation in AC9 Piece. It shrinks along the piece's long axis; 100% means no shrinkage. This is a piece setting, separate from editing the fabric. See [Simulation](run.md) for settings that can change while running and when they take effect.
 
 ## Strengthen
 
-Select pieces, open Properties → Tool → **AC9 Piece**, and enable **Strengthen**. **Strength Factor** defaults to 5 and ranges from 1 to 100. It multiplies stretch, shear, and bending stiffness equally; 1 leaves stiffness unchanged. Mass and thickness stay the same. On a piece that already hangs (sewn, its folds settled), Strengthen keeps the shape the piece has at that moment: it does not pull the piece back to the flat pattern, and the seams around it are not pulled either. A changed factor keeps that shape; switching Strengthen off and on again takes the shape the piece has then. Selected pieces and their pairs change together.
+1. Select pieces and enable Strengthen under AC9 Piece > Simulation. Strength Factor defaults to 5 and ranges from 1 to 100.
+2. It multiplies stretch, shear and bending stiffness equally without changing mass or thickness. Large multipliers resist sewing and bending.
+3. It retains the shape at the moment of enabling it. Toggle off and on to retain a new shape. It can also change during simulation. Interlining instead adds a physical material's mass and bending.
 
-A purple tint marks strengthened patterns and 3D pieces; Freeze and Off state colors take priority. Toggle Strengthen or edit the factor during Simulate: the worker applies it at the next frame that receives the change. Disabling it retains the chosen factor. The setting is saved in the spec and .blend and remains effective until disabled.
-
-Interlining adds the mass and bending of a physical material and is separate from Strengthen. You choose whether to retain the strengthened shape or disable it and let the cloth relax. Large multipliers resist sewing and bending more strongly.
-
-The tint is visible when Overlays → Piece Colors is enabled. If Strengthen changes during a Simulate run using End Taper, the next Simulate run rebuilds from the shown shape. The visible shape and Strengthen settings are still saved.
+Check the selection: selected pieces and their pairs change together. Purple marking is visible with Overlays > Piece Colors; Freeze and Off colors take priority.

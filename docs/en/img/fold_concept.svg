@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="850" viewBox="0 0 1200 850">
+  <rect width="1200" height="850" fill="white" />
+  <g id="geometry">
+    <line x1="175" y1="315" x2="285" y2="235" stroke="#293A45" stroke-width="5" />
+    <line x1="285" y1="235" x2="395" y2="315" stroke="#293A45" stroke-width="5" />
+    <line x1="285" y1="220" x2="285" y2="185" stroke="#246B91" stroke-width="3" />
+    <line x1="285" y1="185" x2="291.5" y2="196.258330249198" stroke="#246B91" stroke-width="3" />
+    <line x1="285" y1="185" x2="278.5" y2="196.258330249198" stroke="#246B91" stroke-width="3" />
+    <line x1="745" y1="235" x2="855" y2="315" stroke="#293A45" stroke-width="5" />
+    <line x1="855" y1="315" x2="965" y2="235" stroke="#293A45" stroke-width="5" />
+    <line x1="855" y1="265" x2="855" y2="215" stroke="#246B91" stroke-width="3" />
+    <line x1="855" y1="215" x2="861.5" y2="226.258330249198" stroke="#246B91" stroke-width="3" />
+    <line x1="855" y1="215" x2="848.5" y2="226.258330249198" stroke="#246B91" stroke-width="3" />
+    <line x1="40" y1="395" x2="1160" y2="395" stroke="#D5DFE3" stroke-width="2" />
+    <polygon points="85,565 305,565 305,625 85,625" fill="#EFF5F7" stroke="#293A45" stroke-width="3" />
+    <line x1="195" y1="625" x2="195" y2="565" stroke="#71808A" stroke-width="3" />
+    <line x1="195" y1="565" x2="201.5" y2="576.258330249198" stroke="#71808A" stroke-width="3" />
+    <line x1="195" y1="565" x2="188.5" y2="576.258330249198" stroke="#71808A" stroke-width="3" />
+    <polygon points="475,565 695,565 695,625 475,625" fill="#EFF5F7" stroke="#293A45" stroke-width="3" />
+    <line x1="585" y1="625" x2="585" y2="565" stroke="#71808A" stroke-width="3" />
+    <line x1="585" y1="565" x2="591.5" y2="576.258330249198" stroke="#71808A" stroke-width="3" />
+    <line x1="585" y1="565" x2="578.5" y2="576.258330249198" stroke="#71808A" stroke-width="3" />
+    <polygon points="865,565 1085,565 1085,625 865,625" fill="#EFF5F7" stroke="#293A45" stroke-width="3" />
+    <line x1="975" y1="625" x2="975" y2="565" stroke="#71808A" stroke-width="3" />
+    <line x1="975" y1="565" x2="981.5" y2="576.258330249198" stroke="#71808A" stroke-width="3" />
+    <line x1="975" y1="565" x2="968.5" y2="576.258330249198" stroke="#71808A" stroke-width="3" />
+    <line x1="85" y1="705" x2="305" y2="705" stroke="#293A45" stroke-width="4" />
+    <line x1="475" y1="705" x2="695" y2="705" stroke="#71808A" stroke-width="2" stroke-dasharray="8 7" />
+    <line x1="475" y1="750" x2="585" y2="705" stroke="#293A45" stroke-width="4" />
+    <line x1="585" y1="705" x2="695" y2="705" stroke="#293A45" stroke-width="4" />
+    <line x1="490" y1="680" x2="490" y2="735" stroke="#246B91" stroke-width="3" />
+    <line x1="490" y1="735" x2="483.5" y2="723.741669750802" stroke="#246B91" stroke-width="3" />
+    <line x1="490" y1="735" x2="496.5" y2="723.741669750802" stroke="#246B91" stroke-width="3" />
+    <line x1="865" y1="705" x2="1085" y2="705" stroke="#71808A" stroke-width="2" stroke-dasharray="8 7" />
+    <line x1="865" y1="705" x2="975" y2="705" stroke="#293A45" stroke-width="4" />
+    <line x1="975" y1="705" x2="1085" y2="750" stroke="#293A45" stroke-width="4" />
+    <line x1="1070" y1="680" x2="1070" y2="735" stroke="#246B91" stroke-width="3" />
+    <line x1="1070" y1="735" x2="1063.5" y2="723.741669750802" stroke="#246B91" stroke-width="3" />
+    <line x1="1070" y1="735" x2="1076.5" y2="723.741669750802" stroke="#246B91" stroke-width="3" />
+  </g>
+  <g id="labels-en">
+    <text data-label="v08.title" x="40" y="56" font-family="Meiryo,sans-serif" font-size="32" fill="#293A45">Fold direction and the side to rotate</text>
+    <text data-label="v08.status" x="40" y="98" font-family="Meiryo,sans-serif" font-size="22" fill="#71808A">One internal line across a piece</text>
+    <text data-label="v08.direction" x="40" y="159" font-family="Meiryo,sans-serif" font-size="27" fill="#293A45">1 Mountain / valley, viewed from the fabric front</text>
+    <text data-label="v08.front" x="660" y="194" font-family="Meiryo,sans-serif" font-size="21" fill="#246B91">Fabric front faces this way (section) ↑</text>
+    <text data-label="v08.mountain" x="105" y="363" font-family="Meiryo,sans-serif" font-size="24" fill="#293A45">Mountain: ridge toward the fabric front</text>
+    <text data-label="v08.valley" x="675" y="363" font-family="Meiryo,sans-serif" font-size="24" fill="#293A45">Valley: recess seen from the fabric front</text>
+    <text data-label="v08.side" x="40" y="446" font-family="Meiryo,sans-serif" font-size="26" fill="#293A45">2 Side to rotate: which side moves (mountain example below)</text>
+    <text data-label="v08.A.0" x="125" y="597" font-family="Meiryo,sans-serif" font-size="22" fill="#293A45">A</text>
+    <text data-label="v08.B.0" x="245" y="597" font-family="Meiryo,sans-serif" font-size="22" fill="#293A45">B</text>
+    <text data-label="v08.A.390" x="515" y="597" font-family="Meiryo,sans-serif" font-size="22" fill="#293A45">A</text>
+    <text data-label="v08.B.390" x="635" y="597" font-family="Meiryo,sans-serif" font-size="22" fill="#293A45">B</text>
+    <text data-label="v08.A.780" x="905" y="597" font-family="Meiryo,sans-serif" font-size="22" fill="#293A45">A</text>
+    <text data-label="v08.B.780" x="1025" y="597" font-family="Meiryo,sans-serif" font-size="22" fill="#293A45">B</text>
+    <text data-label="v08.none" x="130" y="518" font-family="Meiryo,sans-serif" font-size="26" fill="#293A45">No Side</text>
+    <text data-label="v08.sideA" x="550" y="518" font-family="Meiryo,sans-serif" font-size="26" fill="#293A45">Side A</text>
+    <text data-label="v08.sideB" x="940" y="518" font-family="Meiryo,sans-serif" font-size="26" fill="#293A45">Side B</text>
+    <text data-label="v08.flat" x="75" y="764" font-family="Meiryo,sans-serif" font-size="22" fill="#293A45">No whole-side rotation</text>
+    <text data-label="v08.moveA" x="460" y="802" font-family="Meiryo,sans-serif" font-size="22" fill="#293A45">Rotate A / leave B in place</text>
+    <text data-label="v08.moveB" x="850" y="802" font-family="Meiryo,sans-serif" font-size="22" fill="#293A45">Rotate B / leave A in place</text>
+    <text data-label="v08.note" x="40" y="830" font-family="Meiryo,sans-serif" font-size="18" fill="#71808A">A flat placement can still have a simulated fold. Read the A/B labels; screen left/right may differ.</text>
+  </g>
+</svg>
