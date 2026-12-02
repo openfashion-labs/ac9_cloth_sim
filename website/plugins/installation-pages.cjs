@@ -30,7 +30,7 @@ function generateInstallationPages(root) {
   const full = `https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/v${main.version}/ac9_cloth_sim-${main.version}-full.zip`;
   const button = (row, label) => `<a class="button button--primary margin-bottom--md install-drag" draggable="true" href="${drag(row)}">${escape(label)}</a>`;
   const content = {
-    ja: `Blender 5.2・Windows x64向けです。初回は本体と物理エンジン（Runtime）の両方が必要です。
+    ja: `Blender 5.2・Windows x64向けです。初回は本体と物理エンジンの両方が必要です。
 
 ## 本体を入れる
 
@@ -40,16 +40,14 @@ ${button(main, '本体をBlenderへドラッグ')}
 
 ## 物理エンジンを入れる
 
-通常は、本体を入れた後に[アドオン設定の「物理エンジンを入れる」](install.md#runtime-install)を使います。**別の方法**として、下のボタンからも導入できます（物理エンジン ${runtime.version}）。
-
-${button(runtime, '物理エンジンを Blender へドラッグ')}
+本体の導入後、[アドオン設定の「物理エンジンを入れる」](install.md#runtime-install)を押して、NewtonとWarpを導入してください。
 
 ## ZIPから入れる場合
 
 [全部入りZIPをダウンロード](${full})。既存環境から自動で切り替わる方式ではありません。[ZIPからの導入手順](install.md)を確認してください。
 
 導入後は「[使い始める前に](before-start.md)」へ進みます。`,
-    en: `For Blender 5.2 on Windows x64. A first installation needs both the main add-on and the physics engine (Runtime).
+    en: `For Blender 5.2 on Windows x64. A first installation needs both the main add-on and the physics engine.
 
 ## Install the main add-on
 
@@ -59,9 +57,7 @@ Drag the button above into Blender, following the [installation steps](install.m
 
 ## Install the physics engine
 
-After installing the main add-on, normally use [Install Runtime in its preferences](install.md#runtime-install). **Alternatively**, use the button below (Runtime ${runtime.version}).
-
-${button(runtime, 'Drag the physics engine into Blender')}
+After installing the main add-on, use [Install Runtime in its preferences](install.md#runtime-install) to install Newton and Warp.
 
 ## Install from a ZIP instead
 

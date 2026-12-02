@@ -21,8 +21,6 @@ sidebar_position: 2
 
 After installing the main add-on, open AC9 Cloth Sim under Preferences > Add-ons and press **Install Runtime**. This installs the compatible physics engine from the main add-on's repository.
 
-**Alternatively:** use **Drag the physics engine into Blender** on [Installation Links](installation.md#install-the-physics-engine).
-
 ### Install manually from a ZIP
 
 1. Use Blender **5.2**; the distributed version does not install on earlier Blender versions.

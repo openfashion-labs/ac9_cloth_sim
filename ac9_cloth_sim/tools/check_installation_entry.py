@@ -77,8 +77,19 @@ def check_page(text, label, language='en'):
 
 def check_drag_page(text, index, language=None):
     page = Page(); page.feed(text)
+    data = index.get('data', [])
+    if len(data) != 2 or {row.get('id') for row in data} != {'ac9_cloth_sim', 'ac9_cloth_sim_runtime'}:
+        raise ValueError('Installation catalog must include the main add-on and Runtime exactly once')
     rows = {row['id']: row for row in index['data']}
-    for package_id in ('ac9_cloth_sim', 'ac9_cloth_sim_runtime'):
+    for row in rows.values():
+        archive = urlsplit(row.get('archive_url', ''))
+        if (not re.fullmatch(r'\d+\.\d+\.\d+', row.get('version', ''))
+                or not row.get('archive_url', '').startswith('https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/')
+                or archive.query or archive.fragment or not archive.path.endswith('.zip')):
+            raise ValueError('Invalid package version or distribution URL in installation catalog')
+    if sum(link.get('draggable') == 'true' for link in page.links) != 1:
+        raise ValueError('Only the main add-on has a drag link on this page')
+    for package_id in ('ac9_cloth_sim',):
         row = rows[package_id]
         archive = row['archive_url']
         if not archive.startswith('https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/'):
@@ -102,9 +113,8 @@ def check_drag_page(text, index, language=None):
             if query.get(key) != expected:
                 raise ValueError('Drag link constraints differ from catalog: ' + key)
         if language is not None:
-            labels = {'ja': ('本体をBlenderへドラッグ', '物理エンジンを Blender へドラッグ'),
-                      'en': ('Drag the main add-on into Blender', 'Drag the physics engine into Blender')}
-            expected_label = labels[language][0 if package_id == 'ac9_cloth_sim' else 1]
+            labels = {'ja': '本体をBlenderへドラッグ', 'en': 'Drag the main add-on into Blender'}
+            expected_label = labels[language]
             if link['text'] != expected_label:
                 raise ValueError('Installation drag label is in the wrong language: ' + str(language))
     version = rows['ac9_cloth_sim']['version']
@@ -115,7 +125,14 @@ def check_drag_page(text, index, language=None):
     full = f'https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/v{version}/ac9_cloth_sim-{version}-full.zip'
     if not any(link.get('href') == full for link in page.links):
         raise ValueError('Missing all-in-one alternative on public installation page')
-    return {'drag_links': 2, 'version': version}
+    visible = ' '.join(page.parts)
+    if not all(name in visible for name in ('Newton', 'Warp')):
+        raise ValueError('Physics engine instructions must identify Newton and Warp')
+    if language is not None:
+        install = BASE + ('ja/' if language == 'ja' else '') + 'install'
+        if not any(urljoin(BASE, link.get('href', '')) in (install+'#runtime-install', install+'/#runtime-install') for link in page.links):
+            raise ValueError('Missing physics engine instructions in add-on preferences')
+    return {'drag_links': 1, 'version': version}
 
 
 def check_legacy(text):

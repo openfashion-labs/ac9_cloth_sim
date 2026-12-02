@@ -21,7 +21,9 @@ def catalog(version='0.6.0',language='en'):
     for package,ver,tag in (('ac9_cloth_sim',version,'v'+version),('ac9_cloth_sim_runtime','1.0.0','runtime-1.0.0')):
         archive='https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/'+tag+'/'+package+'-'+ver+'.zip'
         index['data'].append({'id':package,'version':ver,'archive_url':archive,'blender_version_min':'5.2.0','python_versions':['3']})
-        links.append('<a draggable="true" href="'+archive+'?'+urlencode({'repository':entry.INDEX,'platforms':'windows-x64','blender_version_min':'5.2.0','python_versions':'3'})+'">'+({'ja':('本体をBlenderへドラッグ','物理エンジンを Blender へドラッグ'),'en':('Drag the main add-on into Blender','Drag the physics engine into Blender')}[language][0 if package=='ac9_cloth_sim' else 1])+'</a>')
+        if package=='ac9_cloth_sim':
+            links.append('<a draggable="true" href="'+archive+'?'+urlencode({'repository':entry.INDEX,'platforms':'windows-x64','blender_version_min':'5.2.0','python_versions':'3'})+'">'+({'ja':('本体をBlenderへドラッグ','物理エンジンを Blender へドラッグ'),'en':('Drag the main add-on into Blender','Drag the physics engine into Blender')}[language][0 if package=='ac9_cloth_sim' else 1])+'</a>')
+    links.append('<a href="'+entry.BASE+('ja/' if language=='ja' else '')+'install#runtime-install">Newton and Warp</a>')
     links.append('<a href="https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/v'+version+'/ac9_cloth_sim-'+version+'-full.zip">ZIP</a>')
     return '<h1>AC9 Cloth Sim '+version+'</h1>'+''.join(links),index
 
@@ -74,7 +76,16 @@ class Entry(unittest.TestCase):
 
     def test_real_drag_links_and_full_alternative(self):
         html,index=catalog()
-        self.assertEqual(entry.check_drag_page(html,index),{'drag_links':2,'version':'0.6.0'})
+        self.assertEqual(entry.check_drag_page(html,index),{'drag_links':1,'version':'0.6.0'})
+
+    def test_runtime_remains_required_in_catalog_without_a_drag_button(self):
+        import copy
+        html,index=catalog()
+        missing=copy.deepcopy(index);missing['data'].pop()
+        wrong=copy.deepcopy(index);wrong['data'][1]['archive_url']='https://example.invalid/runtime.zip'
+        duplicate=copy.deepcopy(index);duplicate['data'][1]=duplicate['data'][0]
+        for broken in (missing,wrong,duplicate):
+            with self.assertRaises(ValueError):entry.check_drag_page(html,broken)
 
     def test_visible_heading_cannot_remain_at_previous_version(self):
         html,index=catalog()
@@ -158,11 +169,15 @@ class InstallationGeneration(unittest.TestCase):
                 self.assertNotIn('\n1. ',page)
                 self.assertIn('install.md#extensions-install',page)
                 self.assertIn('install.md#runtime-install',page)
-                self.assertEqual(page.count('draggable="true"'),2)
+                self.assertEqual(page.count('draggable="true"'),1)
                 self.assertIn('platforms=windows-x64',page)
                 self.assertIn('repository=https%3A%2F%2Fopenfashion-labs.github.io%2Fac9_cloth_sim%2Fextensions%2Fpreview%2Findex.json',page)
                 self.assertIn(f'ac9_cloth_sim-{version}-full.zip',page)
                 self.assertNotIn('<script',page)
+                self.assertNotIn('Drag the physics engine into Blender',page)
+                self.assertNotIn('物理エンジンを Blender へドラッグ',page)
+                self.assertIn('Newton',page)
+                self.assertIn('Warp',page)
 
     def test_missing_invalid_or_untrusted_catalog_refuses_build(self):
         values=[None,{},self.index()]

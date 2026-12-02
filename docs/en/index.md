@@ -6,9 +6,8 @@ slug: /
 
 # AC9 Cloth Sim
 
-A Blender add-on for making garments while moving between 2D patterns and 3D clothes.
-Draw patterns, sew them together, dress an avatar, and check the silhouette and drape with a physics simulation.
-You can also start from existing patterns (BOM.xml, DXF) or a mesh with UV seams.
+A Blender add-on for drawing or importing garment patterns, sewing them together, and fitting them to an avatar.
+Use simulation to check the fabric's silhouette and drape.
 
 <!-- The owner will add the entry image or video -->
 
@@ -34,7 +33,3 @@ Some screenshots use the Japanese UI. The English captions and surrounding text 
 | [How It Works](internals/index.md) | You want to know how the data is kept, how selection and the gizmo work, how a run goes; or to script or change the add-on |
 | [Troubleshooting](troubleshooting.md) | Things are not working the way you expect |
 | [Glossary](glossary.md) | You want to check what a word means |
-
-## How button names are written
-
-Button names are the ones shown in the English interface.
