@@ -102,8 +102,8 @@ def check_drag_page(text, index, language=None):
             if query.get(key) != expected:
                 raise ValueError('Drag link constraints differ from catalog: ' + key)
         if language is not None:
-            labels = {'ja': ('本体をBlenderへドラッグ', f"Runtime {rows['ac9_cloth_sim_runtime']['version']}をBlenderへドラッグ"),
-                      'en': ('Drag the main add-on into Blender', f"Drag Runtime {rows['ac9_cloth_sim_runtime']['version']} into Blender")}
+            labels = {'ja': ('本体をBlenderへドラッグ', '物理エンジンを Blender へドラッグ'),
+                      'en': ('Drag the main add-on into Blender', 'Drag the physics engine into Blender')}
             expected_label = labels[language][0 if package_id == 'ac9_cloth_sim' else 1]
             if link['text'] != expected_label:
                 raise ValueError('Installation drag label is in the wrong language: ' + str(language))

@@ -7,7 +7,7 @@ sidebar_position: 2
 
 ## Installation
 
-### Install through Extensions (recommended)
+### Install through Extensions (recommended) {#extensions-install}
 
 **[Open the Extensions installation page](installation.md)**
 
@@ -16,6 +16,12 @@ sidebar_position: 2
 3. If the repository is unknown, confirm adding it, then drag the same button again.
 4. Install the add-on. In its preferences, use **Install Runtime** to add the compatible Runtime (Newton/Warp). Both are required on the first installation.
 5. Later updates appear in Blender's extensions screen. Add-on updates reuse the Runtime if its compatible version has not changed. Existing all-in-one installations are not migrated automatically.
+
+### Install the physics engine {#runtime-install}
+
+After installing the main add-on, open AC9 Cloth Sim under Preferences > Add-ons and press **Install Runtime**. This installs the compatible physics engine from the main add-on's repository.
+
+**Alternatively:** use **Drag the physics engine into Blender** on [Installation Links](installation.md#install-the-physics-engine).
 
 ### Install manually from a ZIP
 

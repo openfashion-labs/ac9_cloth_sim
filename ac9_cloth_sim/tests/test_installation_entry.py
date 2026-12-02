@@ -21,7 +21,7 @@ def catalog(version='0.6.0',language='en'):
     for package,ver,tag in (('ac9_cloth_sim',version,'v'+version),('ac9_cloth_sim_runtime','1.0.0','runtime-1.0.0')):
         archive='https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/'+tag+'/'+package+'-'+ver+'.zip'
         index['data'].append({'id':package,'version':ver,'archive_url':archive,'blender_version_min':'5.2.0','python_versions':['3']})
-        links.append('<a draggable="true" href="'+archive+'?'+urlencode({'repository':entry.INDEX,'platforms':'windows-x64','blender_version_min':'5.2.0','python_versions':'3'})+'">'+({'ja':('本体をBlenderへドラッグ','Runtime 1.0.0をBlenderへドラッグ'),'en':('Drag the main add-on into Blender','Drag Runtime 1.0.0 into Blender')}[language][0 if package=='ac9_cloth_sim' else 1])+'</a>')
+        links.append('<a draggable="true" href="'+archive+'?'+urlencode({'repository':entry.INDEX,'platforms':'windows-x64','blender_version_min':'5.2.0','python_versions':'3'})+'">'+({'ja':('本体をBlenderへドラッグ','物理エンジンを Blender へドラッグ'),'en':('Drag the main add-on into Blender','Drag the physics engine into Blender')}[language][0 if package=='ac9_cloth_sim' else 1])+'</a>')
     links.append('<a href="https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/v'+version+'/ac9_cloth_sim-'+version+'-full.zip">ZIP</a>')
     return '<h1>AC9 Cloth Sim '+version+'</h1>'+''.join(links),index
 
@@ -151,8 +151,13 @@ class InstallationGeneration(unittest.TestCase):
     def test_index_versions_are_baked_into_both_markdown_pages(self):
         for version in ('0.6.0','0.7.1'):
             run,pages=self.run_generator(self.index(version));self.assertEqual(run.returncode,0,run.stderr)
-            for page in pages:
+            for language,page in zip(('ja','en'),pages):
                 self.assertIn('# AC9 Cloth Sim '+version,page)
+                self.assertIn('sidebar_position: 2.2',page)
+                self.assertIn('sidebar_label: '+('インストール用リンク' if language=='ja' else 'Installation Links'),page)
+                self.assertNotIn('\n1. ',page)
+                self.assertIn('install.md#extensions-install',page)
+                self.assertIn('install.md#runtime-install',page)
                 self.assertEqual(page.count('draggable="true"'),2)
                 self.assertIn('platforms=windows-x64',page)
                 self.assertIn('repository=https%3A%2F%2Fopenfashion-labs.github.io%2Fac9_cloth_sim%2Fextensions%2Fpreview%2Findex.json',page)
