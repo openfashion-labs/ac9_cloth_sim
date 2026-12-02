@@ -38,6 +38,17 @@ class ChangelogPages(unittest.TestCase):
     def test_candidate_versions_and_names(self):
         self.node('c.generateChangelogPages(' + json.dumps(str(ROOT)) + ')')
 
+    def test_pending_approval_rejects_named_unreleased_english(self):
+        self.node("c.checkApproval('## [0.6.0] - Unreleased\\nSECRET', c.EMPTY_JA, false)", False)
+        self.assertEqual(self.node("console.log(c.releaseBody('## [0.6.0] - Unreleased\\nSECRET'))").strip(), '')
+
+    def test_pending_approval_rejects_unversioned_japanese(self):
+        self.node("c.checkApproval('', c.EMPTY_JA + '\\n## 未公開\\nSECRET', false)", False)
+        self.node("c.checkApproval('', c.EMPTY_JA, false)")
+
+    def test_pending_approval_rejects_unreleased_repository_text(self):
+        self.node("c.checkApproval('## [Unreleased]\\nSECRET\\n## [0.5.0]\\nOlder', c.EMPTY_JA, false)", False)
+
 
 if __name__ == '__main__':
     unittest.main()
