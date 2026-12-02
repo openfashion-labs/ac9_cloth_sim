@@ -70,7 +70,7 @@ def check_sources(root):
 def check_page(text, label, language='en'):
     page = Page(); page.feed(text)
     visible = ' '.join(' '.join(page.parts).split())
-    if STALE.search(visible) or not any(urljoin(BASE, link.get('href', '')) == ENTRY[language] for link in page.links):
+    if STALE.search(visible) or not any(urljoin(BASE, link.get('href', '')).rstrip('/') == ENTRY[language].rstrip('/') for link in page.links):
         raise ValueError('Rendered installation entry is missing or unpublished: ' + label)
     return page
 

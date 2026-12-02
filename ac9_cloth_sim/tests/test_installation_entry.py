@@ -35,6 +35,7 @@ class Entry(unittest.TestCase):
         with self.assertRaises(ValueError):entry.check_page(page('en'),'ja', 'ja')
         with self.assertRaises(ValueError):entry.check_legacy(page('ja'))
         entry.check_legacy(legacy())
+        entry.check_page('<a href="/ac9_cloth_sim/ja/installation">導入</a>', 'ja', 'ja')
 
 
     def sources(self,root):
