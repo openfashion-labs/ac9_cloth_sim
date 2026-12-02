@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Split-release integration. No downloader; Blender owns package installation."""
+from . import messages as MSG
 import importlib
 import importlib.util
 import json
@@ -35,7 +36,7 @@ def own_runtime(context):
     """Only the runtime in this main extension's repository is eligible."""
     parts = __package__.split('.')
     if len(parts) != 3 or parts[0] != 'bl_ext':
-        raise RuntimeError('Split installation requires an extension repository')
+        raise MSG.error(RuntimeError, 'Split installation requires an extension repository')
     module = '.'.join(parts[:2] + [RUNTIME_ID])
     # Standard installer indices exclude disabled and invalid repositories.
     from bl_pkg import repo_paths_or_none
@@ -43,7 +44,7 @@ def own_runtime(context):
                 if repo.enabled and repo_paths_or_none(repo)[0] is not None]
     matches = [(i, repo) for i, repo in enumerate(eligible) if repo.module == parts[1]]
     if len(matches) != 1:
-        raise RuntimeError('The extension repository is unavailable')
+        raise MSG.error(RuntimeError, 'The extension repository is unavailable')
     return module, matches[0][0]
 
 
@@ -56,17 +57,17 @@ def request_install(context):
     import bpy
     global _REPAIR, _VERIFY_PENDING, _INSTALLING, _INSTALL_TICK
     if not contract():
-        raise RuntimeError('This build does not use a separate runtime')
+        raise MSG.error(RuntimeError, 'This build does not use a separate runtime')
     if not bpy.app.online_access:
-        raise RuntimeError('Allow Online Access in Blender Preferences to install the runtime')
+        raise MSG.error(RuntimeError, 'Allow Online Access in Blender Preferences to install the runtime')
     if not _workers_released():
-        raise RuntimeError('Finish simulation work before changing the runtime')
+        raise MSG.error(RuntimeError, 'Finish simulation work before changing the runtime')
     if _REPAIR is not None:
         if _REPAIR.busy:
-            raise RuntimeError('Runtime repair is already in progress')
+            raise MSG.error(RuntimeError, 'Runtime repair is already in progress')
         cleaned=_REPAIR.cleanup()
         if not cleaned and not (_REPAIR.published and _REPAIR.process_poll() is not None):
-            raise RuntimeError('Runtime repair is already in progress')
+            raise MSG.error(RuntimeError, 'Runtime repair is already in progress')
         _VERIFY_PENDING=_VERIFY_PENDING or (_REPAIR.published and _REPAIR.state!='ready')
         _REPAIR = None
     _, index = own_runtime(context)
@@ -112,15 +113,15 @@ def restore_local(context):
     """Explicit repair only; caller must first release every owned worker."""
     import bpy
     if not contract():
-        raise RuntimeError('This build does not use a separate runtime')
+        raise MSG.error(RuntimeError, 'This build does not use a separate runtime')
     from . import dress
     if (dress.AC9_OT_SimDress.running() or dress._LIVE_SESSION is not None
             or dress._STANDBY.get('proc') is not None or dress._PREPARED.candidate is not None
             or dress.retired_running()):
-        raise RuntimeError('Release the owned simulation workers before repairing the runtime')
+        raise MSG.error(RuntimeError, 'Release the owned simulation workers before repairing the runtime')
     module, _ = own_runtime(context)
     if module not in context.preferences.addons:
-        raise RuntimeError('The runtime is disabled; enable it in Blender Preferences')
+        raise MSG.error(RuntimeError, 'The runtime is disabled; enable it in Blender Preferences')
     result = bpy.ops.preferences.addon_disable(module=module)
     if result != {'FINISHED'}:
         raise RuntimeError('Blender could not disable the runtime')
@@ -145,13 +146,13 @@ def _repair_snapshot(context):
     expected = contract()
     module, _ = own_runtime(context)
     if module not in context.preferences.addons:
-        raise RuntimeError('The runtime is disabled; enable it in Blender Preferences')
+        raise MSG.error(RuntimeError, 'The runtime is disabled; enable it in Blender Preferences')
     if not _workers_released():
-        raise RuntimeError('Release the owned simulation workers before repairing the runtime')
+        raise MSG.error(RuntimeError, 'Release the owned simulation workers before repairing the runtime')
     carrier = importlib.import_module(module)
     installed = json.loads(Path(carrier.__file__).with_name('runtime_contract.json').read_text(encoding='utf8'))
     if installed != expected:
-        raise RuntimeError('The installed runtime does not match this build')
+        raise MSG.error(RuntimeError, 'The installed runtime does not match this build')
     enabled = sorted(a.module for a in context.preferences.addons if a.module.startswith('bl_ext.'))
     ids = {tuple(name.removeprefix('bl_ext.').split('.')) for name in enabled}
     if any(len(pair) != 2 for pair in ids):
@@ -182,12 +183,12 @@ def begin_repair(context,*,check_only=False):
     from .solver.runtime_guard import pending_journals
     global _REPAIR, _VERIFY_PENDING, _REPAIR_TICK
     if _REPAIR is not None and _REPAIR.busy:
-        raise RuntimeError('Runtime repair is already in progress')
+        raise MSG.error(RuntimeError, 'Runtime repair is already in progress')
     snapshot = _repair_snapshot(context)
     pending=pending_journals(snapshot['extensions'])
     pending_records={str(root):(root/'publication.json').read_text(encoding='utf8') for root in pending}
     if any((root/'session.cookie').exists() for root in pending):
-        raise RuntimeError('Another extension operation is in progress')
+        raise MSG.error(RuntimeError, 'Another extension operation is in progress')
     def guard(before):
         if _repair_snapshot(bpy.context) != before:
             raise RuntimeError('Extension settings changed while repair was preparing')
@@ -212,10 +213,10 @@ def begin_repair(context,*,check_only=False):
         if not handled[0] and job.state=='ready':
             try:
                 with lock_factory(job.root) as locks:
-                    if any(error is not None for error in locks.values()):raise RuntimeError('Another extension operation is in progress')
+                    if any(error is not None for error in locks.values()):raise MSG.error(RuntimeError, 'Another extension operation is in progress')
                     guard(snapshot)
                     for root in pending_journals(snapshot['extensions']):
-                        if (root/'session.cookie').exists():raise RuntimeError('Another extension operation is in progress')
+                        if (root/'session.cookie').exists():raise MSG.error(RuntimeError, 'Another extension operation is in progress')
                         if pending_records.get(str(root))!=(root/'publication.json').read_text(encoding='utf8'):
                             raise RuntimeError('Interrupted runtime records changed during verification')
                         path=root/'publication.json';row=json.loads(path.read_text(encoding='utf8'))
@@ -255,20 +256,31 @@ def worker_blocked():
         (_REPAIR.busy or _REPAIR.state=='failed' or (_REPAIR.published and _REPAIR.validation is None))))
 
 
-def runtime_environment(python, environment):
-    if not _CONTRACT_ENABLED:return environment
-    if worker_blocked():raise RuntimeError('Runtime repair must be verified before starting simulation')
+def runtime_environment_snapshot():
+    """Capture Blender-only runtime policy without reading the filesystem."""
+    if not _CONTRACT_ENABLED:return None
+    if worker_blocked():raise MSG.error(RuntimeError, 'Runtime repair must be verified before starting simulation')
     import bpy
     from bl_pkg.bl_extension_utils import REPO_LOCAL_PRIVATE_DIR,REPO_LOCAL_PRIVATE_LOCK
     locks=[str(Path(r.directory)/REPO_LOCAL_PRIVATE_DIR/REPO_LOCAL_PRIVATE_LOCK)
            for r in bpy.context.preferences.extensions.repos if r.enabled and (r.use_remote_url or r.source!='SYSTEM')]
-    env=dict(environment,AC9_RUNTIME_GUARD='1',AC9_RUNTIME_EXTENSION_ROOT=bpy.utils.user_resource('EXTENSIONS'),
-             AC9_RUNTIME_LOCKS=json.dumps(locks))
+    return dict(root=bpy.utils.user_resource('EXTENSIONS'), locks=locks)
+
+
+def apply_runtime_environment(python, environment, snapshot):
+    """Pure-value half, safe for the session acquisition worker."""
+    if snapshot is None:return environment
+    env=dict(environment,AC9_RUNTIME_GUARD='1',AC9_RUNTIME_EXTENSION_ROOT=snapshot['root'],
+             AC9_RUNTIME_LOCKS=json.dumps(snapshot['locks']))
     if __import__('os').path.normcase(__import__('os').path.abspath(python))==__import__('os').path.normcase(__import__('os').path.abspath(sys.executable)):
-        env['AC9_RUNTIME_SITE']=str(Path(bpy.utils.user_resource('EXTENSIONS')).resolve()/'.local'/'lib'/f'python{sys.version_info.major}.{sys.version_info.minor}'/'site-packages')
+        env['AC9_RUNTIME_SITE']=str(Path(snapshot['root']).resolve()/'.local'/'lib'/f'python{sys.version_info.major}.{sys.version_info.minor}'/'site-packages')
     else:
         env.pop('AC9_RUNTIME_SITE',None)
     return env
+
+
+def runtime_environment(python, environment):
+    return apply_runtime_environment(python, environment, runtime_environment_snapshot())
 
 
 def launch_error():
@@ -315,7 +327,7 @@ def validate_child(context):
     carrier = importlib.import_module(module)
     installed = json.loads(Path(carrier.__file__).with_name('runtime_contract.json').read_text(encoding='utf8'))
     if installed != expected:
-        raise RuntimeError('The installed runtime does not match this build')
+        raise MSG.error(RuntimeError, 'The installed runtime does not match this build')
     roots = list(dict.fromkeys(str(Path(importlib.util.find_spec(name).origin).parent.parent)
                               for name in expected['modules']))
     code = ('import sys,json,importlib,importlib.metadata as metadata;'
@@ -366,12 +378,14 @@ import bpy
 
 
 def _report_failure(operator, error):
-    from .i18n import rpt
     from .i18n_ja import JA, JA_CTX
+    if isinstance(getattr(error, 'product_message', None), MSG.Message):
+        operator.report({'ERROR'}, error.product_message)
+        return
     message = str(error)
     if message not in JA and message not in JA_CTX:
         message = 'Runtime operation could not start; check add-on preferences'
-    operator.report({'ERROR'}, rpt(message))
+    operator.report({'ERROR'}, MSG.message(message))
 
 
 class AC9_OT_RuntimeInstall(bpy.types.Operator):

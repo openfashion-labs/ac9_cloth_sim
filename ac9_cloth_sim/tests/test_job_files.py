@@ -109,11 +109,11 @@ class JobFiles(unittest.TestCase):
 
     def test_a_button_says_any_failure_in_one_line(self):
         from ac9_cloth_sim import dress as D
-        self.assertEqual(D.refusal(ValueError("no result")), "no result")
+        self.assertEqual(D.MSG.render(D.refusal(ValueError("no result"))), "no result")
         try:
             {}['E_st']
         except KeyError as exc:
-            self.assertEqual(D.refusal(exc), "KeyError: 'E_st'")
+            self.assertEqual(D.MSG.render(D.refusal(exc)), "KeyError: 'E_st'")
 
     def test_from_mesh_writes_its_stitches(self):
         # two squares sharing the 3D edge x = 100, cut apart in UV: one seam of one edge, two stitches

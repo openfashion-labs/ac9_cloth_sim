@@ -6,6 +6,7 @@ Empty.matrix_world @ (x / 1000, y / 1000, 0). Move or rotate the Empty to put th
 where it is convenient; the overlay and the seam tools follow it.
 Disabled pieces are shown as wire.
 """
+from . import messages as MSG
 import bpy
 import numpy as np
 from collections import Counter
@@ -33,7 +34,7 @@ def _collection(context):
     coll = bpy.data.collections.get(COLL_NAME)
     if coll is not None and not _in_scene(context, coll):
         from .i18n import tx
-        raise PatternIntegrityError(tx("Pattern collection belongs to another scene: {0}", coll.name))
+        raise MSG.error(PatternIntegrityError, "Pattern collection belongs to another scene: {0}", coll.name)
     if coll is None:
         coll = bpy.data.collections.new(COLL_NAME)
         context.scene.collection.children.link(coll)
@@ -102,7 +103,7 @@ def require_piece_ids(spec):
     names = [p['name'] for p in spec['pieces']]
     repeated = [n for n, count in Counter(names).items() if count > 1]
     if repeated:
-        raise PatternIntegrityError(tx("Duplicate pattern IDs in document: {0}", ', '.join(repeated)))
+        raise MSG.error(PatternIntegrityError, "Duplicate pattern IDs in document: {0}", ', '.join(repeated))
 
 
 def integrity(context, spec):
@@ -156,8 +157,7 @@ def require_integrity(context, spec=None, *, allow_missing=False, allow_rebuild=
     check = integrity(context, spec)
     if any(check[k] for k in ISSUES if not ((allow_missing and k == 'missing')
                                           or (allow_rebuild and k in ('missing', 'unexpected')))):
-        raise PatternIntegrityError(tx("Pattern objects are inconsistent; no edit was made. {0}",
-                                       '; '.join(integrity_lines(check))))
+        raise MSG.error(PatternIntegrityError, "Pattern objects are inconsistent; no edit was made. {0}", '; '.join(integrity_lines(check)))
 
 
 RECOVERY_PROP = 'ac9_recovered_piece'
@@ -387,8 +387,7 @@ def update_pieces(context, spec, outlines, names):
     check['missing'] = tuple(n for n in check['missing'] if n not in names)
     if any(check[k] for k in ISSUES):
         from .i18n import tx
-        raise PatternIntegrityError(tx("Pattern objects are inconsistent; no edit was made. {0}",
-                                       '; '.join(integrity_lines(check))))
+        raise MSG.error(PatternIntegrityError, "Pattern objects are inconsistent; no edit was made. {0}", '; '.join(integrity_lines(check)))
     emp = layout_empty(context, create=True)
     obs = piece_objects()
     coll = _collection(context)
@@ -436,7 +435,7 @@ def _off_material():
 
 
 def _show_state(ob, pc):
-    """A flat piece object as its state shows. Inactive / Off (P1 #9: out of the simulation's contact) are
+    """A flat piece object as its state shows. Off (P1 #9: out of the simulation's contact) are
     gray and see-through but solid: as wire they could be picked only on their lines, not by a click inside or a
     Select Box round them (user 2026-10-21). Locked against Blender's own G / R / S: the pattern is moved by Edit
     Pattern, which writes the pattern; a moved object only moved the picture (Fable review
@@ -444,7 +443,7 @@ def _show_state(ob, pc):
     for a in LOCKS:
         setattr(ob, a, (True, True, True))
     ob.display_type = 'SOLID'
-    off = S.piece_state(pc) in ('off_pattern', 'off_all')
+    off = S.piece_state(pc) == 'off_all'
     me = ob.data
     if off and not me.materials:
         me.materials.append(None)                       # a slot for the object's own material

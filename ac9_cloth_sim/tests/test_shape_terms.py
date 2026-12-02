@@ -32,11 +32,11 @@ class ShapeTerms(unittest.TestCase):
         for p in paths:
             if p.suffix not in ('.py','.md','.toml'):continue
             for i,line in enumerate(p.read_text('utf-8').splitlines(),1):
-                if old.search(line):bad.append(f'{p.relative_to(ROOT)}:{i}')
+                if old.search(line):bad.append(f'{p.relative_to(ROOT.parent)}:{i}')
             if p.suffix=='.py':
                 for n in ast.walk(ast.parse(p.read_text('utf-8'))):
                     if isinstance(n,ast.Constant) and isinstance(n.value,str) and old.search(n.value):
-                        bad.append(f'{p.relative_to(ROOT)}:{n.lineno}: joined string')
+                        bad.append(f'{p.relative_to(ROOT.parent)}:{n.lineno}: joined string')
         self.assertEqual(bad,[])
 
     def test_both_concepts_defined_in_both_languages(self):

@@ -9,7 +9,7 @@ sidebar_position: 2
 
 ### Extensionsから入れる（おすすめ） {#extensions-install}
 
-**[Extensionsの導入ページを開く](installation.md)**
+**[インストール用リンクを開く](installation.md)**
 
 1. Blender 5.2を開き、プリファレンスでオンラインアクセスを許可します。
 2. 導入ページの本体のボタンをBlenderへドラッグ＆ドロップします。

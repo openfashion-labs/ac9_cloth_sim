@@ -181,6 +181,8 @@ def saved_generation(target, generation):
     try:
         receipt = json.loads(PW.io_path(target / RECEIPT).read_text(encoding='utf8'))
         seal = json.loads(PW.io_path(target / SEAL).read_text(encoding='utf8'))
+        if not isinstance(receipt, dict) or not isinstance(seal, dict):
+            return False
         return (bool(generation) and receipt.get('generation') == seal.get('token') == generation
                 and receipt.get('target') == str(target)
                 and _inventory(target) == receipt.get('saved_files') == seal.get('files'))

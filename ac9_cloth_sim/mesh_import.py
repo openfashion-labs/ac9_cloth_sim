@@ -7,6 +7,7 @@ pattern at the Mesh Size and carries the shape onto it (design review 2026-10-09
 Every piece still gets a placement on the nearest guide: prepare() wants one, and Dress from the start uses it.
 Cloth that starts inside the body is measured, logged and painted red, not refused (§8.3).
 """
+from . import messages as MSG
 import json
 import os
 import time
@@ -122,19 +123,24 @@ class AC9_OT_SimFromMesh(bpy.types.Operator):
         try:
             co, tri, uv = _mesh_arrays(context, ob)
             bco, btri = PL.body_arrays(context, props.body)
-            gd, m = BA.guides(BA.Body(bco, btri))
-            guides = BA.to_json(gd)
+            got = PL.kept(props.body, bco)          # the body's guides (corrected by hand, perhaps) when still fit
+            if got is not None:
+                guides, info = got['guides'], got['body']
+            else:
+                gd, m = BA.guides(BA.Body(bco, btri))
+                guides, info = BA.to_json(gd), PL.body_info(props.body, m)
             spec, job, rep = M2S.convert(ob.name, co, tri, uv, guides)
         except M2S.MeshError as exc:
-            self.report({'ERROR'}, rpt("From Mesh: {0}", exc))
+            self.report({'ERROR'}, MSG.message("From Mesh: {0}", exc))
             return {'CANCELLED'}
         except Exception as exc:
-            self.report({'ERROR'}, rpt("From Mesh failed: {0}", exc))
+            self.report({'ERROR'}, MSG.message("From Mesh failed: {0}", exc))
             return {'CANCELLED'}
         # the guides as Detect Guides writes them (placement.AC9_OT_SimDetectGuides)
         spec['guides'] = guides
-        spec['body'] = {'object': props.body.name, 'z_crotch': m['z_crotch'], 'z_armpit': m['z_armpit'],
-                        'z_neck': m['z_neck'], 'torso_half_width_armpit': m['torso_half_width_armpit']}
+        spec['body'] = info
+        if got is None:
+            PL.remember(props.body, guides, info, bco)
         store.new_text(context, spec['name'])
         store.put(context, spec)
         spec, outlines = store.get(context)
@@ -148,13 +154,12 @@ class AC9_OT_SimFromMesh(bpy.types.Operator):
         secs = round(time.time() - t0, 2)
         for line in rep:
             DR.log(context, d, 'from_mesh', line)
-        msg = (tx("From Mesh: {0} pieces, {1} seams in {2} s; ", len(spec['pieces']), len(spec['seams']), secs)
-               + (tx("{0} points start inside the body; use Diagnose to locate them", len(inside)) if inside else tx("none inside the body"))
-               + tx(". Simulate to settle it"))
-        DR.log(context, d, 'from_mesh', msg, inside=len(inside), seconds=secs)
-        props.dress_status = msg
-        from . import units
-        units.set_mm_if_default(context)        # as New Garment and the other imports
+        msg = (MSG.message("From Mesh: {0} pieces, {1} seams in {2} s; ", len(spec['pieces']), len(spec['seams']), secs)
+               + (MSG.message("{0} points start inside the body; use Diagnose to locate them", len(inside)) if inside else MSG.message("none inside the body"))
+               + MSG.message(". Simulate to settle it"))
+        DR.log(context, d, 'from_mesh', MSG.render(msg), inside=len(inside), seconds=secs)
+        MSG.set_status(props, msg)
+        PL.garment_started(context)        # as New Garment and the other imports (the guides are already found)
         self.report({'WARNING'} if inside else {'INFO'}, msg)
         return {'FINISHED'}
 

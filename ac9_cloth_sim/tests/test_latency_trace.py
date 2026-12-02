@@ -1,5 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Opt-in recorder: stalled callbacks, interrupted runs, rotation and transparent wrappers."""
+"""Opt-in recorder, including its child launched from Blender's bundled interpreter.
+
+The standard runner selects Blender for this integration test (the helper uses
+sys.prefix/bin/python.exe), rather than the unrelated Newton venv.
+"""
+import bpy  # Disk observer integration requires Blender's bundled Python layout.
 import importlib.util
 import json
 from pathlib import Path
@@ -128,6 +133,80 @@ class TraceTests(unittest.TestCase):
         with patch.dict(sys.modules,{'bpy':bpy}):L.stop()
         self.assertEqual(detached,['timer',('draw',handle)])
         self.assertIsNone(L._recorder);self.assertIsNone(L._draw_handle)
+
+    @unittest.skipUnless(sys.platform=='win32','Windows disk helper')
+    def test_disk_observer_start_stop_and_same_session(self):
+        with tempfile.TemporaryDirectory() as d:
+            recorder=L.Recorder(d)
+            try:
+                launch_ns=time.perf_counter_ns()
+                recorder.observe_disks(['C:'])
+                launch_return_ns=time.perf_counter_ns()
+                process=recorder.disk_process
+                self.assertIsNotNone(process)
+                # Readiness is a wait for something that eventually happens, not a speed claim: under the
+                # load of a parallel test run the first sample took 9.3 s (green alone). The deadline is
+                # far above any load; the readiness time is printed so a slow start stays visible.
+                deadline=time.monotonic()+60
+                while not list(Path(d).glob('disk_*.jsonl')) and time.monotonic()<deadline:time.sleep(.02)
+                print('disk observer readiness s',round((time.perf_counter_ns()-launch_ns)/1e9,2))
+                if not list(Path(d).glob('disk_*.jsonl')):
+                    # Only after failure, gather bounded evidence before close removes
+                    # the control and the TemporaryDirectory erases the cause.
+                    diagnostic_deadline=time.monotonic()+10
+                    while (process.poll() is None and not list(Path(d).glob('disk_*.jsonl'))
+                           and not (Path(d)/'disk_error.json').exists()
+                           and time.monotonic()<diagnostic_deadline):time.sleep(.02)
+                    evidence=dict(launch_ns=launch_ns,launch_return_ns=launch_return_ns,
+                                  observed_ns=time.perf_counter_ns(),exit=process.poll(),
+                                  files={p.name:p.stat().st_size for p in Path(d).iterdir() if p.is_file()})
+                    error=Path(d)/'disk_error.json'
+                    if error.exists():evidence['helper_error']=error.read_text(encoding='utf8')[:4096]
+                    for p in Path(d).glob('disk_*.jsonl'):
+                        try:
+                            evidence['first_row_ns']=json.loads(p.read_text(encoding='utf8').splitlines()[0])['monotonic_ns']
+                        except (ValueError,IndexError,KeyError):pass
+                        break
+                    self.fail('Observer missed readiness: '+json.dumps(evidence))
+                recorder.include_disk('O:')
+                control=json.loads((Path(d)/'disk.control.json').read_text())
+                self.assertIn('O:',control['drives'])
+                recorder.close();process.wait(timeout=30)
+                self.assertEqual(process.returncode,0)
+            finally:recorder.close()
+
+    def test_disk_launch_failure_is_fail_open(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            recorder=L.Recorder(d)
+            with patch.object(L.os,'name','nt'),patch.object(L.subprocess,'Popen',side_effect=OSError('launch refused')):
+                recorder.observe_disks(['C:'])
+            self.assertIn('launch refused',recorder.error)
+            self.assertIsNone(recorder.disk_process)
+            recorder.close()
+
+    @unittest.skipUnless(sys.platform=='win32','Windows disk helper')
+    def test_cleanup_thread_failure_still_closes_and_unregisters(self):
+        from types import SimpleNamespace as NS
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            recorder=L.Recorder(d);L._recorder=recorder
+            recorder.observe_disks(['C:']);process=recorder.disk_process
+            self.assertIsNotNone(process)
+            handlers=NS(load_pre=[L._load_pre],load_post=[L._load_post])
+            bpy=NS(app=NS(handlers=handlers,timers=NS(is_registered=lambda _:False)))
+            try:
+                with patch.dict(sys.modules,{'bpy':bpy}),patch.object(L.threading.Thread,'start',side_effect=RuntimeError('cannot start cleanup')):
+                    L.unregister()
+                self.assertTrue(recorder.stream.closed)
+                self.assertTrue(any(r['event']=='session_end' for r in rows(d)))
+                self.assertFalse(handlers.load_pre);self.assertFalse(handlers.load_post)
+                self.assertIsNone(L._recorder)
+                self.assertIn('cannot start cleanup',recorder.error)
+                process.wait(timeout=3)
+                self.assertIsNotNone(process.returncode)
+            finally:
+                if process.poll() is None:process.terminate();process.wait(timeout=3)
 
 
 if __name__=='__main__':unittest.main()

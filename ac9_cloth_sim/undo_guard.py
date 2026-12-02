@@ -17,6 +17,7 @@ middle of an operator (a run's "before" and "result") is then what the operator'
 
 Not covered: an operator with UNDO that a timer or a script calls without asking for a step (Blender writes none
 and this file cannot tell), and writes made outside operators (handlers, timers)."""
+from . import messages as MSG
 import bpy
 from bpy.app.handlers import persistent
 
@@ -115,7 +116,7 @@ def _wrap_execute(fn, cls):
                 _modal[self.as_pointer()] = start
             return result
         except _pattern_error() as exc:
-            self.report({'WARNING'}, str(exc))
+            self.report({'WARNING'}, MSG.exception_message(exc))
             result = {'CANCELLED'}
             return result
         finally:
@@ -135,7 +136,7 @@ def _wrap_invoke(fn, cls):
                 _modal[self.as_pointer()] = start       # also one started by another operator's invoke
             return result
         except _pattern_error() as exc:
-            self.report({'WARNING'}, str(exc))
+            self.report({'WARNING'}, MSG.exception_message(exc))
             result = {'CANCELLED'}
             return result
         finally:
@@ -181,7 +182,7 @@ def _wrap_modal(fn, cls):
             cancel = getattr(cls, 'cancel', None)
             if cancel is not None:
                 cancel(self, context)
-            self.report({'WARNING'}, str(exc))
+            self.report({'WARNING'}, MSG.exception_message(exc))
             result = {'CANCELLED'}
             return result
         finally:

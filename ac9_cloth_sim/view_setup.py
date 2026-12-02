@@ -96,22 +96,142 @@ def collect_root(context):
     roots = list(scene.collection.objects)
     if not roots:
         return [], ''
-    pattern = bpy.data.collections.get(PV.COLL_NAME)
-    coll = next((c for c in scene.collection.children if c.get(SCENE_OWNED)), None)
-    moved = []
-    for obj in roots:
-        if pattern is not None and pattern in obj.users_collection:
-            scene.collection.objects.unlink(obj)
-            continue
-        if coll is None:
-            coll = bpy.data.collections.new(SCENE_OBJECTS)
-            coll[SCENE_OWNED] = True
-            scene.collection.children.link(coll)
-        if coll.objects.get(obj.name) != obj:
-            coll.objects.link(obj)
-        scene.collection.objects.unlink(obj)
-        moved.append(obj.name)
+    moved = [obj.name for obj in roots if _out_of_root(scene, obj)]
+    coll = _scene_objects(scene, create=False)
     return moved, coll.name if coll is not None else ''
+
+
+def _scene_objects(scene, create=True):
+    coll = next((c for c in scene.collection.children if c.get(SCENE_OWNED)), None)
+    if coll is None and create:
+        coll = bpy.data.collections.new(SCENE_OBJECTS)
+        coll[SCENE_OWNED] = True
+        scene.collection.children.link(coll)
+    return coll
+
+
+def _out_of_root(scene, obj):
+    """One object directly under the Scene Collection out of it: into the add-on's Scene Objects collection, or only
+    unlinked when it is a pattern piece (already in the pattern collection). True when it went to Scene Objects."""
+    if scene.collection.objects.get(obj.name) != obj:
+        return False
+    pattern = bpy.data.collections.get(PV.COLL_NAME)
+    if pattern is not None and pattern in obj.users_collection:
+        scene.collection.objects.unlink(obj)
+        return False
+    coll = _scene_objects(scene)
+    if coll.objects.get(obj.name) != obj:
+        coll.objects.link(obj)
+    scene.collection.objects.unlink(obj)
+    return True
+
+
+def _pattern_views(context):
+    """(window, area, region) of every view the Work Screen set up as the pattern view: an opted-in screen's 3D view
+    with local collections where the pattern collection is shown (the 3D view beside it hides it)."""
+    coll = bpy.data.collections.get(PV.COLL_NAME)
+    if coll is None:
+        return []
+    out = []
+    for win in context.window_manager.windows:
+        if win.scene != context.scene or not win.screen.get(SCREEN):
+            continue
+        for area in win.screen.areas:
+            if area.type != 'VIEW_3D' or not area.spaces.active.use_local_collections:
+                continue
+            reg = next((r for r in area.regions if r.type == 'WINDOW'), None)
+            if reg is None:
+                continue
+            with context.temp_override(window=win, area=area, region=reg):
+                node = next((n for n in _layers(bpy.context) if n.collection == coll), None)
+                if node is not None and node.visible_get():
+                    out.append((win, area, reg))
+    return out
+
+
+EMPTY_BOX = ((-0.75, -0.75), (0.75, 0.75))      # nothing to show yet: 1.5 m round the layout's origin
+FRAME_MARGIN = 1.15                             # the box fills about 87 % of the view's width or height
+
+
+def pattern_bounds(context):
+    """(low, high) in the layout's coordinates (m) of what the pattern view shows: the pieces and the silhouettes.
+    None when there is neither."""
+    from mathutils import Vector
+    from . import silhouette as SI
+    boxes = []
+    inv = PV.layout_matrix(context).inverted_safe()
+    pts = [inv @ (ob.matrix_world @ Vector(c)) for ob in PV.piece_objects().values()
+           if context.scene.objects.get(ob.name) == ob for c in ob.bound_box]
+    if pts:
+        boxes.append(((min(p.x for p in pts), min(p.y for p in pts)), (max(p.x for p in pts), max(p.y for p in pts))))
+    try:
+        b = SI.layout_bounds(context)
+    except Exception:                   # a silhouette not read never stops the Work Screen: framed on the rest
+        b = None
+    if b is not None:
+        boxes.append(((float(b[0][0]), float(b[0][1])), (float(b[1][0]), float(b[1][1]))))
+    if not boxes:
+        return None
+    return ((min(b[0][0] for b in boxes), min(b[0][1] for b in boxes)),
+            (max(b[1][0] for b in boxes), max(b[1][1] for b in boxes)))
+
+
+def frame_pattern(context, area, bounds=None):
+    """The pattern view `area` looking at `bounds` (layout m; default: the pieces and the silhouettes, or 1.5 m round
+    the origin when there is nothing yet), whole and centered. Only where it looks and how far: the rotation and the
+    projection stay. The workspace file's saved view looked 2.3 m to the side of the layout's origin, so the first view
+    of the Work Screen showed nothing (user 2026-11-28)."""
+    from mathutils import Vector
+    lo, hi = bounds or pattern_bounds(context) or EMPTY_BOX
+    reg = next((r for r in area.regions if r.type == 'WINDOW'), None)
+    sp = area.spaces.active
+    if reg is None or reg.width < 2 or reg.height < 2:
+        return False
+    w, h = max(hi[0] - lo[0], 0.05) * FRAME_MARGIN, max(hi[1] - lo[1], 0.05) * FRAME_MARGIN
+    m = PV.layout_matrix(context)
+    rv = sp.region_3d
+    rv.view_location = m @ Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0.0))
+    # an orthographic view shows dist * 72 / lens across the region's larger side (Blender's 36 mm sensor and the
+    # viewport's zoom of 2: dist * 36 / lens framed it at less than half the size, GUI 2026-11-28)
+    across = max(w, h * reg.width / reg.height) if reg.width >= reg.height else max(h, w * reg.height / reg.width)
+    rv.view_distance = across * sp.lens / 72.0 / max(m.to_scale().x, 1e-9)
+    area.tag_redraw()
+    return True
+
+
+def frame_if_unstarted(context):
+    """The silhouettes just came (a body set, an avatar added) and nothing is drawn yet: the pattern views framed on
+    them, where the first piece will be drawn. A view with pieces is left where the user has it."""
+    if PV.piece_objects():
+        return
+    for _win, area, _reg in _pattern_views(context):
+        frame_pattern(context, area)
+
+
+def keep_out_of_pattern(context, thing):
+    """An object or collection brought in after the Work Screen was set up (an added avatar, a body picked): kept out
+    of the pattern view, and nothing else in any view changes (user 2026-11-28: changing the body must not set the
+    views up again). An object directly under the Scene Collection goes into Scene Objects first, as the Work Screen
+    does (one object cannot be hidden per view). Without a set-up Work Screen nothing happens."""
+    views = _pattern_views(context)
+    if not views or thing is None:
+        return
+    if isinstance(thing, bpy.types.Object):
+        _out_of_root(context.scene, thing)
+        colls = set(thing.users_collection)
+    else:
+        colls = {thing}
+    pattern = bpy.data.collections.get(PV.COLL_NAME)
+    colls.discard(pattern)
+    colls.discard(context.scene.collection)
+    context.view_layer.update()
+    for win, area, reg in views:
+        with context.temp_override(window=win, area=area, region=reg):
+            for i, node in enumerate(_layers(bpy.context)):
+                # the collection itself; its children follow it (a hidden parent hides them in the view)
+                if node.collection in colls and node.visible_get():
+                    bpy.ops.object.hide_collection(collection_index=i, toggle=True, extend=False)
+        area.tag_redraw()
 
 
 def _layers(context):

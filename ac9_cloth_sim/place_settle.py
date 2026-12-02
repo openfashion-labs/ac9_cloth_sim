@@ -18,6 +18,7 @@ the object and said in one line, the shape is kept (user: a check that only refu
 
 Not solved: two pieces that both move (the two fronts), a folded piece whose partner's edge should go between its
 two layers, the deep body. Those stay red."""
+from . import messages as MSG
 from . import prepare_build as PB
 import json
 
@@ -369,7 +370,7 @@ class AC9_OT_SimSettle(bpy.types.Operator):
         for n in names:
             ob = obs[n]
             if PLV.has_edits(ob):
-                self.report({'WARNING'}, tx("{0}'s adjusted shape was edited vertex by vertex: Back to Placed Shape first", n))
+                self.report({'WARNING'}, MSG.message("{0}'s adjusted shape was edited vertex by vertex: Back to Placed Shape first", n))
                 continue
             pat, tris, X = got
             i = [str(m) for m in pat['names']].index(n)
@@ -397,7 +398,7 @@ class AC9_OT_SimSettle(bpy.types.Operator):
                 Xt = S_.mirror_points(Y, pl_, S_.mirror_center(spec, pl_, twin))
                 # the mirror of Y keeps Y's vertex order, so it takes this piece's triangles
                 if _crossing_tris(Y, tris[i], [(Xt, tris[i])], np.zeros(len(Y), bool)).size:
-                    msg += tx("; {0} crosses its pair {1}, which moves with it: Unlink the pair, then Move Outside "
+                    msg += MSG.message("; {0} crosses its pair {1}, which moves with it: Unlink the pair, then Move Outside "
                               "on the one on top", n, twin)
             self.report({'INFO'}, msg)
             PS.mark_on_next_run(spec, [n], preparation=preparation)

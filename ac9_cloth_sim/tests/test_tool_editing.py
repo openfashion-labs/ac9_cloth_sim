@@ -36,7 +36,6 @@ class ToolEditing(unittest.TestCase):
                 DT._state['hover']=(kind,'P','L',0) if kind else None
                 layout=Layout();DT.AC9_WT_EditPattern.draw_settings(bpy.context,layout,None)
                 self.assertIn('3D not updated',layout.labels)
-                self.assertIn(TP.EDIT_MENU_HINT,layout.labels)
                 self.assertIn(TP.EDIT_HINTS[kind],layout.labels)
                 rendered.append(tuple(layout.labels))
             self.assertEqual(len(set(rendered)),7)
@@ -44,7 +43,7 @@ class ToolEditing(unittest.TestCase):
             for kind in ('iline','iend'):self.assertNotIn('X:',TP.EDIT_HINTS[kind])
             for key in ('K:','C:','N:'):self.assertIn(key,TP.EDIT_HINTS['edge'])
             self.assertIn('box select',TP.EDIT_HINTS[None])
-            for text in (*TP.EDIT_HINTS.values(),TP.EDIT_HEADER,TP.EDIT_MENU_HINT):
+            for text in TP.EDIT_HINTS.values():
                 self.assertIn(text,JA);self.assertNotIn('：',JA[text])
         finally:
             DT._state['hover']=before;props.sync_pending=pending
@@ -199,7 +198,7 @@ class ToolEditing(unittest.TestCase):
         from unittest.mock import MagicMock
         from ac9_cloth_sim import overlay as O
         props=NS(show_overlay=True,show_lengths=True,show_guides=False,show_internal_3d=False)
-        ctx=NS(scene=NS(ac9_cloth_sim=props),region=NS(width=100,height=100))
+        ctx=NS(scene=NS(ac9_cloth_sim=props),region=NS(width=100,height=100),space_data=None,window=None)
         geometry=dict(pos=[1],col=[1],apos=[1],acol=[1],guides=[],placed=[],join=[(0,0,0),(1,1,0)])
         with ExitStack() as st:
             st.enter_context(patch.object(O,'bpy',NS(context=ctx)))

@@ -9,14 +9,20 @@ _KINDS = ('objects', 'meshes', 'materials', 'images', 'armatures', 'actions', 'c
           'node_groups', 'cameras', 'lights', 'curves')
 
 
-def find_beside(bom_path):
-    """The one FBX in the BOM's folder, or '' (none, or several: which one is not known)."""
+def fbx_beside(bom_path):
+    """(the one FBX in the BOM's folder or '', how many FBX files are there): none, or several (which one is not
+    known), gives ''. The count says which, so the import can tell the person why no FBX was used."""
     folder = os.path.dirname(bom_path)
     try:
-        found = [f for f in os.listdir(folder) if f.lower().endswith('.fbx')]
+        found = sorted(f for f in os.listdir(folder) if f.lower().endswith('.fbx'))
     except OSError:
-        return ''
-    return os.path.join(folder, found[0]) if len(found) == 1 else ''
+        return '', 0
+    return (os.path.join(folder, found[0]) if len(found) == 1 else ''), len(found)
+
+
+def find_beside(bom_path):
+    """The one FBX in the BOM's folder, or '' (none, or several: which one is not known)."""
+    return fbx_beside(bom_path)[0]
 
 
 def read_meshes(path):

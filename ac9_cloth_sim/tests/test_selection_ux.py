@@ -51,10 +51,25 @@ class InputScopes(unittest.TestCase):
     def test_whole_key_deletes_open_or_closed_despite_garment_attributes(self):
         for lid in (self.lid,self.closed):
             T.select_internal(bpy.context,'P',lid)
-            self.assertEqual(TT.resolve(bpy.context,self.data()),'GARMENT')
+            # Whole Pieces shows a picked internal line's attributes (user 2026-11-29).
+            self.assertEqual(TT.resolve(bpy.context,self.data()),'INTERNAL')
             op=NS(report=lambda *a:None,as_pointer=lambda:987654)
             self.assertEqual(T.AC9_OT_SimDeleteSelected.invoke(op,bpy.context,NS(mouse_region_x=10,mouse_region_y=10)),{'FINISHED'})
             self.assertNotIn(lid,self.ids());self.assertEqual(len(self.data()['pieces']),2)
+    def test_whole_key_deletes_every_picked_line(self):
+        # the lines picked whole go together, as the selected pieces do (user 2026-11-29)
+        T.select_internal(bpy.context,'P',self.lid);T.select_internal(bpy.context,'P',self.closed,extend=True)
+        op=NS(report=lambda *a:None,as_pointer=lambda:987654)
+        self.assertEqual(T.AC9_OT_SimDeleteSelected.invoke(op,bpy.context,NS(mouse_region_x=10,mouse_region_y=10)),{'FINISHED'})
+        self.assertEqual(self.ids(),[]);self.assertEqual(len(self.data()['pieces']),2)
+    def test_line_menu_on_a_picked_line_deletes_all_picked(self):
+        T.select_internal(bpy.context,'P',self.lid);T.select_internal(bpy.context,'P',self.closed,extend=True)
+        self.assertEqual(bpy.ops.ac9_cloth_sim.delete_internal(piece='P',line=self.lid),{'FINISHED'})
+        self.assertEqual(self.ids(),[])
+    def test_line_menu_on_an_unpicked_line_deletes_that_one(self):
+        T.select_internal(bpy.context,'P',self.closed)
+        self.assertEqual(bpy.ops.ac9_cloth_sim.delete_internal(piece='P',line=self.lid),{'FINISHED'})
+        self.assertEqual(self.ids(),[self.closed])
     def test_line_menu_explicit_id_preserves_mixed_piece_selection(self):
         SEL.apply(bpy.context,['Q'],'SET',active='Q',view='pattern');T.select_internal(bpy.context,'P',self.lid)
         row=next(r for r in T.menu_items(self.data(),('iline','P',self.lid),'TRANSFORM_PATTERN') if r and r[0]=='Delete')
@@ -78,7 +93,7 @@ class InputScopes(unittest.TestCase):
                 op=NS(report=lambda *a:None,as_pointer=lambda:987654)
                 self.assertEqual(T.AC9_OT_SimDeleteSelected.invoke(op,bpy.context,event),{'FINISHED'})
             self.assertEqual(calls,[(('INVOKE_DEFAULT',),{'action':'REMOVE'})])
-            op=NS(action='REMOVE',report=lambda *a:None,as_pointer=lambda:987654)
+            op=NS(action='REMOVE',target='',report=lambda *a:None,as_pointer=lambda:987654)
             self.assertEqual(T.AC9_OT_SimPatternEdit.invoke(op,bpy.context,event),{'FINISHED'})
         self.assertEqual(len(IL.shape(D.internal(D.piece(self.data(),'P'),self.lid))[0]),2)
         self.assertEqual(len(self.ids()),2)

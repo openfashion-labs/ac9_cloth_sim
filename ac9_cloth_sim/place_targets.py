@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Explicit, temporary partner picking shared by Part to Seam and Band on Edge."""
+from . import messages as MSG
 import json
 
 import blf
@@ -21,9 +22,9 @@ def resolve_movers(context, spec, requested):
     from . import placement as PL, place_seam as PS
     names = list(dict.fromkeys(requested))
     if not names or PS.on_garment(spec, names):
-        raise ValueError(tx("Select placed pieces to move; use Back to Adjusted Shape for dressed pieces"))
+        raise MSG.error(ValueError, "Select placed pieces to move; use Back to Adjusted Shape for dressed pieces")
     if any(n not in spec.get('placement', {}) and not PS.sewn_to_placed(spec, n) for n in names):
-        raise ValueError(tx("Place the moving pieces first"))
+        raise MSG.error(ValueError, "Place the moving pieces first")
     names = PL.lead_only(spec, names)
     obs = PLV.objects(spec)
     # Match the execution's ownership rule without promoting a shared Mirror side.
@@ -45,7 +46,7 @@ def arguments(op, context):
         if not isinstance(requested, list) or not all(isinstance(n, str) for n in requested):
             raise ValueError
     except (ValueError, TypeError):
-        raise ValueError(tx("Choose target pieces first: start this tool from its button")) from None
+        raise MSG.error(ValueError, "Choose target pieces first: start this tool from its button") from None
     return requested, set(targets)
 
 
@@ -54,17 +55,17 @@ def validate(context, requested, targets, got=None):
     spec = store.get(context)[0]
     movers, followers = resolve_movers(context, spec, requested)
     if set(targets) & set(movers + followers):
-        raise ValueError(tx("Moving pieces and their following pair cannot be targets"))
+        raise MSG.error(ValueError, "Moving pieces and their following pair cannot be targets")
     if got is None:
         got, why = PS.shapes(context, spec)
         if got is None:
             raise ValueError(why)
     available = {n: scope.partner_names(got, n, movers + followers, spec=spec) for n in movers}
     if set(targets) - {p for row in available.values() for p in row}:
-        raise ValueError(tx("Targets must share an enabled seam with a moving piece"))
+        raise MSG.error(ValueError, "Targets must share an enabled seam with a moving piece")
     missing = [n for n in movers if not set(available[n]) & set(targets)]
     if missing:
-        raise ValueError(tx("Choose a sewn target for: {0}", ', '.join(missing)))
+        raise MSG.error(ValueError, "Choose a sewn target for: {0}", ', '.join(missing))
     return movers, followers, available, got
 
 
@@ -104,10 +105,10 @@ def _pick(context, event):
 def invoke(op, context, event):
     global _active
     if _active is not None:
-        op.report({'WARNING'}, tx("Finish or cancel the current target selection first"))
+        op.report({'WARNING'}, MSG.message("Finish or cancel the current target selection first"))
         return {'CANCELLED'}
     if context.window is None or context.area is None or context.area.type != 'VIEW_3D':
-        op.report({'WARNING'}, tx("Start this tool in a 3D View"))
+        op.report({'WARNING'}, MSG.message("Start this tool in a 3D View"))
         return {'CANCELLED'}
     from . import place_seam as PS
     spec = store.get(context)[0]
@@ -120,9 +121,9 @@ def invoke(op, context, event):
         available = {n: scope.partner_names(got, n, movers + followers, spec=spec) for n in movers}
         missing = [n for n, partners in available.items() if not partners]
         if missing:
-            raise ValueError(tx("No enabled external seam for: {0}", ', '.join(missing)))
+            raise MSG.error(ValueError, "No enabled external seam for: {0}", ', '.join(missing))
     except (ValueError, RuntimeError) as exc:
-        op.report({'WARNING'}, str(exc))
+        op.report({'WARNING'}, MSG.exception_message(exc))
         return {'CANCELLED'}
     op.moving_pieces = json.dumps(movers)
     op.target_pieces = ''  # never reuse F9/operator history as the next operation's scope
@@ -279,7 +280,7 @@ def modal(op, context, event):
             state['note'] = tx("Choose at least one target piece")
         elif store.text(context).as_string() != state['spec_text'] or context.scene.frame_current != state['frame']:
             finish(op, context)
-            op.report({'WARNING'}, tx("Garment changed during target selection: start again"))
+            op.report({'WARNING'}, MSG.message("Garment changed during target selection: start again"))
             return {'CANCELLED'}
         else:
             try:

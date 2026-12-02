@@ -16,6 +16,7 @@ LAID_PROP: Simulate takes it as the user's shape but still lays it again on the 
 Fold and Part to Seam leave it alone, Back to Placed Shape drops it.
 
 Not laid: a piece with a fold of 90 degrees or more (a folded band, laid as one layer only), a piece not placed."""
+from . import messages as MSG
 import json
 import os
 import subprocess
@@ -47,10 +48,10 @@ def _run(context, arrays):
     from . import dress as D
     from . import distribution as runtime
     reason=runtime.launch_error()
-    if reason:raise RuntimeError(tx(reason))
+    if reason:raise MSG.error(RuntimeError, reason)
     py = D.newton_python(context)
     if py is None:
-        raise RuntimeError(tx("No solver Python: set it in the add-on's preferences"))
+        raise MSG.error(RuntimeError, "No solver Python: set it in the add-on's preferences")
     env = dict(os.environ)
     if os.path.normcase(py) == os.path.normcase(sys.executable):
         env['PYTHONPATH'] = os.pathsep.join((D.solver_path() or []) + [x for x in [env.get('PYTHONPATH')] if x])
@@ -60,7 +61,7 @@ def _run(context, arrays):
         np.savez(src, **arrays)
         p = subprocess.run([py, LAY_ONCE, src, dst], capture_output=True, text=True, env=env, timeout=120)
         if p.returncode != 0 or not os.path.exists(dst):
-            raise RuntimeError(tx("Band on Edge failed: {0}", (p.stderr or p.stdout).strip().splitlines()[-1:]))
+            raise MSG.error(RuntimeError, "Band on Edge failed: {0}", (p.stderr or p.stdout).strip().splitlines()[-1:])
         with np.load(dst) as z:          # closed before the folder goes (Windows keeps an open file)
             return json.loads(str(z['row'])), (np.array(z['X']) if 'X' in z else None)
 
@@ -238,14 +239,14 @@ class AC9_OT_SimLayOnEdge(bpy.types.Operator):
             requested, targets = place_targets.arguments(self, context)
             place_targets.validate(context, requested, targets)
         except ValueError as exc:
-            self.report({'WARNING'}, str(exc))
+            self.report({'WARNING'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         names = [n for n in PL.lead_only(spec, requested)
                  if n in spec['placement'] or PS.sewn_to_placed(spec, n)]
         worn = PS.on_garment(spec, names)
         if worn:
-            self.report({'WARNING'}, tx("{0} is part of the dressed garment: Back to Adjusted Shape it first (Placement)",
-                                        ", ".join(worn)))
+            self.report({'WARNING'}, MSG.message("{0} is part of the dressed garment: Back to Adjusted Shape it first (Placement)",
+                                        MSG.join(', ', worn)))
             names = [n for n in names if n not in worn]
         lines0 = []
         for n in [n for n in names if n not in spec['placement']]:

@@ -12,6 +12,7 @@ What is moved is written to the spec a moment after the move stops (WRITE_S), so
 Done removes the cylinders; the placed objects, made on the old guides, are made again on the new ones (their hand
 moves kept), as after Detect Guides.
 """
+from . import messages as MSG
 from . import prepare_build as PB
 import json
 from .i18n import rpt
@@ -168,14 +169,30 @@ def _write(context):
         return False
     _state['owner'], note = store.commit(context, sp, owner=owner)
     if note:
-        context.scene.ac9_cloth_sim.dress_status = note
+        MSG.set_status(context.scene.ac9_cloth_sim, note)
     overlay.invalidate()
     return True
 
 
+def _remember_on_body(context):
+    """The garment's guides kept on the body set, when they were found on that body (not guides of another body
+    carried over). Once, at Done: the drags write the spec from a timer, which does not read the body."""
+    from . import placement as PL
+    spec = store.get(context)[0]
+    body = context.scene.ac9_cloth_sim.body
+    if spec is None or body is None or body.type != 'MESH' or not spec.get('guides'):
+        return False
+    if (spec.get('body') or {}).get('object') != body.name:
+        return False
+    return PL.remember(body, spec['guides'], spec.get('body') or {}, PL.body_arrays(context, body)[0])
+
+
 def finish(context):
-    """Done: the spec written, the cylinders removed, the placed objects made again on the new guides."""
+    """Done: the spec written, the cylinders removed, the placed objects made again on the new guides. The guides
+    corrected here become the body's default too, for the next garment started on it (user 2026-11-28 b-2: other
+    garments already there keep theirs)."""
     _write(context)
+    _remember_on_body(context)
     for ob in list(objects().values()):
         me = ob.data
         bpy.data.objects.remove(ob)
@@ -245,7 +262,7 @@ def _flush():
                 if a.type == 'VIEW_3D':
                     a.tag_redraw()
     except store.EditChanged as exc:
-        bpy.context.scene.ac9_cloth_sim.dress_status = str(exc)
+        MSG.set_status(bpy.context.scene.ac9_cloth_sim, str(exc))
     return None
 
 
@@ -288,7 +305,7 @@ class AC9_OT_SimEditGuides(bpy.types.Operator):
             try:
                 had, hidden = finish(context)
             except store.EditChanged as exc:
-                self.report({'WARNING'}, str(exc))
+                self.report({'WARNING'}, MSG.exception_message(exc))
                 return {'CANCELLED'}
             from . import dress as D
             sp = store.get(context)[0]
@@ -308,15 +325,15 @@ class AC9_OT_SimEditGuides(bpy.types.Operator):
                                 ob.hide_set(True)
                         rebuilt = True
                 except ValueError as exc:
-                    self.report({'WARNING'}, str(exc))
-            self.report({'INFO'}, rpt("Guides written") + (rpt("; adjusted shapes made again on them") if rebuilt else ""))
+                    self.report({'WARNING'}, MSG.exception_message(exc))
+            self.report({'INFO'}, MSG.message("Guides written") + (MSG.message("; adjusted shapes made again on them") if rebuilt else ""))
             return {'FINISHED'}
         if context.mode != 'OBJECT':
             bpy.ops.object.mode_set(mode='OBJECT')
         made = start(context, spec)
         from . import selection as SEL
         SEL.deselect_all(context)
-        self.report({'INFO'}, rpt("{0} guides to move: G / R / S, then Done", len(made)))
+        self.report({'INFO'}, MSG.message("{0} guides to move: G / R / S, then Done", len(made)))
         return {'FINISHED'}
 
 

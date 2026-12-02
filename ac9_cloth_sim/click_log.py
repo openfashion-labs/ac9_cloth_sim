@@ -4,18 +4,50 @@ on a piece sometimes did nothing, in tools that clearly work on pieces, and noth
 
 One line per click, JSON, in <temp>/ac9_cloth_sim_clicks.log (cut to its last half past 256 KB). A click with no line
 never reached an AC9 operator (another modal took it, the tool's keymap was not active, an operator's poll failed).
-Logging never stops a click: any error in here is swallowed."""
+Logging never stops a click: any error in here is swallowed.
+
+Off unless the user turns on Record UI Timing (Experimental Features): latency_trace.sync calls set_enabled with a
+path inside that recording session's folder (clicks.log beside the timing log). While off a click reads nothing extra
+and writes nothing. LEGACY_PATH is where earlier versions wrote, always on (only pruned now)."""
 import functools
 import json
 import os
 import tempfile
 import time
 
-PATH = os.path.join(tempfile.gettempdir(), "ac9_cloth_sim_clicks.log")
+LEGACY_PATH = os.path.join(tempfile.gettempdir(), "ac9_cloth_sim_clicks.log")
+PATH = None                      # the recording session's clicks.log while on
 LIMIT = 256 * 1024
+KEEP_DAYS = 7
+_enabled = False
+
+
+def set_enabled(flag, path=None):
+    """On (writing to path) / off (the add-on's Record UI Timing switch)."""
+    global _enabled, PATH
+    _enabled = bool(flag and path)
+    PATH = str(path) if _enabled else None
+
+
+def enabled():
+    return _enabled
+
+
+def prune(path=LEGACY_PATH, keep_days=KEEP_DAYS, now=None):
+    """Delete the log when it was last written more than keep_days ago. True when it was deleted."""
+    now = time.time() if now is None else now
+    try:
+        if now - os.path.getmtime(path) < keep_days * 86400.0:
+            return False
+        os.remove(path)
+        return True
+    except OSError:
+        return False
 
 
 def _write(rec):
+    if not _enabled or not PATH:
+        return
     try:
         if os.path.exists(PATH) and os.path.getsize(PATH) > LIMIT:
             with open(PATH, "r", encoding="utf-8") as f:
@@ -26,6 +58,12 @@ def _write(rec):
             f.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")
     except Exception:
         pass
+
+
+def note(what, text):
+    """One extra line (an operator a click started failed: why)."""
+    if _enabled:
+        _write({'t': time.strftime("%H:%M:%S"), 'note': what, 'text': str(text)[:500]})
 
 
 def _names(obs):
@@ -90,6 +128,8 @@ def logged(invoke):
     """Decorates an operator's invoke: one line per click."""
     @functools.wraps(invoke)
     def wrapper(self, context, event):
+        if not _enabled:
+            return invoke(self, context, event)
         rec = {}
         try:
             from . import toolbar as TB
@@ -126,13 +166,20 @@ def logged_end(modal):
     @functools.wraps(modal)
     def wrapper(self, context, event):
         res = modal(self, context, event)
+        if not _enabled:
+            return res
         try:
             if res and not ({'RUNNING_MODAL', 'PASS_THROUGH'} & set(res)):
                 from . import toolbar as TB
                 branch = TB._branch.get('name')         # what the press turned out to be (the Place tool)
                 TB._branch['name'] = None
-                _write({'t': time.strftime("%H:%M:%S"), 'op': self.bl_idname, 'end': sorted(res),
-                        'event': [event.type, event.value], 'branch': branch, 'after': _state(context)})
+                rec = {'t': time.strftime("%H:%M:%S"), 'op': self.bl_idname, 'end': sorted(res),
+                       'event': [event.type, event.value], 'xy': [event.mouse_region_x, event.mouse_region_y],
+                       'branch': branch, 'after': _state(context)}
+                extra = getattr(self, '_log_extra', None)    # a modal's own facts (Place: hold time, how far it moved)
+                if extra:
+                    rec['extra'] = extra() if callable(extra) else extra
+                _write(rec)
         except Exception:
             pass
         return res

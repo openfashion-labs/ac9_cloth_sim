@@ -10,7 +10,9 @@ Reset does; Simulate goes on from the shape on screen. The move is a fix of the 
 placement (b-C), so a Reset still puts the piece back to its adjusted shape. The handle goes when it is no longer
 selected, when another piece is picked, and before a Reset or a Simulate.
 """
+from . import messages as MSG
 import bpy
+import json
 import numpy as np
 from mathutils import Matrix
 
@@ -23,6 +25,50 @@ HANDLE_COLL = "AC9_ClothSim_Move"
 NAMES_PROP = PT.HANDLE_NAMES       # legacy value retained; PT.HANDLE_IDS is the explicit collection
 _state = {}                        # handle name -> {'idx', 'base' (n, 3) m, 'M0' (4x4), 'last'}
 _busy = [False]
+_restoring = [False]                # native history/load owns the scene until its source is rebuilt
+SOURCE = 'ac9_move_source'
+RECORD = 'ac9_move_record'
+
+
+def _matrix(h):
+    # Controls created here are parentless Empties. Their stored transform is
+    # available during load_post before the dependency graph evaluates world.
+    return h.matrix_basis if h.parent is None else h.matrix_world
+
+
+def _capture(context, h, g):
+    """Publish an immutable movement source BEFORE Blender records a transform.
+
+    The undoable state is the source plus the handle matrix. Runtime arrays are
+    only an acceleration; undo/load never depend on their previous contents.
+    """
+    from . import dress as D, control_basis as CB
+    raw = np.empty((len(g.data.vertices), 3), np.float64)
+    g.data.vertices.foreach_get('co', raw.ravel())
+    shown = D.garment_co(context, g).astype(np.float64)
+    names = list(PT.handle_names(h))
+    contexts = CB.contexts(context, store.get(context)[0])
+    targets = CB.transform_targets(context, names)
+    placed = {n: [contexts[n]['object'].name, [list(r) for r in contexts[n]['object'].matrix_world]]
+              for n, _l, _m in targets if contexts[n]['storage'] == 'placed'}
+    record = {'raw': raw.tolist(), 'shown': shown.tolist(), 'origin': [list(r) for r in _matrix(h)],
+              'frame': ['ac9_from_frame' in g, g.get('ac9_from_frame')],
+              'cache': [[m.name, m.show_viewport, m.show_render] for m in g.modifiers if m.type == 'MESH_CACHE'],
+              'pose': g.data.get(CB.POSES), 'placed': placed,
+              'placement': (CB.project_pose(context, store.get(context)[0]) or store.get(context)[0]).get('placement', {}),
+              'cache_signature': [[m.name, m.filepath, m.frame_start] for m in g.modifiers if m.type == 'MESH_CACHE'],
+              'view_frame': context.scene.frame_current}
+    h[SOURCE] = g.data
+    h[RECORD] = json.dumps(record, separators=(',', ':'))
+    state = _state.setdefault(h.name, {})
+    state.clear()
+    state.update(_bound(context, h, g))
+
+
+def _bound(context, h, g):
+    r = json.loads(h[RECORD])
+    return {'idx': piece_verts(g, PT.handle_names(h)), 'base': None, 'M0': None,
+            'last': tuple(map(tuple, r['origin'])), 'binding': _binding(context, g), 'record': r}
 
 
 class ControlSelectionBackup:
@@ -64,8 +110,7 @@ class ControlSelectionBackup:
             for h in current:
                 names = tuple(PT.handle_names(h))
                 if g is not None:
-                    _state[h.name] = {'idx': piece_verts(g, names), 'base': None, 'M0': None,
-                                      'last': tuple(map(tuple, h.matrix_world)), 'binding': _binding(context, g)}
+                    _capture(context, h, g)
             context.view_layer.objects.active = (
                 next((h for h in current if frozenset(PT.handle_names(h)) == self.active_control), None)
                 if self.active_control is not None else context.scene.objects.get(self.active) if self.active else None)
@@ -139,15 +184,33 @@ def clear(context=None):
     _remove_handles(handles())
 
 
-def rebase_handles():
+def rebase_handles(*, pivot=False):
     """After an external result edit, the next handle move starts from that edit."""
+    context = bpy.context
+    g = _garment(context)
+    if g is None:
+        return
     for h in handles():
-        state = _state.get(h.name)
-        if state is not None:
-            for key in ('full_base', 'targets', 'spec', 'placed', 'indices', 'cancel_raw', 'cancel_cache', 'cancel_frame', 'cancel_pose'):
-                state.pop(key, None)
-            state['base'] = None
-            state['last'] = h.matrix_world.copy()
+        if pivot:
+            _rebind(context, h, g)
+        else:
+            _capture(context, h, g)
+
+
+def adopted(context, g):
+    """Only a published current shape can replace the selected controls' source."""
+    if _garment(context) != g:
+        return
+    previous_busy = _busy[0]
+    _busy[0] = True
+    try:
+        for h in handles():
+            if len(piece_verts(g, PT.handle_names(h))):
+                _rebind(context, h, g)
+        if not _live():
+            SEL.refresh_controls(context)
+    finally:
+        _busy[0] = previous_busy
 
 
 def _live():
@@ -198,6 +261,8 @@ def ensure_handle(context, g, names):
         return None
     old = handles()
     if len(old) == 1 and list(PT.handle_names(old[0])) == names:
+        if old[0].get(SOURCE) != g.data or RECORD not in old[0]:
+            _rebind(context, old[0], g)
         return old[0]
     idx = piece_verts(g, names)
     if not len(idx):
@@ -207,14 +272,22 @@ def ensure_handle(context, g, names):
     W = _shown(context, g)[piece_verts(g, pivots)]
     h = _new_handle(context, names, W)
     _remove_handles(old)
-    _state[h.name] = {'idx': idx, 'base': None, 'M0': None, 'last': tuple(map(tuple, h.matrix_world)),
-                      'binding': _binding(context, g)}
+    _capture(context, h, g)
     return h
+
+
+def _rebind(context, h, g):
+    """A published shape owns a new movement source and pivot."""
+    ids = piece_verts(g, PT.handle_names(h))
+    if not len(ids):
+        raise ValueError('The selected piece has no control vertices')
+    h.matrix_world = Matrix.Translation(_shown(context, g)[ids].mean(0).tolist())
+    _capture(context, h, g)
 
 
 def _basis_notice(context):
     from .i18n import tx
-    context.scene.ac9_cloth_sim.dress_status = tx('Use Back to Adjusted Shape or Back to Placed Shape before moving this saved shape')
+    MSG.set_status(context.scene.ac9_cloth_sim, MSG.message('Use Back to Adjusted Shape or Back to Placed Shape before moving this saved shape'))
 
 
 def _binding(context, g):
@@ -233,9 +306,10 @@ def _new_handle(context, names, W):
             from . import view_setup
             view_setup.refresh(context)
         h = bpy.data.objects.new("AC9_Move_" + names[0] + ("" if len(names) == 1 else f"_+{len(names) - 1}"), None)
-        h.empty_display_type = 'ARROWS'
-        lo, hi = W.min(0), W.max(0)
-        h.empty_display_size = float(max(0.03, 0.35 * np.linalg.norm(hi - lo)))
+        # only a small cross where it turns: the gizmo is what is dragged. Axes with X / Y / Z the size of the piece
+        # drew over it (user 2026-11-29: the gizmo is fine, its axes far too large)
+        h.empty_display_type = 'PLAIN_AXES'
+        h.empty_display_size = 0.01
         h.show_in_front = True
         # Set the matrix, not only location: the first depsgraph read must see
         # this pivot rather than the identity (the original 1.5 m jump).
@@ -262,7 +336,7 @@ def _apply(context, h, st):
     from . import dress as D
     g = _garment(context)
     if g is None or len(g.data.vertices) <= int(st['idx'].max(initial=-1)):
-        return
+        raise ValueError('The control shape changed during the move')
     from . import control_basis as CB
     from .core import spec as S
     from mathutils import Euler
@@ -270,46 +344,54 @@ def _apply(context, h, st):
         raise ValueError('The control shape changed during the move')
     from . import store as ST
     if st.get('spec_generation', ST.GEN[0]) != ST.GEN[0]:
-        for key in ('full_base', 'targets', 'spec', 'placed', 'indices', 'cancel_raw', 'cancel_cache', 'cancel_frame', 'cancel_pose'):
-            st.pop(key, None)
-        st['base'] = None
+        moved = h.matrix_world.copy()
+        h.matrix_world = Matrix(st['last'])
+        _capture(context, h, g)
+        h.matrix_world = moved
     names = list(PT.handle_names(h))
     bs = CB.basis(g, context)
     if any(bs.get(n, CB.UNKNOWN) == CB.UNKNOWN for n in names):
-        raise ValueError('Use Back to Adjusted Shape or Back to Placed Shape before moving this saved shape')
+        raise MSG.error(ValueError, 'Use Back to Adjusted Shape or Back to Placed Shape before moving this saved shape')
     if st['base'] is None:
-        # the first move: the garment frozen (its last shape its mesh), the piece's vertices taken from it
-        raw = np.empty((len(g.data.vertices), 3))
-        g.data.vertices.foreach_get('co', raw.ravel())
-        st['cancel_raw'] = raw
-        st['cancel_frame'] = ('ac9_from_frame' in g, g.get('ac9_from_frame'))
-        st['cancel_cache'] = [(m, m.show_viewport, m.show_render) for m in g.modifiers if m.type == 'MESH_CACHE']
-        st['cancel_pose'] = g.data.get(CB.POSES)
-        D.freeze(context, g)
-        co = np.empty(len(g.data.vertices) * 3, np.float64)
-        g.data.vertices.foreach_get('co', co)
-        st['base'] = co.reshape(-1, 3)[st['idx']].copy()
-        st['M0'] = np.array(st['last'])
+        r = st['record']
+        st['cancel_raw'] = np.array(r['raw'])
+        st['cancel_frame'] = r['frame']
+        st['cancel_cache'] = [(m, viewport, render) for name, viewport, render in r['cache']
+                              if (m := g.modifiers.get(name)) is not None]
+        st['cancel_pose'] = r['pose']
+        co = np.array(r['shown'])
+        st['base'] = co[st['idx']].copy()
+        st['M0'] = np.array(r['origin'])
+        st['full_base'] = co.copy()
+        # Initialize adapters below from the immutable source, not a previous preview.
+        st.pop('full_base', None)
     co = np.empty(len(g.data.vertices) * 3, np.float64)
     g.data.vertices.foreach_get('co', co)
     co = co.reshape(-1, 3)
     if 'full_base' not in st:
-        st['full_base'] = co.copy()
+        st['full_base'] = np.array(st['record']['shown'])
         st['full_base'][st['idx']] = st['base']
         current = store.get(context)[0]
-        st['spec'] = CB.project_pose(context, current) or current
+        st['spec'] = dict(current, placement={n: dict(p) for n, p in current.get('placement', {}).items()})
+        for n, p in st['spec']['placement'].items():
+            original = st['record']['placement'].get(n, {})
+            if 'pose' in original:
+                p['pose'] = original['pose']
+            else:
+                p.pop('pose', None)
         st['spec_generation'] = ST.GEN[0]
         st['targets'] = CB.transform_targets(context, names, st['spec'])
         st['binding'] = _binding(context, g)
         ctxs = CB.contexts(context, st['spec'])
-        st['placed'] = {n: (c['object'], c['object'].matrix_world.copy()) for n, _l, _m in st['targets']
-                        if (c := ctxs[n])['storage'] == 'placed'}
+        st['placed'] = {n: (ctxs[n]['object'], Matrix(st['record']['placed'][n][1]))
+                        for n, _l, _m in st['targets'] if ctxs[n]['storage'] == 'placed'}
         st['indices'] = {n: piece_verts(g, [n]) for n, _l, _m in st['targets'] if n not in st['placed']}
         all_ids = np.concatenate(list(st['indices'].values())) if st['indices'] else np.array([], int)
         if len(np.unique(all_ids)) != len(all_ids):
             raise ValueError('Control pieces share vertices')
     Mg = np.array(g.matrix_world)
-    delta = np.array(h.matrix_world) @ np.linalg.inv(st['M0'])
+    co = st['full_base'].copy()
+    delta = np.array(_matrix(h)) @ np.linalg.inv(st['M0'])
     if np.allclose(delta, np.eye(4), atol=1e-8) and 'cancel_raw' in st:
         g.data.vertices.foreach_set('co', st['cancel_raw'].astype(np.float32).ravel())
         for m, viewport, render in st['cancel_cache']:
@@ -363,6 +445,10 @@ def _apply(context, h, st):
     # Candidates are complete before either storage adapter writes anything.
     if not np.isfinite(co).all():
         raise ValueError('Invalid control transform')
+    for m, _viewport, _render in st['cancel_cache']:
+        m.show_viewport = m.show_render = False
+    had, value = st['cancel_frame']
+    g['ac9_from_frame'] = value if had else context.scene.frame_current
     g.data.vertices.foreach_set('co', co.astype(np.float32).ravel())
     g.data.update()
     for ob, M in placed_updates:
@@ -378,7 +464,7 @@ def _apply(context, h, st):
 @bpy.app.handlers.persistent         # kept when a file is opened (a plain handler is dropped then, 2026-10-14)
 def _moved(scene, depsgraph=None):
     """depsgraph handler: a handle moved -> its pieces follow; a handle no longer selected -> removed (a timer)."""
-    if _busy[0]:
+    if _busy[0] or _restoring[0]:
         return
     hs = handles()
     if not hs:
@@ -388,15 +474,30 @@ def _moved(scene, depsgraph=None):
         ctx = bpy.context
         gone = False
         for h in hs:
+            g = _garment(ctx)
+            if g is None or not len(piece_verts(g, PT.handle_names(h))):
+                # Retire RNA outside this graph evaluation: later callbacks
+                # still iterate the layer's object slots in the same update.
+                gone = True
+                continue
+            if h.get(SOURCE) != g.data or RECORD not in h:
+                # Publication is a boundary, never a displacement of the old source.
+                _rebind(ctx, h, g)
             st = _state.get(h.name)
             if st is None:                         # a file reopened, an undo: the handle starts again from here
-                g = _garment(ctx)
-                if g is None:
-                    continue
-                names = PT.handle_names(h)
-                st = _state[h.name] = {'idx': piece_verts(g, names), 'base': None, 'M0': None,
-                                       'last': tuple(map(tuple, h.matrix_world)), 'binding': _binding(ctx, g)}
-            m = tuple(map(tuple, h.matrix_world))
+                st = _state[h.name] = _bound(ctx, h, g)
+            signature = [[mod.name, mod.filepath, mod.frame_start] for mod in g.modifiers if mod.type == 'MESH_CACHE']
+            r = st['record']
+            if st['base'] is None and r['view_frame'] != ctx.scene.frame_current:
+                delta = Matrix(st['last']).inverted() @ h.matrix_world
+                _rebind(ctx, h, g)
+                h.matrix_world = h.matrix_world @ delta
+            elif signature != r.get('cache_signature', []):
+                moved = h.matrix_world.copy()
+                h.matrix_world = Matrix(st['last'])
+                _capture(ctx, h, g)
+                h.matrix_world = moved
+            m = tuple(map(tuple, _matrix(h)))
             if m != st['last']:
                 if not _live():                    # during a run a handle's move is dropped (the solver writes the
                     try:
@@ -404,7 +505,8 @@ def _moved(scene, depsgraph=None):
                     except ValueError:
                         h.matrix_world = Matrix(st['last'])
                         _basis_notice(ctx)
-                st['last'] = m
+                        continue
+                st['last'] = tuple(map(tuple, _matrix(h)))
             try:
                 if not h.select_get():
                     gone = True
@@ -418,22 +520,60 @@ def _moved(scene, depsgraph=None):
 
 def _drop_unselected():
     gone = []
+    g = _garment(bpy.context)
     for h in handles():
         try:
             sel = h.select_get()
         except RuntimeError:
             sel = True
-        if not sel:
+        if not sel or g is None or not len(piece_verts(g, PT.handle_names(h))):
             gone.append(h)
     _remove_handles(gone)
     return None
 
 
 @bpy.app.handlers.persistent
+def _restore_begin(*_a):
+    # An earlier history observer may evaluate the restored objects before our
+    # post callback. Those matrices must never be interpreted using the runtime
+    # source/last transform that belongs to the state being left.
+    _restoring[0] = True
+
+
+@bpy.app.handlers.persistent
+def _restore_failed(*_a):
+    # A failed open keeps the previous scene and has no successful load_post.
+    _restoring[0] = False
+
+
+@bpy.app.handlers.persistent
 def _loaded(*_a):
-    _state.clear()                 # another file: its handles start again from where they are (_moved)
-    from . import control_basis as CB
-    CB.invalidate()
+    # Blender restores the transform's Object matrix. The source belongs to the
+    # same undo snapshot; replay it now, before another transform can start.
+    previous_busy = _busy[0]
+    _busy[0] = True
+    try:
+        _state.clear()
+        from . import control_basis as CB
+        CB.invalidate()
+        context = bpy.context
+        context.view_layer.update()
+        g = _garment(context)
+        if g is not None:
+            for h in handles():
+                if not len(piece_verts(g, PT.handle_names(h))):
+                    if not bpy.app.timers.is_registered(_drop_unselected):
+                        bpy.app.timers.register(_drop_unselected, first_interval=0.05)
+                    continue
+                if h.get(SOURCE) != g.data or RECORD not in h:
+                    _rebind(context, h, g)
+                else:
+                    st = _state[h.name] = _bound(context, h, g)
+                    _apply(context, h, st)
+                    st['last'] = tuple(map(tuple, _matrix(h)))
+    finally:
+        _busy[0] = previous_busy
+        _restoring[0] = False
 
 
 @bpy.app.handlers.persistent
@@ -455,6 +595,13 @@ def _save_basis(*_a):
 
 
 def register():
+    _restoring[0] = False
+    for key in ('load_pre', 'undo_pre', 'redo_pre'):
+        hs = getattr(bpy.app.handlers, key)
+        if _restore_begin not in hs:
+            hs.insert(0, _restore_begin)
+    if _restore_failed not in bpy.app.handlers.load_post_fail:
+        bpy.app.handlers.load_post_fail.append(_restore_failed)
     if _moved not in bpy.app.handlers.depsgraph_update_post:
         bpy.app.handlers.depsgraph_update_post.append(_moved)
     if _loaded not in bpy.app.handlers.load_post:
@@ -467,6 +614,15 @@ def register():
 
 
 def unregister():
+    _restoring[0] = False
+    for h in list(bpy.app.handlers.load_post_fail):
+        if getattr(h, '__name__', '') == '_restore_failed' and getattr(h, '__module__', '') == __name__:
+            bpy.app.handlers.load_post_fail.remove(h)
+    for key in ('load_pre', 'undo_pre', 'redo_pre'):
+        hs = getattr(bpy.app.handlers, key)
+        for h in list(hs):
+            if getattr(h, '__name__', '') == '_restore_begin' and getattr(h, '__module__', '') == __name__:
+                hs.remove(h)
     for hl, nm in ((bpy.app.handlers.depsgraph_update_post, '_moved'), (bpy.app.handlers.load_post, '_loaded'),
                    (bpy.app.handlers.undo_post, '_loaded'), (bpy.app.handlers.redo_post, '_loaded')):
         for h in list(hl):

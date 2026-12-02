@@ -9,7 +9,7 @@ from ac9_cloth_sim.core import spec as S
 
 class HiddenIsNotAState(unittest.TestCase):
     def test_the_eye_keeps_the_state_and_the_source(self):
-        for state in ('active', 'freeze', 'off_pattern', 'off_all'):
+        for state in S.PIECE_STATES:
             with self.subTest(state=state):
                 pc = {'name': 'A'}
                 S.set_piece_state(pc, state)

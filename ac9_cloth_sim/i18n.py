@@ -16,8 +16,9 @@ looks up there (tooltips, reports, labels built from a variable). tests/test_i18
 An operator's or menu's docstring becomes its tooltip as one line (own_context), so the entry is the one-line form.
 English without an entry stays English on screen, without an error: tests/test_i18n_coverage.py finds it (every
 registered label and tooltip, every literal shown in the source, every text drawn in sample states, and what tx() /
-rpt() missed). The Japanese is added once, while a release is prepared: during development the test fails only on a
-button's name and lists the rest in docs/translation_ledger.md; the release check (--release) fails on any of it.
+rpt() missed) and lists every text in docs/ui_text_catalog.md. A feature's Japanese is added when it goes into master:
+the test fails then only on a button's name and marks the rest in the catalog; the release check (--release) fails on
+any of it.
 """
 import re
 import unicodedata
@@ -63,12 +64,26 @@ def _look(get, msg):
 
 def tx(msg, *args):
     """msg translated for the interface (a label, a button, a header line), then filled with args."""
+    if not isinstance(msg, str):
+        from .messages import Message, render
+        if isinstance(msg, Message):
+            return render(msg)
     return _fill(_look(_bt.pgettext_iface, msg) if _bt else msg, msg, args)
 
 
 def rpt(msg, *args):
     """msg translated as a report (self.report), then filled with args."""
+    if not isinstance(msg, str):
+        from .messages import Message, render
+        if isinstance(msg, Message):
+            return render(msg, report=True)
     return _fill(_look(_bt.pgettext_rpt, msg) if _bt else msg, msg, args)
+
+
+def tip(msg, *args):
+    """The dynamic tooltip exit follows Translation > Tooltips, independently of interface labels."""
+    msg = one_line(msg)
+    return _fill(_look(_bt.pgettext_tip, msg) if _bt else msg, msg, args)
 
 
 EDITED = " (edited)"

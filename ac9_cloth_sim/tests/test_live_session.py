@@ -109,11 +109,12 @@ class IdleRetirementTests(unittest.TestCase):
   tree=ast.parse((ROOT/'dress.py').read_text(encoding='utf8'))
   fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef)and n.name=='_session_prepare')
   attempts=[]
-  def get(*args):attempts.append(args);raise OSError('private startup failed')
-  scope=dict(_SESSION_FOREGROUND=False,_SESSION_WARM_FAILURE=None,time=NS(time=lambda:10),
+  def get():attempts.append(1);raise OSError('private startup failed')
+  scope=dict(_SESSION_FOREGROUND=False,_SESSION_WARM_FAILURE=None,_SESSION_PRELOAD_OBSERVED=None,time=NS(time=lambda:10),
       _STANDBY={'used':10},STANDBY_IDLE_S=900,_wake_args=lambda ctx:('python',{},'cfg'),
       _standby_key=lambda *args:'variant',_LIVE_SESSION=None,_gpu_free_mb=lambda:10000,
-      STANDBY_MIN_FREE_MB=1024,_session_get=get,_PRELOAD={})
+      STANDBY_MIN_FREE_MB=1024,_session_acquired=get,_PRELOAD={},json=json,
+      _session_snapshot=lambda ctx:{'variant':'three'},_SESSION_ACQUIRE=None)
   exec(compile(ast.Module(body=[fn],type_ignores=[]),'<production session startup>','exec'),scope)
   for _ in range(4):scope['_session_prepare'](None)
   self.assertEqual(len(attempts),1);self.assertEqual(scope['_PRELOAD']['state'],'failed')

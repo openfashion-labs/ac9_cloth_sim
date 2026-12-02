@@ -66,10 +66,11 @@ class WorkerProtocol(unittest.TestCase):
 
     def test_cancel_does_not_wait_for_cpu_work(self):
         proc=subprocess.Popen([sys.executable,'-c','import time; time.sleep(20)'],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        # A waiting abort would take the child's 20 s; 5 s tells the two apart under any load (was 0.2 s).
         self.task.process=proc;t=time.perf_counter();self.task.abort()
-        self.assertLess(time.perf_counter()-t,.2)
-        proc.wait(timeout=5)
-        deadline=time.monotonic()+3
+        self.assertLess(time.perf_counter()-t,5)
+        proc.wait(timeout=30)
+        deadline=time.monotonic()+30
         while self.root.exists() and time.monotonic()<deadline:time.sleep(.01)
         self.assertFalse(self.root.exists())
 

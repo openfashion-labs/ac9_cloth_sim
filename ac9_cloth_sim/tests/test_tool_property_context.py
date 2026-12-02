@@ -25,7 +25,7 @@ try:
     check('whole_mixed_box_keeps_piece_attributes',box)
     def line_only():
         DT.box_transform(view,(680,70,730,90))
-        eq(SEL.ids(ctx),[]);eq(TT.resolve(ctx,read()),'GARMENT')
+        eq(SEL.ids(ctx),[]);eq(TT.resolve(ctx,read()),'INTERNAL')   # the line's own tab, no piece written
         return snapshot()
     check('whole_line_only_has_no_piece_write_target',line_only)
     area=next(a for a in ctx.screen.areas if a.type=='VIEW_3D')
@@ -123,7 +123,8 @@ try:
                  'INTERNAL':lambda:DT.select_internal(ctx,'F',data['lid'])}
         for kind,action in actions.items():
             select(['A']);action()
-            op=SimpleNamespace(p={'event':SimpleNamespace(shift=False),'kind':'NONE','idx':-1},_ob=lambda:None)
+            # the pattern view's empty click drops it all (a 3D empty click keeps the selection: user 2026-11-30, plan B)
+            op=SimpleNamespace(p={'event':SimpleNamespace(shift=False),'kind':'PLANE','idx':-1},_ob=lambda:None)
             TB.AC9_OT_SimPlacePress._click(op,ctx)
             eq(TT.resolve(ctx,read()),'GARMENT');eq(SEL.ids(ctx),[]);cases[kind]=TT.snapshot(ctx)
         return cases

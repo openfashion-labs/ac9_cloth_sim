@@ -3,6 +3,14 @@
 import os
 import math
 
+
+class ContractError(ValueError):
+    """A product refusal with source and arguments; pure Python for worker use."""
+    def __init__(self, message_key, *message_args):
+        self.message_key = message_key
+        self.message_args = message_args
+        super().__init__(message_key.format(*message_args))
+
 # 2 (Accurate): the fabric's bending hysteresis (bend_fric2, solved 'after' the substep) is carried along; cloth-cloth
 # contact (self_contact) stays on; the piece Layer and the fold Layers (one layer, dependent points in the correction)
 # run; Inactive, Attach and seam paths run; fold / elastic changes, grab through cloth and the smooth brush work
@@ -37,17 +45,17 @@ def _check_override(override):
         if name.startswith('s') and name[1:].isdigit() and isinstance(value, dict):
             _check_override(value)
         elif name == 'native_three' and value:
-            raise ValueError('Accurate (Research) and Native 3 cannot run together')
+            raise ContractError('Accurate (Experimental) and Native 3 cannot run together')
         elif name in FIXED and value != FIXED[name]:
-            raise ValueError('AC9 Fast Live: override conflicts with '+name)
+            raise ContractError('AC9 Fast Live: override conflicts with {0}' ,name)
         elif name in UNSUPPORTED and value:
-            raise ValueError('AC9 Fast Live does not support '+name)
+            raise ContractError('AC9 Fast Live does not support {0}' ,name)
         elif name == 'fast_live' and value != MODE:
-            raise ValueError('AC9 Fast Live mode cannot be overridden')
+            raise ContractError('AC9 Fast Live mode cannot be overridden')
         elif name == 'fast_live_contract':
-            raise ValueError('AC9 Fast Live contract is generated from effective settings')
+            raise ContractError('AC9 Fast Live contract is generated from effective settings')
         elif name == 'grab_mode' and value != 'spring':
-            raise ValueError('AC9 Fast Live supports spring grab only')
+            raise ContractError('AC9 Fast Live supports spring grab only')
 
 
 def _names(items):
@@ -64,26 +72,22 @@ def preflight(spec, settings):
     layered = [p.get('name', '?') for p in spec.get('pieces', [])
                if not layers and p.get('enabled', True) and p.get('layer', 0)]
     if layered:
-        raise ValueError(f'AC9 Fast Live: Layer (layer order, AC9 Piece) is above 0 on {_names(layered)}. '
-                         f'Set it to 0, {off}')
+        raise ContractError('AC9 Fast Live: Layer (layer order, AC9 Piece) is above 0 on {0}. Set it to 0, or turn off AC9 Fast Live' ,_names(layered))
     if settings.get('layer') or settings.get('layer_all'):
-        raise ValueError(f'AC9 Fast Live: the preset sets a layer order (layer / layer_all). '
-                         f'Use a preset without it, {off}')
+        raise ContractError('AC9 Fast Live: the preset sets a layer order (layer / layer_all). Use a preset without it, or turn off AC9 Fast Live')
     one = [f"{f.get('piece', '?')} {f.get('line', '?')}" for f in spec.get('folds', [])
            if not layers and f.get('layers') in ('A', 'B')]
     if one:
-        raise ValueError(f'AC9 Fast Live: fold Layers (AC9 Internal Line) is A only / B only on {_names(one)}. '
-                         f'Set it to Both, {off}')
+        raise ContractError('AC9 Fast Live: fold Layers (AC9 Internal Line) is A only / B only on {0}. Set it to Both, or turn off AC9 Fast Live' ,_names(one))
     if settings.get('fold_bake'):
         baked = [str(pl).replace('|', ' ') for pl in settings['fold_bake']]
-        raise ValueError(f'AC9 Fast Live: the preset takes folds out of the simulation (fold_bake: '
-                         f'{_names(baked)}). Use a preset without it, {off}')
+        raise ContractError('AC9 Fast Live: the preset takes folds out of the simulation (fold_bake: {0}). Use a preset without it, or turn off AC9 Fast Live' ,_names(baked))
 
 
 def configure(cfg):
     """Apply the disclosed Fast preset after ordinary construction and overrides."""
     if cfg.get('native_three'):
-        raise ValueError('Accurate (Research) and Native 3 cannot run together')
+        raise ContractError('Accurate (Experimental) and Native 3 cannot run together')
     result = dict(cfg)
     # the Live's own start-up recovery (core/recipe.py LIVE_UNTANGLE / LIVE_DEEP_PUSH) is left out here rather than
     # refused: this path runs without it, as before
@@ -95,9 +99,9 @@ def configure(cfg):
         if key in _test_supported():
             continue
         if result.get(key):
-            raise ValueError('AC9 Fast Live does not support '+key+'; use Native Live')
+            raise ContractError('AC9 Fast Live does not support {0}; use Native Live' ,key)
     if result.get('grab_mode', 'spring') != 'spring':
-        raise ValueError('AC9 Fast Live supports spring grab only')
+        raise ContractError('AC9 Fast Live supports spring grab only')
     result.update(FIXED)
     if (os.environ.get('AC9_TEST_FAST_SELF_CONTACT', '1') != '0'):   # cloth-cloth contact on the Accurate path (=0 turns it off, tests only)
         result['self_contact'] = cfg.get('self_contact', True)
@@ -111,12 +115,12 @@ def configure(cfg):
 def contract(cfg):
     fps = float(cfg.get('fps', 60))
     if not math.isfinite(fps) or fps <= 0:
-        raise ValueError('AC9 Fast Live needs positive finite FPS')
+        raise ContractError('AC9 Fast Live needs positive finite FPS')
     coefficients = {key: float(cfg.get(key, default)) for key, default in
                     [('body_mu', .5), ('soft_contact_mu', .5),
                      ('soft_contact_kd', .01), ('body_kd', 0.)]}
     if any(not math.isfinite(value) or value < 0 for value in coefficients.values()):
-        raise ValueError('AC9 Fast Live requires finite nonnegative contact coefficients')
+        raise ContractError('AC9 Fast Live requires finite nonnegative contact coefficients')
     return {'version': VERSION, 'mode': MODE, 'fps': fps,
             'dt': 1. / fps / 2, 'substeps': 2, 'native_iterations': 20,
             'corrections': 1, 'linear_tol': 1e-3, 'linear_atol': 1e-12,
@@ -129,27 +133,27 @@ def contract(cfg):
 
 def validate_config(cfg):
     if cfg.get('native_three'):
-        raise ValueError('Accurate (Research) and Native 3 cannot run together')
+        raise ContractError('Accurate (Experimental) and Native 3 cannot run together')
     if cfg.get('fast_live') != MODE:
-        raise ValueError('Unsupported AC9 Fast Live version')
+        raise ContractError('Unsupported AC9 Fast Live version')
     if not cfg.get('live'):
-        raise ValueError('AC9 Fast Live is available only in Simulate')
+        raise ContractError('AC9 Fast Live is available only in Simulate')
     for key, value in FIXED.items():
         if key == 'substeps' and os.environ.get('AC9_TEST_FAST_SUBSTEPS'):   # test switch: other substep counts
             continue
         if key == 'self_contact' and (os.environ.get('AC9_TEST_FAST_SELF_CONTACT', '1') != '0'):   # cloth-cloth contact (as in configure)
             continue
         if cfg.get(key) != value:
-            raise ValueError('AC9 Fast Live configuration changed: '+key)
+            raise ContractError('AC9 Fast Live configuration changed: {0}' ,key)
     for key in UNSUPPORTED:
         if key in _test_supported():
             continue
         if cfg.get(key):
-            raise ValueError('AC9 Fast Live does not support '+key)
+            raise ContractError('AC9 Fast Live does not support {0}' ,key)
     if cfg.get('grab_mode', 'spring') != 'spring':
-        raise ValueError('AC9 Fast Live supports spring grab only')
+        raise ContractError('AC9 Fast Live supports spring grab only')
     if cfg.get('fast_live_contract') != contract(cfg):
-        raise ValueError('AC9 Fast Live contract does not match effective settings')
+        raise ContractError('AC9 Fast Live contract does not match effective settings')
 
 
 # (params.json key, the solver's LIVEP key, value a key missing from the dict means, the field as the Tool tab shows it)
@@ -178,10 +182,9 @@ def validate_live_update(update, current):
         changed = (_numbers_differ(update[key], old, missing) if missing is not None
                    else (update[key] or None) != (old or None))
         if changed:
-            raise ValueError(f'AC9 Fast Live: {field} cannot change while Live runs. '
-                             f'Stop and start Live again, or turn off AC9 Fast Live')
+            raise ContractError('AC9 Fast Live: {0} cannot change while Live runs. Stop and start Live again, or turn off AC9 Fast Live' ,field)
 
 
 def validate_grab(grab):
     if grab and grab.get('through') and not (os.environ.get('AC9_TEST_FAST_E6', '1') != '0'):   # grab through cloth on the Accurate path
-        raise ValueError('AC9 Fast Live does not support grab through cloth')
+        raise ContractError('AC9 Fast Live does not support grab through cloth')

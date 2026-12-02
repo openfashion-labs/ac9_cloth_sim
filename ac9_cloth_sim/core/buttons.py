@@ -7,8 +7,9 @@ cloth-sim-fasteners-alpha-2026-10-15).
        "piece": name, "pt": [x, y],            # the button, a point of the 2D layout (mm) on its piece
        "hole": {"piece": name, "pt": [x, y]} | None,   # its buttonhole; None = a button sewn on for show only.
                                                # On another piece, or its own at SELF_MIN_MM or more (a cuff)
-       "hole_by": "hand",                      # optional: the hole set by hand (Set Hole, No Hole): a change of
-                                               # Closes onto leaves it as it is (user 2026-10-22)
+       "hole_by": "hand",                      # optional: the hole put by hand (a click without snapping, a
+                                               # drag of the hole) or none: it stays when the button moves.
+                                               # Missing: the hole was snapped and follows its button (refill_holes)
        "style": str,                           # an id of the button library (the look; not read by the simulation)
        "fastened": bool}                       # default true: held to its hole while the garment is simulated
     ]
@@ -19,13 +20,13 @@ garment opens there; fasten it and Continue: it closes again. A button whose two
 (core/roles.closures) is held only in the stages that sew that closure (the closure stays open until everything
 hangs, core/recipe.py), as a closure seam would be.
 
-Placing (user 2026-10-15): one at a time by a click on the dressed garment, or N lined up on the pattern -- along the
-closure's sewn line (a shirt's plackets are sewn to each other along their button line), else along an edge at an
-inset. The hole goes with its button (hole_for) onto the piece it closes onto -- its Closes onto (a piece's field,
-set by hand with an eyedropper, user 2026-10-22), else spec closures, else the BOM's button stitches: the point
-the seams between them sew the button's point to; else the twin's mirror image; else none (Set Hole puts it by hand).
-Buttons on a closure take over from its seams: the seams between the two pieces are turned off (off_by "buttons")
-and turned on again when the last such button goes (sync_closure_seams).
+Placing (user 2026-11-29, DECISIONS cloth-sim-buttons-tools-2026-11-29): the Add Buttons tool takes two clicks, the
+button's place (one, or a row along an internal line or an edge at an inset: line_at, line_up) and its hole's place
+(holes_for_click): snapped where the button's point maps onto the clicked piece (mapped_hole: the seams between them,
+else the twin's mirror image), else along a line under the click, else where clicked. The fasten target lives on the
+button (its hole's piece); a piece field (closes_onto) is no longer written and is read only for older files and From
+BOM (hole_for). Buttons on a closure take over from its seams: the seams between the two pieces are turned off
+(off_by "buttons") and turned on again when the last such button goes (sync_closure_seams).
 """
 import numpy as np
 
@@ -133,19 +134,19 @@ def set_closes_onto(spec, piece, other, outlines=None):
 
 
 def refill_holes(spec, outlines=None):
-    """Every button whose hole was not set by hand (hole_by 'hand': Set Hole, No Hole) given the hole hole_for finds
-    now: fastened when it gets one, for show (no hole, unfastened) when it has none. Returns the ids changed."""
+    """Every button whose hole was snapped (no hole_by): its hole put again where the button's point maps onto the
+    hole's piece (mapped_hole), after the button or the pattern moved. A hole set by hand (hole_by 'hand') and a
+    button for show are left as they are; a snapped hole whose map is gone stays where it was. The partner is the
+    hole's own piece, never a field of the piece (user 2026-11-29, DECISIONS cloth-sim-buttons-tools-2026-11-29).
+    Returns the ids changed."""
     out = []
     for b in spec.get('buttons', []) or []:
-        if b.get('hole_by') == 'hand':
+        h = b.get('hole')
+        if b.get('hole_by') == 'hand' or not h:
             continue
-        h = hole_for(spec, b['piece'], b['pt'], outlines)
-        if h != b.get('hole'):
-            if h is not None and not b.get('hole'):
-                b['fastened'] = True
-            elif h is None:
-                b['fastened'] = False
-            b['hole'] = h
+        q = mapped_hole(spec, b['piece'], b['pt'], h['piece'], outlines)
+        if q is not None and q != h:
+            b['hole'] = q
             out.append(b['id'])
     return out
 
@@ -219,24 +220,33 @@ def pair_map(spec, pa, pb, outlines=None, n=21):
     return M, rms
 
 
-def hole_for(spec, piece, pt, outlines=None):
-    """{'piece', 'pt'} of the hole for a button at `pt` on `piece` from the pattern alone, or None (no closure seam
-    and no twin: the bpy side looks on the dressed garment). A closure's seams give the map to its other piece
-    (pair_map), else the twin's mirror image."""
-    close = closure_partners(spec, piece)
-    for pb in close:
-        pm = pair_map(spec, piece, pb, outlines)
-        if pm is not None:
-            q = pm[0](pt)[0]
-            return {'piece': pb, 'pt': [round(float(x), 2) for x in q]}
-    # the twin's mirror image only when the twin is what it closes onto (a front cut in one with its placket): a
-    # sleeve's twin is the other sleeve, its button is for show (user 2026-10-22, Fable buttons review §4)
+def mapped_hole(spec, piece, pt, target, outlines=None):
+    """{'piece': target, 'pt'} matching the point `pt` of `piece` on piece `target`: by the seams between them
+    (pair_map: a BOM's button stitches), else the mirror image when target is the piece's twin (Mirror Copy / Pair);
+    None without such a map (two pieces drawn apart: the hole goes where it is clicked)."""
+    if target is None or target == piece or target not in S.piece_index(spec):
+        return None
+    pm = pair_map(spec, piece, target, outlines)
+    if pm is not None:
+        q = pm[0](pt)[0]
+        return {'piece': target, 'pt': [round(float(x), 2) for x in q]}
     tw = next((b if a == piece else a for a, b in S.twins(spec) if piece in (a, b)), None)
-    if tw is not None and tw in close:
+    if tw == target:
         from . import draft as D
         pcs = S.piece_index(spec)
         q = D.mirror_fn(pcs[piece], pcs[tw])(pt)[0]
         return {'piece': tw, 'pt': [round(float(x), 2) for x in q]}
+    return None
+
+
+def hole_for(spec, piece, pt, outlines=None):
+    """The hole a button of an older file's way gets: on the piece its piece closes onto (pieces[].closes_onto, else
+    spec closures, else the BOM's button stitches) through mapped_hole; None without one. New buttons get their hole
+    by a click (the Add Buttons tool, mapped_hole); this is kept for From BOM and the scripts."""
+    for pb in closure_partners(spec, piece):
+        h = mapped_hole(spec, piece, pt, pb, outlines)
+        if h is not None:
+            return h
     return None
 
 
@@ -314,6 +324,33 @@ def edge_line(spec, piece, eid, inset):
     return L if L[0, 1] >= L[-1, 1] else L[::-1]
 
 
+def line_at(spec, piece, q, tol, inset):
+    """(kind, id, line top first) of the piece's internal line or outline edge nearest layout point q (mm) within
+    tol mm -- an edge moved `inset` mm into the piece -- or None: what the Add Buttons tool lines buttons up on."""
+    pc = S.piece_index(spec).get(piece)
+    if pc is None:
+        return None
+    best = None
+    for it in pc.get('internals', []) or []:
+        P = np.asarray(it.get('pts') or [], float)
+        if len(P) >= 2:
+            d = _closest(P, q)[0]
+            if d <= tol and (best is None or d < best[0]):
+                best = (d, 'internal', it['id'], P)
+    for e in pc.get('edges', []) or []:
+        P = np.asarray(e.get('pts') or [], float)
+        if len(P) >= 2:
+            d = _closest(P, q)[0]
+            if d <= tol and (best is None or d < best[0]):
+                best = (d, 'edge', e['id'], None)
+    if best is None:
+        return None
+    _d, kind, i, P = best
+    if kind == 'edge':
+        return kind, i, edge_line(spec, piece, i, inset)
+    return kind, i, (P if P[0, 1] >= P[-1, 1] else P[::-1])
+
+
 def line_up(line, count, top=30.0, bottom=50.0, spacing=0.0):
     """`count` points along `line` (top first): from `top` mm under its top, every `spacing` mm, or (spacing 0)
     spread evenly down to `bottom` mm above its end."""
@@ -329,6 +366,32 @@ def line_up(line, count, top=30.0, bottom=50.0, spacing=0.0):
     return [[round(float(np.interp(x, cum, P[:, 0])), 2), round(float(np.interp(x, cum, P[:, 1])), 2)] for x in s]
 
 
+def holes_for_click(spec, piece, pts, target, q, snap=True, line=None, line_args=None, outlines=None):
+    """The holes for buttons at `pts` on `piece` when their hole's place is clicked at q (mm) on piece `target`
+    (the Add Buttons tool, user 2026-11-29): where the points map onto target (mapped_hole: a twin, a BOM's seams)
+    when `snap` and every point maps; else along `line` (an internal line or an edge of target under the click, top
+    first) spaced as line_up(*line_args); else the buttons' row moved so its first lands on q.
+    Returns (holes [{'piece', 'pt'}], snapped, ok): ok False when a hole falls outside target, or on the button's
+    own piece nearer its button than SELF_MIN_MM."""
+    pts = [np.asarray(p, float) for p in pts]
+    holes, snapped = None, False
+    if snap:
+        m = [mapped_hole(spec, piece, p, target, outlines) for p in pts]
+        if m and all(h is not None for h in m):
+            holes, snapped = m, True
+    if holes is None and line is not None and len(pts) > 1:
+        L = line_up(line, len(pts), *(line_args or ()))
+        if len(L) == len(pts):
+            holes = [{'piece': target, 'pt': list(map(float, x))} for x in L]
+    if holes is None:
+        q = np.asarray(q, float)
+        holes = [{'piece': target, 'pt': [round(float(x), 2) for x in q + (p - pts[0])]} for p in pts]
+    ok = all(inside(spec, target, h['pt']) for h in holes)
+    if ok and target == piece:
+        ok = all(np.linalg.norm(np.asarray(h['pt']) - p) >= SELF_MIN_MM for h, p in zip(holes, pts))
+    return holes, snapped, ok
+
+
 def new_id(spec):
     used = {b.get('id') for b in spec.get('buttons', []) or []}
     k = 1
@@ -337,14 +400,26 @@ def new_id(spec):
     return f"B{k}"
 
 
-def add(spec, piece, pt, style, hole=None, outlines=None):
-    """Add a button (fastened when it has a hole); its hole by hole_for unless given. Returns the entry."""
-    if hole is None:
+def add(spec, piece, pt, style, hole=None, outlines=None, auto=True, by_hand=False):
+    """Add a button (fastened when it has a hole). hole: given (by_hand: set where clicked, it stays when the button
+    moves), else (auto) by hole_for, else none (for show). Returns the entry."""
+    if hole is None and auto:
         hole = hole_for(spec, piece, pt, outlines)
     b = {'id': new_id(spec), 'piece': piece, 'pt': [round(float(pt[0]), 2), round(float(pt[1]), 2)],
          'hole': hole, 'style': style, 'fastened': hole is not None}
+    if by_hand or hole is None:
+        b['hole_by'] = 'hand'
     spec.setdefault('buttons', []).append(b)
     return b
+
+
+def inside(spec, piece, pt):
+    """Whether layout point pt (mm) is inside the piece's outline."""
+    pc = S.piece_index(spec).get(piece)
+    if pc is None or not pc.get('edges'):
+        return False
+    poly = np.vstack([np.asarray(e['pts'], float) for e in pc['edges']])
+    return bool(_inside(poly, np.asarray(pt, float)))
 
 
 def sync_closure_seams(spec):

@@ -226,16 +226,17 @@ class DisplayLayoutOwners(unittest.TestCase):
                 self.assertNotEqual(O._seam_index(directory,self.g,8,current,outlines)[-1], 'job')
 
     def test_job_document_precedes_stale_embedded_symmetric_document(self):
-        from unittest.mock import patch
-        from types import SimpleNamespace
+        import tempfile
+        from pathlib import Path
         from ac9_cloth_sim import blend_record as BR
         stale = copy.deepcopy(self.old)
         for edge in stale['pieces'][0]['edges']:
             edge['pts'] = (100.-np.array(edge['pts'])).tolist()
         self.g[BR.SPEC_PROP] = self.S.dumps(stale)
         flat = np.array([[0., 0.], [100., 0.], [100., 100.], [0., 100.]])
-        with patch.object(self.O.RR, 'open_result', return_value=SimpleNamespace(dressed_spec_text=lambda: self.S.dumps(self.old))):
-            maps, saved = self.O._display_layouts('verified', self.g, self.old, flat, {'P': (0, 4)}, 'job')
+        with tempfile.TemporaryDirectory(prefix='display_job_document_') as directory:
+            (Path(directory)/self.O.RR.SPEC).write_text(self.S.dumps(self.old),encoding='utf8')
+            maps, saved = self.O._display_layouts(directory, self.g, self.old, flat, {'P': (0, 4)}, 'job')
         np.testing.assert_allclose(maps['P'].points([[50., 0.]]), [[50., 0.]], atol=1e-9)
 
     def test_unchanged_job_without_saved_document_keeps_identity(self):
@@ -313,6 +314,65 @@ class DisplayLayoutOwners(unittest.TestCase):
             actual = self.O.garment_seams(self.bpy.context, current)[0]
             np.testing.assert_allclose(expected, actual, atol=1e-9)
 
+    def test_recorded_split_preserves_result_seams_lines_notches_and_reload(self):
+        import tempfile
+        from pathlib import Path
+        from ac9_cloth_sim.core import draft as D, material_frame as MF
+        from ac9_cloth_sim import pattern_view as PV, dress as DR
+        current = copy.deepcopy(self.old)
+        D.split_edge(current, 'P', 'E0', .4, twins=False)
+        MF.begin_edit(self.old, current, ['P'])
+        self.ST.put(self.bpy.context, current)
+        PV.rebuild(self.bpy.context, current, self.ST.get(self.bpy.context)[1])
+        self.assertTrue(PV.integrity(self.bpy.context, current)['ok'])
+        self.bpy.context.scene.ac9_cloth_sim.sync_pending = True
+        before = DR.garment_co(self.bpy.context, self.g).copy()
+        points, _ = self.O.garment_seams(self.bpy.context, current)
+        self.assertGreater(len(points), 0)
+        q = np.array([[20., 20.], [70., 20.]])
+        lines = self.O._lines_to_3d(self.bpy.context, current, self.ST.get(self.bpy.context)[1],
+                                   'P', [q], True, {}, {})
+        np.testing.assert_allclose(lines[0], [[.02, .02, .1], [.07, .02, .1]], atol=1e-7)
+        dots = self.O.notches3d(self.bpy.context, current, self.ST.get(self.bpy.context)[1], current['seams'][0], True)
+        self.assertEqual(len(dots), 1)
+        np.testing.assert_array_equal(DR.garment_co(self.bpy.context, self.g), before)
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / 'recorded.blend')
+            self.bpy.ops.wm.save_as_mainfile(filepath=path)
+            self.bpy.ops.wm.open_mainfile(filepath=path)
+            self.g = DR.garment(self.ST.get(self.bpy.context)[0])
+            np.testing.assert_allclose(self.O.garment_seams(self.bpy.context, self.ST.get(self.bpy.context)[0])[0], points)
+
+    def test_saved_boundary_stitches_require_the_same_material(self):
+        from ac9_cloth_sim.core import material_frame as MF
+        current = copy.deepcopy(self.old)
+        MF.begin_edit(self.old, current, ['P'])
+        saved = copy.deepcopy(current)
+        current['pieces'][0][MF.KEY]['id'] = 'other-material'
+        layouts = {'P': LayoutMap(current['pieces'][0], saved['pieces'][0])}
+        self.assertFalse(self.O._same_sewing(saved['seams'][0], current['seams'][0], saved, current, layouts))
+
+    def test_concave_boundary_is_not_checked_as_a_sample_chord(self):
+        from ac9_cloth_sim.core import draft as D, material_frame as MF
+        from ac9_cloth_sim import dress as DR, pattern_view as PV, blend_record as BR
+        old = copy.deepcopy(self.old)
+        old['pieces'] = [piece([[0., 0.], [160., 0.], [160., 80.], [80., 80.], [80., 160.], [0., 160.]])]
+        old['seams'][0]['a'].update({'from': ['E1', 0.], 'to': ['E4', 1.]})
+        self.ST.put(self.bpy.context, old)
+        PV.rebuild(self.bpy.context, old, self.ST.get(self.bpy.context)[1])
+        f = np.array([[0., 0.], [160., 0.], [160., 80.], [80., 80.], [80., 160.], [0., 160.]])
+        t = np.array([[0, 1, 3], [1, 2, 3], [0, 3, 5], [3, 4, 5]])
+        self.g = DR.garment_object(self.bpy.context, self.g.name, f, t, np.zeros(4, int),
+                                   np.c_[f, np.full(6, 100.)], ['P'])
+        self.g[BR.SPEC_PROP] = self.S.dumps(old);self.g[BR.KEY_PROP] = BR.mesh_key(self.g)
+        current = copy.deepcopy(old)
+        D.split_edge(current, 'P', 'E0', .4, twins=False)
+        MF.begin_edit(old, current, ['P'])
+        self.ST.put(self.bpy.context, current)
+        PV.rebuild(self.bpy.context, current, self.ST.get(self.bpy.context)[1])
+        self.assertTrue(PV.integrity(self.bpy.context, current)['ok'])
+        self.assertGreater(len(self.O.garment_seams(self.bpy.context, current)[0]), 0)
+
     def tearDown(self):
         self.O.invalidate()
         self.bpy.data.objects.remove(self.g, do_unlink=True)
@@ -324,3 +384,87 @@ class DisplayLayoutOwners(unittest.TestCase):
         scene = self.bpy.data.scenes.get(self.scene_name)
         self.bpy.context.window.scene = self.bpy.data.scenes[self.home_name]
         if scene is not None:self.bpy.data.scenes.remove(scene)
+
+class RecordedMaterialLayout(unittest.TestCase):
+    """Editor material references survive topology changes without guessing old files."""
+    def setUp(self):
+        from ac9_cloth_sim.core import spec as S, draft as D, material_frame as MF
+        self.S, self.D, self.MF = S, D, MF
+        self.old = S.new_spec('RecordedFixture')
+        self.old['pieces'] = [piece([[0., 0.], [100., 0.], [100., 100.], [0., 100.]])]
+
+    def edited(self):
+        current = copy.deepcopy(self.old)
+        self.D.split_edge(current, 'P', 'E0', .4, twins=False)
+        self.MF.begin_edit(self.old, current, ['P'])
+        return current
+
+    def test_split_join_and_interior_use_material_positions(self):
+        current = self.edited()
+        query = np.array([[20., 0.], [70., 0.], [30., 60.]])
+        for state in (current, self.S.loads(self.S.dumps(current))):
+            mapping = LayoutMap(state['pieces'][0], self.old['pieces'][0])
+            np.testing.assert_allclose(mapping.points(query), query, atol=1e-9)
+            self.assertTrue(mapping.covered(query, query))
+        self.D.join_at_corner(current, 'P', 1, twins=False)
+        np.testing.assert_allclose(LayoutMap(current['pieces'][0], self.old['pieces'][0]).points(query), query)
+
+    def test_split_then_rotate_and_move_preserves_material_direction(self):
+        current = self.edited()
+        self.D.move_piece(current, 'P', deg=180, shift=(200, -30))
+        current = self.S.loads(self.S.dumps(current))
+        # The square rotates about its center: q -> 100 - q + shift.
+        query = np.array([[20., 0.], [30., 60.]])
+        moved = 100. - query + [200., -30.]
+        np.testing.assert_allclose(LayoutMap(current['pieces'][0], self.old['pieces'][0]).points(moved), query, atol=1e-8)
+
+    def test_explicit_reference_does_not_fall_back_to_edge_fit(self):
+        current = self.edited()
+        saved = copy.deepcopy(current['pieces'][0])
+        for mutation in ('missing', 'foreign', 'invalid'):
+            pc = copy.deepcopy(current['pieces'][0])
+            if mutation == 'missing':
+                del pc[self.MF.KEY]
+            elif mutation == 'foreign':
+                pc[self.MF.KEY]['id'] = 'other-material'
+            else:
+                pc[self.MF.KEY]['R'][0][0] = float('nan')
+            self.assertIsNone(LayoutMap(pc, saved).points([[20., 0.]]), mutation)
+
+    def test_added_and_removed_material_is_not_clamped(self):
+        current = self.edited()
+        self.D.move_corners(current, 'P', {2: (20., 0.), 3: (20., 0.)}, twins=False)
+        mapping = LayoutMap(current['pieces'][0], self.old['pieces'][0])
+        q = np.array([[110., 50.]])
+        oldq = mapping.points(q)
+        self.assertIsNone(oldq)
+        # Once the normal 3D update has published this shape, its own material
+        # coordinates are usable again; no old surface is guessed in drawing.
+        updated = LayoutMap(current['pieces'][0], copy.deepcopy(current['pieces'][0]))
+        np.testing.assert_allclose(updated.points(q), q)
+
+    def test_hole_between_samples_is_not_bridged(self):
+        current = self.edited()
+        current['pieces'][0]['internals'] = [{'id': 'H', 'hole': True,
+            'pts': [[49., 49.], [51., 49.], [51., 51.], [49., 51.], [49., 49.]]}]
+        mapping = LayoutMap(current['pieces'][0], copy.deepcopy(current['pieces'][0]))
+        q = np.array([[40., 50.], [60., 50.]])
+        mapped = mapping.points(q)
+        self.assertTrue(mapping.covered(q, mapped))
+        self.assertFalse(mapping.covered(q, mapped, connected=True))
+        valid = np.array([[40., 40.], [60., 40.]])
+        self.assertTrue(mapping.covered(valid, mapping.points(valid), connected=True))
+
+    def test_local_dart_rotation_waits_for_the_updated_surface(self):
+        from ac9_cloth_sim.core import dart as DT
+        old = copy.deepcopy(self.old)
+        old['pieces'] = [piece([[0., 0.], [200., 0.], [198., 200.], [0., 200.]])]
+        ids, _ = DT.add_dart(old, 'P', 'E0', .6, 20., 80., twins=False, true=False)
+        current = copy.deepcopy(old)
+        _, _, _, maps = DT.move_dart(current, 'P', ids['P'], 'E1', .6, 'after', twins=False, true=False)
+        self.MF.begin_edit(old, current, ['P'])
+        q = np.array([[160., 50.]])
+        self.assertGreater(float(np.linalg.norm(maps['P'](q) - q)), 12.)
+        self.assertIsNone(LayoutMap(current['pieces'][0], old['pieces'][0]).points(q))
+        updated = LayoutMap(current['pieces'][0], copy.deepcopy(current['pieces'][0]))
+        np.testing.assert_allclose(updated.points(q), q)

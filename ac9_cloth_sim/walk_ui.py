@@ -2,6 +2,7 @@
 """Walk: the active seam's two sides compared notch by notch (core/walk.py), as a sub-panel of Seams and on the flat
 pattern. Notches are put, slid and removed with the Edit Pieces tool (N, drag, X); Match Notches lays one side's
 notches where the other's are (the ease spread in proportion); Notches from BOM reads the BOM's."""
+from . import messages as MSG
 import textwrap
 from .i18n import CTX, rpt, tx, wrap
 from . import units as U
@@ -52,11 +53,11 @@ class AC9_OT_SimMatchNotches(bpy.types.Operator):
         try:
             ch, n = D.match_notches(sp, sm['id'], self.side)
         except ValueError as exc:
-            self.report({'WARNING'}, str(exc))
+            self.report({'WARNING'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         T.commit(context, sp, ch)                      # notches move no cloth: no carry
         w = W.walk(sp, next(x for x in sp['seams'] if x['id'] == sm['id']))
-        self.report({'INFO'}, rpt("{0}: {1} notch(es) on {2}; each segment eases {3:+.1f} %", sm['id'], n, self.side.upper(), w['pct']))
+        self.report({'INFO'}, MSG.message("{0}: {1} notch(es) on {2}; each segment eases {3:+.1f} %", sm['id'], n, self.side.upper(), w['pct']))
         return {'FINISHED'}
 
 
@@ -78,12 +79,12 @@ class AC9_OT_SimNotchesFromBOM(bpy.types.Operator):
         try:
             rep = NI.import_notches(sp)
         except (OSError, ValueError) as exc:
-            self.report({'WARNING'}, str(exc))
+            self.report({'WARNING'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         T.commit(context, sp, [p['name'] for p in sp['pieces']])
-        self.report({'INFO'}, rpt("{0} notch(es) on {1} piece(s)", rep['added'], rep['pieces'])
-                              + (rpt(", {0} already there", rep['already']) if rep['already'] else "")
-                              + (rpt(", {0} on internal lines skipped", rep['internal']) if rep['internal'] else ""))
+        self.report({'INFO'}, MSG.message("{0} notch(es) on {1} piece(s)", rep['added'], rep['pieces'])
+                              + (MSG.message(", {0} already there", rep['already']) if rep['already'] else "")
+                              + (MSG.message(", {0} on internal lines skipped", rep['internal']) if rep['internal'] else ""))
         return {'FINISHED'}
 
 
@@ -133,8 +134,7 @@ class AC9_PT_SimWalk(bpy.types.Panel):
         row.operator("ac9_cloth_sim.match_notches", text="B").side = 'b'
         if S.from_bom(spec):
             layout.operator("ac9_cloth_sim.notches_from_bom", icon='IMPORT')
-        for ln in wrap(tx("Edit Seams: N puts a notch here and its partner on the other side (Ctrl+N: this side only). Edit Pieces: N one notch, drag slides it, X removes it"), 34):
-            layout.label(text=ln)
+        # the keys (N, Ctrl+N, X) are in the tools' Keys list and tooltips (user 2026-11-29: four lines of text here)
 
 
 # ---------------------------------------------------------------- drawing

@@ -444,6 +444,28 @@ def refresh(context, active=None, view=None):
     return project(context, ids(context), active=active, view=view)
 
 
+def refresh_controls(context):
+    """Rebind a published shape without changing logical lead or native focus.
+
+    A projection can replace an Empty, so keep values rather than RNA across it.
+    If that Empty was active, its replacement inherits focus.
+    """
+    from . import piece_move as PM
+    names, lead_piece = piece_selection(context)
+    if not names:
+        return
+    ordered = ([lead_piece] if lead_piece in names else []) + [n for n in names if n != lead_piece]
+    active = context.view_layer.objects.active
+    key = (active.name, active.session_uid) if active is not None else None
+    was_control = active is not None and HANDLE_NAMES in active
+    project(context, ordered, active=None)
+    restored = context.view_layer.objects.get(key[0]) if key else None
+    if restored is not None and restored.session_uid == key[1]:
+        context.view_layer.objects.active = restored
+    elif was_control:
+        context.view_layer.objects.active = next(iter(PM.handles()), None)
+
+
 def capture_flags(context):
     """A short-lived rollback snapshot, not a new logical selection."""
     return dict(selected=tuple(objects(context)), active=context.view_layer.objects.active)
@@ -503,7 +525,7 @@ def watch(scene, depsgraph):
     if scene != ctx.scene or (depsgraph is not None and depsgraph.view_layer.name != vl.name):
         return
     first = _ensure_owner(ctx)
-    membership = tuple(ob.as_pointer() for ob in vl.objects)
+    membership = tuple(ob.as_pointer() for ob in vl.objects if ob is not None)
     previous_membership = _seen.get('membership')
     if previous_membership is not None and membership != previous_membership and _logical_record(ctx) is not None:
         # Excluding/rebuilding a collection changes visible flags, not the user's logical selection.

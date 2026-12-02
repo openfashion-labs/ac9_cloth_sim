@@ -104,7 +104,13 @@ with bpy.context.temp_override(area=area, region=region):
     layout = Layout()
     U.AC9_PT_SimOverlays.draw(SimpleNamespace(layout=layout), bpy.context)
     check('panel_reaches_silhouette', any(a == 'operator' and b[0] == 'ac9_cloth_sim.silhouette_position' for a, b, c in layout.calls))
-    check('panel_reaches_end', any(a == 'prop' and b[1] == 'thickness_side' for a, b, c in layout.calls))
+    check('panel_reaches_end', any(a == 'prop' and b[1] == 'diagnosis_display' for a, b, c in layout.calls))
+    # Thickness moved to Show in 3D; check its new panel too, rather than losing coverage.
+    show = importlib.import_module(PACKAGE + '.view_show')
+    show_layout = Layout()
+    show.AC9_PT_View3DShow.draw(SimpleNamespace(layout=show_layout), bpy.context)
+    check('show_panel_reaches_thickness', any(a == 'prop' and b[1] == 'thickness_side'
+                                             for a, b, c in show_layout.calls))
     times = []
     for _ in range(30):
         start = time.perf_counter()

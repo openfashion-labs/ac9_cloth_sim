@@ -46,6 +46,10 @@ def inventory():
     for hit in [('edge',n,dt['leg_edges'][0],.2),('corner',n,dt['apex'])]:
       for row in T.menu_items(sp,hit,'EDIT_PATTERN'):
         if row is not None:found[key('EDIT_PATTERN',hit,row)]=row[1]
+    sp,n,l,_=fixture('pair_x')
+    for tool in ('EDIT_PATTERN','TRANSFORM_PATTERN','DRAW'):
+        for row in T.menu_items(sp,('piece',n),tool):
+            if row is not None:found[key(tool,('piece',n),row)]=row[1]
     return found
 
 

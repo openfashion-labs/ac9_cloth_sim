@@ -185,6 +185,64 @@ class JobArchive(unittest.TestCase):
         self.J._WRITER=Writer();self.J.resume(self.context)
         self.assertEqual(self.J._WRITER.requests,[])
 
+    def test_relative_recovery_is_expanded_before_os_lookup(self):
+        recovery=self.finish();target=self.J._WRITER.requests[-1][1]
+        saved=self.root/'saved'
+        import os
+        self.obj['ac9_job_recovery']='//'+os.path.relpath(recovery,saved)
+        self.obj['ac9_job']='//'+os.path.relpath(self.work,saved)
+        calls=[]
+        def absolute(path,library=None):
+            calls.append((path,library))
+            return str(saved/path[2:]) if path.startswith('//') else path
+        with patch.object(self.fake.path,'abspath',absolute):
+            self.J._WRITER=Writer();self.J.resume(self.context)
+        self.assertEqual(self.obj['ac9_job'],recovery)
+        self.assertEqual(self.J._WRITER.requests,[(recovery,target)])
+        self.assertTrue(calls)
+
+    def test_cache_reference_proof_distinguishes_legacy_working_and_published(self):
+        self.assertTrue(self.J._cache_reference_valid(self.obj,str(self.work)))
+        self.obj['ac9_job_generation']=self.lease['token']
+        self.assertFalse(self.J._cache_reference_valid(self.obj,str(self.work)))
+        W._write(self.work/W.PLAN,dict(version=1,generation=self.lease['token'],working=str(self.work.resolve())))
+        W.seal_finished(self.work,self.lease)
+        self.assertTrue(self.J._cache_reference_valid(self.obj,str(self.work)))
+        (self.work/W.PARTIAL).write_text('{}')
+        self.assertFalse(self.J._cache_reference_valid(self.obj,str(self.work)))
+        (self.work/W.PARTIAL).unlink()
+        recovery=str(self.root/'published'/'AC9_ClothSim_jobs'/self.work.name)
+        W.archive_finished(self.work,Path(recovery))
+        self.assertTrue(self.J._cache_reference_valid(self.obj,recovery))
+        self.obj['ac9_job_generation']='foreign'
+        self.assertFalse(self.J._cache_reference_valid(self.obj,recovery))
+
+    def test_resume_rejects_non_mapping_plan_and_working_seal(self):
+        recovery=Path(self.finish())
+        self.obj['ac9_job_recovery']=str(recovery)
+        original=(self.work/W.SEAL).read_bytes()
+        self.obj['ac9_job']=str(self.work)
+        (self.work/W.SEAL).write_text('null')
+        self.J._WRITER=Writer();self.J.resume(self.context)
+        self.assertEqual(self.obj['ac9_job'],str(self.work));self.assertFalse(self.J._WRITER.requests)
+        (self.work/W.SEAL).write_bytes(original)
+        for path in (self.work,recovery):
+            (path/W.SEAL).unlink()
+            if (path/W.RECEIPT).exists(): (path/W.RECEIPT).unlink()
+        (self.work/W.PLAN).write_text('null')
+        W.seal_finished(self.work,self.lease)
+        import shutil
+        shutil.rmtree(recovery)
+        W.archive_finished(self.work,recovery)
+        self.J.resume(self.context)
+        self.assertEqual(self.obj['ac9_job'],str(self.work));self.assertFalse(self.J._WRITER.requests)
+
+    def test_absolute_reference_uses_owning_library(self):
+        library=object();self.obj.library=library
+        with patch.object(self.fake.path,'abspath',side_effect=lambda path,library:('owned',path,library)):
+            self.assertEqual(self.J._absolute_reference(self.obj,'//job'),('owned','//job',library))
+            self.assertEqual(self.J._absolute_reference(self.obj,str(self.work)),str(self.work))
+
     def test_valid_old_recovery_cannot_roll_back_a_different_current_job(self):
         recovery=self.finish()
         self.obj['ac9_job_recovery']=recovery

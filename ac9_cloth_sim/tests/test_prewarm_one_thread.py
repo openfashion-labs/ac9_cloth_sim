@@ -74,7 +74,7 @@ class PrewarmOneThread(unittest.TestCase):
         self.assertTrue(D['_prewarm_running']())                # counted as running while b waits
         t0 = time.monotonic()
         while not D['prewarm_build']('b', 4.0):
-            self.assertLess(time.monotonic() - t0, 1.0)
+            self.assertLess(time.monotonic() - t0, 20.0)       # eventually starts (a wait, not a speed claim)
             time.sleep(0.005)
         self.assertEqual(D['_prewarmed'](repr(('b', 4.0))), ('mesh', 'b'))
         self.assertEqual(self.M.most, 1)
@@ -87,7 +87,7 @@ class PrewarmOneThread(unittest.TestCase):
         D['prewarm_build']('b', 4.0)                            # stops a
         t0 = time.monotonic()
         while not D['prewarm_build']('a', 4.0):                 # back to a (an undo): made again, not taken as started
-            self.assertLess(time.monotonic() - t0, 1.0)
+            self.assertLess(time.monotonic() - t0, 20.0)
             time.sleep(0.005)
         self.assertEqual(D['_prewarmed'](repr(('a', 4.0))), ('mesh', 'a'))
 

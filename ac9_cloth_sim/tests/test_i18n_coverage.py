@@ -15,10 +15,11 @@ was missing. It fails on any text a user would read in English:
    every text drawn is looked up the way Blender would show it. A literal handed down to a helper (a field label) is
    caught here. Every tx() / rpt() that found no Japanese while drawing is a miss too (i18n.MISSES).
 
-Translated once, while a release is prepared (user 2026-11-23): during development a text may stay English, and this
-test writes every one to docs/translation_ledger.md (English, the date it was first seen, where, the previous
-translation when the English was rewritten, a note column kept across runs) and fails only on a button's name.
-With --release (the release check) it fails on every text.
+Every text it walks is also written to docs/ui_text_catalog.md (tests/ui_text_catalog.py): one row per English text
+with its feature, kind, Japanese, places, dates and a mark when it needs a look again (user 2026-12-01). A feature's
+rows are translated when it goes into master; a merge is not stopped by an untranslated text, which stays marked, and
+English left in a button's name still fails here. The untranslated ones also go to docs/translation_ledger.md.
+With --release (the release check) it fails on every English text.
 
 What is not English: names the user gives (pieces, garments, fabrics), numbers and units, key names, the brand and
 file formats, and any English word the Japanese itself keeps (from the dictionary's own values, e.g. "Sim").
@@ -41,7 +42,7 @@ FLAGS = {a for a in ARGS if a.startswith('--')}
 ARGS = [a for a in ARGS if not a.startswith('--')]
 sys.path.insert(0, ARGS[0] if ARGS else str(Path(__file__).resolve().parents[2]))
 # --release (the release check): every English text fails. Without it (development) only a button's name fails and the
-# rest goes to the translation ledger, translated once while a release is prepared (user 2026-11-23)
+# rest goes to the translation ledger and stays marked in the catalog until it is translated (user 2026-12-01)
 RELEASE = '--release' in FLAGS or bool(os.environ.get('AC9_I18N_RELEASE'))
 
 import bpy                                                   # noqa: E402
@@ -53,6 +54,7 @@ from ac9_cloth_sim import i18n as I, i18n_ja as JA           # noqa: E402
 ROOT = Path(ac9_cloth_sim.__file__).resolve().parent
 PKG = ac9_cloth_sim.__name__
 RESULT = {}
+CHECK_COUNTS = {}
 PENDING = []                    # (message, English, is a button's name) of every text still English
 BUTTON_KINDS = {'op', 'menu', 'popover'}      # drawn as a button the user presses
 
@@ -68,26 +70,36 @@ FIXTURE_NAMES = ('PieceA', 'PieceB', 'PieceC', 'Garment', 'Fabric', 'Bond', 'Tap
 # words that are the same in Japanese: the brand and product names, file formats, keys, units
 KEEP = r'''AC9|Cloth\s?Sim|Cloth\s?Retopo|Newton|NVIDIA|CUDA|GPU|CPU|BOM(\.xml)?|DXF(-AAMA)?|JSON|KES|OBJ|FBX|UV|
     Blender|Python|python\.exe|warp(-lang)?|Ctrl|Shift|Alt|Enter|Esc|Tab|Backspace|Del|Space|Home|LMB|RMB|MMB|
-    mm|cm|deg|N/m|g/m²|µN·m|MB|GB|ms|px|blend|jsonl|x|y|z'''
+    mm|cm|in|deg|N/m|g/m²|µN·m|MB|GB|ms|px|blend|jsonl|x|y|z'''
 
 
 def _accepted():
-    """English words the Japanese keeps (Edit Mode names ...): any word that appears in a translation."""
-    words = set()
-    for ja in list(JA.JA.values()) + list(JA.JA_CTX.values()):
-        words.update(re.findall(r'[A-Za-z]{2,}', re.sub(r'\{[^}]*\}', '', ja)))
-    return words
+    """Explicit product/protocol terms, never arbitrary words mined from translations."""
+    return set('ID AI CAD CC OS PC SVG Accurate Native Live Phase Sim FAST Fast ClothSim Sketcher OK OFF'.split())
 
 
 ACCEPTED = set()
+
+# every text seen on the way, translated or not: docs/ui_text_catalog.md (user 2026-12-01)
+from ac9_cloth_sim.tests import ui_text_catalog as _catalog         # noqa: E402
+CATALOG = _catalog.Catalog(ROOT.parent / 'docs' / 'ui_text_catalog.md', None, FIXTURE_NAMES)
+
+
+def _feature(module_name):
+    return _catalog.module_feature(module_name, PKG)
 
 
 def english_left(s):
     """The English words a user would read in s (after Blender's lookup)."""
     if not s or not isinstance(s, str):
         return []
+    expected = JA.JA_CTX.get(s, JA.JA.get(s))
+    if expected is not None and expected != s:
+        return [s]  # a known product phrase must not hide behind allowed words or fixture names
+    if any(s == ja for ja in (*JA.JA.values(), *JA.JA_CTX.values()) if not ja.isascii()):
+        return []
     s = re.sub(r'\{[^}]*\}', ' ', s)
-    s = re.sub(r'\b(' + KEEP.replace('\n', '').replace(' ', '') + r')\b', ' ', s)
+    s = re.sub(r'(?<![A-Za-z0-9_])(' + KEEP.replace('\n', '').replace(' ', '') + r')(?![A-Za-z0-9_])', ' ', s)
     for n in FIXTURE_NAMES:
         s = s.replace(n, ' ')
     s = re.sub(r'\b[A-Z0-9]*[_0-9][A-Z0-9_]*\b|\b[A-Z]\b', ' ', s)   # identifiers (EDIT_PATTERN, F9), side letters
@@ -101,6 +113,8 @@ def setUpModule():
     pv.use_translate_new_dataname = False
     ac9_cloth_sim.register()
     ACCEPTED.update(_accepted())
+    CATALOG.english_left = english_left
+    _catalog.watch_lookups(I, CATALOG, ROOT)
 
 
 def tearDownModule():
@@ -117,9 +131,8 @@ def _classes():
         if isinstance(c, type) and getattr(c, '__module__', '').startswith(PKG):
             out.append(c)
     tb = sys.modules[PKG + '.toolbar']
-    out += [c for c in vars(tb).values() if isinstance(c, type) and issubclass(c, bpy.types.WorkSpaceTool)
-            and c is not bpy.types.WorkSpaceTool]
-    return out
+    out += [c for c, _group in tb._pattern_tools() + tb._always_tools()]
+    return list(dict.fromkeys(out))
 
 
 def _iface(s, ctx):
@@ -140,11 +153,27 @@ class Registered(unittest.TestCase):
             is_tool = issubclass(c, bpy.types.WorkSpaceTool)
             ctx = 'Operator' if is_tool else getattr(c, 'bl_translation_context', None)
             label = getattr(c, 'bl_label', '') or ''
+            feat = _feature(c.__module__)
+            CATALOG.see(label, 'tool' if is_tool else 'panel' if issubclass(c, bpy.types.Panel) else 'operator',
+                        feat, c.__name__)
+            if is_tool or issubclass(c, (bpy.types.Panel, bpy.types.Menu, bpy.types.Operator)):
+                tip = getattr(c, 'bl_description', '') or ('' if issubclass(c, bpy.types.Panel)
+                                                           else inspect.cleandoc(c.__doc__ or ''))
+                CATALOG.part(c.__name__, feature=feat, name=label, idname=getattr(c, 'bl_idname', '') or '',
+                             internal='INTERNAL' in getattr(c, 'bl_options', set()),
+                             tip='' if callable(tip) else tip,
+                             dynamic_tip=callable(tip) or 'description' in vars(c),
+                             kind='tool' if is_tool else 'panel' if issubclass(c, bpy.types.Panel)
+                             else 'menu' if issubclass(c, bpy.types.Menu) else 'operator',
+                             space=getattr(c, 'bl_space_type', '') or '', category=getattr(c, 'bl_category', '') or '',
+                             parent=getattr(c, 'bl_parent_id', '') or '', mode=getattr(c, 'bl_context_mode', '') or '')
             if english_left(_iface(label, ctx)):
                 miss.append((f"{c.__name__} label: {label}", label, issubclass(c, (bpy.types.Operator, bpy.types.Menu)) or is_tool))
             internal = 'INTERNAL' in getattr(c, 'bl_options', set())          # never on a button or in a menu
             if (issubclass(c, (bpy.types.Operator, bpy.types.Menu)) or is_tool) and not internal:   # a panel's docstring is no tooltip
                 desc = getattr(c, 'bl_description', '') or inspect.cleandoc(c.__doc__ or '')
+                if desc and not callable(desc):
+                    CATALOG.see(desc, 'tooltip', feat, c.__name__)
                 if desc and not callable(desc) and english_left(_tip(desc)):
                     miss.append((f"{c.__name__} tooltip: {desc[:90]}", desc, False))
             rna = getattr(c, 'bl_rna', None)
@@ -159,6 +188,12 @@ class Registered(unittest.TestCase):
                 if (p.identifier in base or p.identifier in HELPER_PROPS or p.identifier == 'rna_type'
                         or p.is_hidden):                    # HIDDEN: never drawn (Redo panel included)
                     continue
+                CATALOG.see(p.name, 'field', feat, f"{c.__name__}.{p.identifier}")
+                CATALOG.see(p.description, 'tooltip', feat, f"{c.__name__}.{p.identifier}")
+                if p.type == 'ENUM' and not p.is_enum_flag:
+                    for it in p.enum_items:
+                        CATALOG.see(it.name, 'item', feat, f"{c.__name__}.{p.identifier}")
+                        CATALOG.see(it.description, 'tooltip', feat, f"{c.__name__}.{p.identifier}")
                 if english_left(_iface(p.name, p.translation_context)):
                     miss.append((f"{c.__name__}.{p.identifier} name: {p.name}", p.name, False))
                 if english_left(_tip(p.description)):
@@ -174,13 +209,15 @@ class Registered(unittest.TestCase):
                 if not p.identifier.startswith('ac9') or p.type == 'POINTER':   # a settings group, no field
                     continue
                 for s, look in ((p.name, lambda s: _iface(s, p.translation_context)), (p.description, _tip)):
+                    CATALOG.see(s, 'field' if s is p.name else 'tooltip', 'properties.py',
+                                f"{owner.__name__}.{p.identifier}")
                     if english_left(look(s)):
                         miss.append((f"{owner.__name__}.{p.identifier}: {s[:90]}", s, False))
         _gate(self, 'registered', miss)
 
 
 # ---- 2. source
-CALLS = {'tx', 'rpt', 'poll_message_set', 'header_text_set', 'status_text_set'}
+CALLS = {'tx', 'rpt', 'tip', 'message', 'ContractError', 'MessageError', 'poll_message_set', 'header_text_set', 'status_text_set'}
 TEXT_CALLS = {'label', 'operator', 'prop', 'menu', 'popover', 'operator_menu_enum', 'prop_enum', 'prop_search',
               'progress', 'operator_enum', 'prop_menu_enum', 'template_ID'}
 
@@ -188,7 +225,8 @@ TEXT_CALLS = {'label', 'operator', 'prop', 'menu', 'popover', 'operator_menu_enu
 def _ui_files():
     for p in sorted(ROOT.rglob('*.py')):
         rel = p.relative_to(ROOT).as_posix()
-        if rel.startswith(('tests/', 'solver/')) or rel in ('i18n_ja.py', 'i18n.py'):
+        if (rel.startswith('tests/') or rel.startswith('solver/') and rel != 'solver/fast_live_contract.py'
+                or rel in ('i18n_ja.py', 'i18n.py')):
             continue
         yield rel, p
 
@@ -200,6 +238,10 @@ def _shown_literals():
         text = p.read_text(encoding='utf-8')
         lines = text.splitlines()
         tree = ast.parse(text)
+        for cls in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)):   # the parts' "why it is gray"
+            k = sum(isinstance(n, ast.Call) and getattr(n.func, 'attr', '') == 'poll_message_set' for n in ast.walk(cls))
+            if k:
+                CATALOG.part(cls.name, poll_msgs=k)            # kept only for a class that is a part (write)
         for n in ast.walk(tree):
             if not isinstance(n, ast.Call):
                 continue
@@ -210,6 +252,8 @@ def _shown_literals():
                 cand.append((name, n.args[0]))
             if name == 'report' and len(n.args) > 1:
                 cand.append(('report', n.args[1]))
+            if name == 'error' and isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == 'MSG' and len(n.args) > 1:
+                cand.append(('message-error', n.args[1]))
             for kw in n.keywords:
                 if kw.arg == 'text' and name in TEXT_CALLS:
                     cand.append((name + ' text=', kw.value))
@@ -230,7 +274,7 @@ def _shown_literals():
             if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
             calls = {getattr(c.func, 'attr', getattr(c.func, 'id', '')) for c in ast.walk(fn) if isinstance(c, ast.Call)}
-            if not calls & (TEXT_CALLS | CALLS | {'report', 'set_note'}):
+            if not calls & (TEXT_CALLS | CALLS | {'report', 'set_note', 'flash'}):
                 continue
             parents = {c: n for n in ast.walk(fn) for c in ast.iter_child_nodes(n)}
             for n in ast.walk(fn):
@@ -271,6 +315,7 @@ class Source(unittest.TestCase):
         have = set(JA.JA) | set(JA.JA_CTX)
         miss, fstr = [], []
         for rel, line, where, s in _shown_literals():
+            CATALOG.see(s, where, rel, rel)
             if s is None:
                 fstr.append(f"{rel}:{line} {where}")
             elif s not in have and english_left(s):
@@ -327,8 +372,8 @@ class Rec:
         return True
 
     def _add(self, kind, text, ctx, src, translate=True):
-        if text and translate:
-            self._log.append((kind, text, ctx, src))
+        if text:
+            self._log.append((kind, text, ctx, src, translate))
 
     def _sub(self, *a, **k):
         return Rec(self._log)
@@ -405,6 +450,9 @@ class Rec:
             raise AttributeError(k)
 
         def f(*a, **kw):
+            ref = a[0] if a and isinstance(a[0], str) else kw.get('menu') or kw.get('panel')
+            if k in ('menu', 'popover', 'menu_pie') and isinstance(ref, str):
+                self._log.append(('ref', ref, None, k, False))    # which menu / popover this layout shows
             if kw.get('text'):
                 self._add(k, kw['text'], kw.get('text_ctxt') or None, k, kw.get('translate', True))
             return Rec(self._log)
@@ -459,8 +507,15 @@ def _draw_all(state):
         except Exception:                                   # noqa: BLE001
             tb = traceback.format_exc().splitlines()
             errors.append(f"{state} {c.__name__}: {tb[-1]} @ {[x for x in tb if PKG in x][-1:]}")
-        for kind, text, tctx, src in log:
-            shown = _iface(text, tctx) if text.isascii() else text   # already Japanese: no entry to look up
+        for kind, text, tctx, src, translate in log:
+            if kind == 'ref':
+                CATALOG.drawn_in(text, c.__name__)
+                continue
+            if kind == 'op':
+                CATALOG.drawn_in(src, c.__name__)
+            if translate:
+                CATALOG.see(text, kind, _feature(c.__module__), c.__name__)
+            shown = _iface(text, tctx) if translate else text
             if english_left(shown):
                 miss.append((f"{c.__name__} {kind} {src}: {text[:90]}", text, kind in BUTTON_KINDS))
     return miss, errors
@@ -527,8 +582,62 @@ def _scenes():
         ctx.view_layer.update()
         yield 'garment, ' + what + ' selected'
 
+    # A saved scene can contain status text written in the previous interface language.
+    # These labels use translate=False after wrapping, so lookup must happen before wrapping.
+    props = ctx.scene.ac9_cloth_sim
+    saved = (props.dress_status, props.dress_status_brief, props.dress_status_brief_of)
+    message = 'Use Back to Adjusted Shape or Back to Placed Shape before moving this saved shape'
+    try:
+        props.dress_status = message
+        props.dress_status_brief = props.dress_status_brief_of = ''
+        yield 'garment, saved English status'
+        props.dress_status_brief_of = message
+        props.dress_status_brief = 'Preparing Newton'
+        yield 'garment, saved English status with brief'
+    finally:
+        props.dress_status, props.dress_status_brief, props.dress_status_brief_of = saved
+
 
 class Drawn(unittest.TestCase):
+    def test_saved_status_before_wrapping(self):
+        """Both the main line and expanded log translate saved text; drawing never rewrites scene data."""
+        from ac9_cloth_sim import ui
+        props = bpy.context.scene.ac9_cloth_sim
+        saved = (props.dress_status, props.dress_status_brief, props.dress_status_brief_of)
+        language = bpy.context.preferences.view.language
+        message = 'Use Back to Adjusted Shape or Back to Placed Shape before moving this saved shape'
+        try:
+            for lang in ('en_US', 'ja_JP'):
+                bpy.context.preferences.view.language = lang
+                for stored in (message, JA.JA[message]):
+                    props.dress_status = props.dress_status_brief_of = stored
+                    props.dress_status_brief = 'Preparing Newton'
+                    for width in (180, 270, 800):
+                        ctx = Ctx(bpy.context, 'PROPERTIES')
+                        ctx.region.width = width
+                        for brief in ('', 'Preparing Newton'):
+                            props.dress_status_brief = brief
+                            log = []
+                            ui.draw_run_status(Rec(log), ctx, {'pieces': [], 'placement': {}})
+                            labels = [text for kind, text, _c, _s, translate in log
+                                      if kind == 'label' and not translate]
+                            expected = ('Newtonを準備中' if lang == 'ja_JP' else 'Preparing Newton') if brief else (
+                                'この保存形を動かす前に「調整した形に戻す」か「配置した形に戻す」で基準を確定してください'
+                                if lang == 'ja_JP' else message)
+                            self.assertEqual(labels, I.wrap(expected, ui._wrap_width(ctx)))
+                            self.assertEqual(props.dress_status, stored)
+                        log = []
+                        ui.draw_run_log(Rec(log), ctx)
+                        labels = [text for kind, text, _c, _s, translate in log
+                                  if kind == 'label' and not translate]
+                        expected = ('この保存形を動かす前に「調整した形に戻す」か「配置した形に戻す」で基準を確定してください'
+                                    if lang == 'ja_JP' else message)
+                        self.assertEqual(labels, I.wrap(expected, ui._wrap_width(ctx)))
+                        self.assertEqual(props.dress_status, stored)
+        finally:
+            bpy.context.preferences.view.language = language
+            props.dress_status, props.dress_status_brief, props.dress_status_brief_of = saved
+
     def test_every_drawn_text_is_japanese(self):
         I.MISSES.clear()
         miss, errors, states = [], [], []
@@ -555,8 +664,8 @@ class Drawn(unittest.TestCase):
 LEDGER = ROOT.parent / 'docs' / 'translation_ledger.md'
 LEDGER_HEAD = """# 翻訳の台帳（自動で作る）
 
-`tests/test_i18n_coverage.py` を回すたびに作り直す表。日本語の訳がまだ無い英語の一覧で、公開の準備のときに
-まとめて訳す（開発中は英語のままでよい。ボタンの名前だけは開発中も試験が止める）。
+`tests/test_i18n_coverage.py` を回すたびに作り直す表。日本語の訳がまだ無い英語の一覧（全部の文は `ui_text_catalog.md`）。
+機能を master に入れるときに、その機能の行を訳す。訳が無くても取り込みは止めない（ボタンの名前だけは試験が止める）。
 
 - 訳し終えた行（`i18n_ja.py` に入った英語）は次に回したときに消える。消えた行の記録は git の履歴に残る。
 - 「訳し直し」は、英語が書き換えられて前の訳が使われなくなった行。前の英語と前の訳を「前の訳」に出す。
@@ -643,21 +752,67 @@ def write_ledger():
            '| ' + ' | '.join(COLUMNS) + ' |', '|' + '---|' * len(COLUMNS)]
     out += ['| ' + ' | '.join(_cell(r[k]) for k in COLUMNS) + ' |' for r in rows]
     text = '\n'.join(out) + '\n'
-    if not LEDGER.exists() or LEDGER.read_text(encoding='utf-8') != text:
-        LEDGER.write_text(text, encoding='utf-8', newline='\n')
     seen = json.dumps(sorted(unused), ensure_ascii=False, indent=0) + '\n'
-    if not seen_file.exists() or seen_file.read_text(encoding='utf-8') != seen:
-        seen_file.write_text(seen, encoding='utf-8', newline='\n')
+    out_dir = os.environ.get('AC9_CATALOG_OUT')     # the autotest: leave the checkout as it is (see ui_text_catalog)
+    for path, body in ((LEDGER, text), (seen_file, seen)):
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
+            Path(out_dir, path.name).write_text(body, encoding='utf-8', newline='\n')
+        elif not path.exists() or path.read_text(encoding='utf-8') != body:
+            path.write_text(body, encoding='utf-8', newline='\n')
     return len(rows)
 
+from ac9_cloth_sim.tests import i18n_routes as _routes
+_routes.install(globals())
+
+
+class AuditResult(unittest.TextTestResult):
+    def addSuccess(self, test):
+        super().addSuccess(test)
+        RESULT.setdefault('checks', {})[test._testMethodName] = {
+            'ok': True, **CHECK_COUNTS.get(test._testMethodName, {'count': 1, 'scope': test.shortDescription() or test._testMethodName})}
+
+    def addFailure(self, test, err):
+        super().addFailure(test, err)
+        RESULT.setdefault('checks', {})[test._testMethodName] = {'ok': False, 'count': 0}
+
+    def addError(self, test, err):
+        super().addError(test, err)
+        RESULT.setdefault('checks', {})[getattr(test, '_testMethodName', str(test))] = {'ok': False, 'count': 0}
+
+
 if __name__ == '__main__':
-    prog = unittest.main(argv=['x'], exit=False, verbosity=1)
+    from ac9_cloth_sim import i18n_audit as _audit
+    import uuid
+    prog = unittest.main(argv=['x'], exit=False, verbosity=1,
+                         testRunner=unittest.TextTestRunner(resultclass=AuditResult))
     RESULT['ok'] = prog.result.wasSuccessful()
     RESULT['release'] = RELEASE
     RESULT['buttons'] = sorted({m for m, _en, b in PENDING if b})
     if not RELEASE and LEDGER.parent.is_dir():        # the repository (docs/ is not in the ZIP)
         RESULT['ledger_rows'] = write_ledger()
+        _ja = {I.one_line(en): ja for en, ja in JA.JA.items()}
+        _ja.update({I.one_line(en): ja for en, ja in JA.JA_CTX.items()})
+        RESULT['catalog_unseen'] = _catalog.add_unseen(CATALOG, _ja, ROOT)
+        if os.environ.get('AC9_CATALOG_BASELINE'):          # once: the version columns of rows made before them
+            with open(os.environ['AC9_CATALOG_BASELINE'], encoding='utf-8') as f:
+                CATALOG.baseline = json.load(f)
+            CATALOG.baseline['texts'] = set(CATALOG.baseline['texts'])
+        _formats ={en for en in CATALOG.rows if '{' in en}
+        _filled = _filled_by(_formats)
+        RESULT['catalog'] = CATALOG.write(lambda en: _ja.get(en, ''),
+                                          drop=lambda en: en not in _ja and en not in _formats and _filled(en))
     RESULT['counts'] = {k: len(v) for k, v in RESULT.items() if isinstance(v, list)}
+    RESULT.update(_audit.evidence(ROOT, run_id=os.environ.get('AC9_I18N_RUN_ID') or uuid.uuid4().hex,
+                                  release=RELEASE, checks=RESULT.get('checks', {}), ok=RESULT['ok'],
+                                  tests_run=prog.result.testsRun))
+    RESULT['blender'] = {'version': bpy.app.version_string, 'build_hash': bpy.app.build_hash.decode('ascii')}
     if len(ARGS) > 1:
         Path(ARGS[1]).write_text(json.dumps(RESULT, ensure_ascii=False, indent=1), encoding='utf-8')
+        if os.environ.get('AC9_I18N_RECORD'):
+            history = Path(os.environ['AC9_I18N_RECORD']).parent / 'i18n_runs' / (RESULT['run_id'] + '.json')
+            history.parent.mkdir(parents=True, exist_ok=True)
+            with history.open('x', encoding='utf-8') as stream:
+                json.dump(RESULT, stream, ensure_ascii=False, indent=1)
+            _audit.update_record(os.environ['AC9_I18N_RECORD'], RESULT, ROOT, history)
     sys.exit(0 if RESULT['ok'] else 1)

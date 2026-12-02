@@ -21,10 +21,12 @@ from . import placed_view as PLV
 from . import store
 from . import view_visibility as VV
 from .core import body_axes as BA
+from .core import overlay_policy as OP
 from .core import seam_edit as SE
 from .core import seam_path as SPATH
 from .core import spec as S
 from .core.display_layout import side_points
+from .core.read_cache import FileReadCache, file_version
 
 _handles = []
 _geo = {'key': None}
@@ -36,6 +38,7 @@ _mesh_epochs = {}           # session_uid of an object or mesh -> the epoch its 
 _mesh_epoch = 0
 _generation = [0]           # bumped on undo / redo / load: datablocks swapped without a depsgraph update
 _scene_index_cache = {'key': None}
+_result_reads = FileReadCache()
 
 
 @bpy.app.handlers.persistent
@@ -140,9 +143,16 @@ def wrap_radii(spec, outlines, pls=None):
 WRAP_STEP_MM = 10.0
 
 
-def laid_mm(spec, pl, Q, r=None):
+def outline_B(outlines, name):
+    """A piece's outline (layout mm), or None."""
+    o = (outlines or {}).get(name) if hasattr(outlines, 'get') else None
+    return None if o is None else o.B
+
+
+def laid_mm(spec, pl, Q, r=None, B=None):
     """Layout points Q (mm) of a placed piece in the world (mm): laid flat (core/spec.is_flat, user 2026-11-10), or
-    wrapped round its guide at radius r; None when its guide is gone."""
+    wrapped round its guide at radius r; None when its guide is gone. B: the piece's outline (layout mm), whose top
+    and bottom rows its Wrap and Wrap, Bottom are at (default Q's own: give it when Q is a part of the piece)."""
     if not pl:
         return None
     Q = S.spun(pl, Q)                            # a turn on the pattern after placing does not turn it on the body
@@ -151,7 +161,12 @@ def laid_mm(spec, pl, Q, r=None):
     g = spec.get('guides', {}).get(pl['guide'])
     if g is None:
         return None
-    return BA.wrap(g, np.asarray(Q, float), pl['anchor'], pl['theta'], pl['h'], r, tilt=pl.get('tilt', 0.0))
+    wrp, rows = None, None
+    if not BA.is_wrapped_plain(pl):              # Wrap is kept on open pieces only (placement.set_ends)
+        wrp = BA.wrap_of(pl)
+        rows = BA.rows_of(np.asarray(S.spun(pl, Q if B is None else B), float) - np.asarray(pl['anchor'], float))
+    return BA.wrap(g, np.asarray(Q, float), pl['anchor'], pl['theta'], pl['h'], r, tilt=pl.get('tilt', 0.0),
+                   wrap=wrp, rows=rows)
 
 
 def wrapped_outline(spec, outlines, name, pl=None, radii=None):
@@ -257,9 +272,9 @@ def _placed_flat(spec, outlines, enabled):
         n = max(2, int(max(S.polyline_len(fa), S.polyline_len(fb)) / 2.0) + 1)
         fa, fb = [side_points(spec, sm[k], outlines, n) for k in ('a', 'b')]
         pa, pb = pl.get(a), pl.get(b)
-        wa = laid_mm(spec, pa, fa, rad.get(a))
+        wa = laid_mm(spec, pa, fa, rad.get(a), outline_B(outlines, a))
         wa = wa * PV.MM if wa is not None else None
-        wb = laid_mm(spec, pb, fb, rad.get(b))
+        wb = laid_mm(spec, pb, fb, rad.get(b), outline_B(outlines, b))
         wb = wb * PV.MM if wb is not None else None
         c = OFF if not sm.get('enabled', True) else SE.color(sm)
         rows.append((sm['id'], a, b, fa, fb, c, wa, wb))
@@ -353,7 +368,7 @@ def _side_verts(spec, outlines, side, flat, lo, hi, n, layouts, surfaces):
     P = side_points(spec, side, outlines, n)
     query = layouts.get(side['piece'])
     Q = query.points(P) if query is not None else None
-    if Q is None or not _covered(Q, *surfaces[side['piece']]):
+    if Q is None or not query.covered(P, Q, connected='line' in side) or not _covered(Q, *surfaces[side['piece']]):
         raise ValueError('No verified material query')
     V = flat[lo:hi]
     d = ((Q[:, None, :] - V[None, :, :]) ** 2).sum(2)
@@ -368,7 +383,8 @@ def _display_layouts(job, ob, spec, flat, ranges, source):
     texts = []
     if source == 'job' and job:
         try:
-            texts.append(RR.open_result(job).dressed_spec_text())
+            texts.append(_result_reads.read(os.path.join(job, RR.SPEC), _read_spec,
+                                            generation=_result_generation(ob)))
         except (OSError, ValueError):
             pass
     texts.append(BR.dressed_spec_text(ob))
@@ -428,7 +444,7 @@ def _same_sewing(old, current, saved, spec, layouts):
         if old.get(k) != current.get(k):
             return False
         side = current[k]
-        if 'line' in side:
+        if saved is not None:
             name = side['piece']
             mapping = layouts.get(name)
             if mapping is None:
@@ -437,19 +453,23 @@ def _same_sewing(old, current, saved, spec, layouts):
                 previous = S.side_polyline(saved, old[k], step=2.)
                 now = S.side_polyline(spec, side, step=2.)
                 count = max(len(previous), len(now), 2)
-                mapped = mapping.points(S.resample(now, count))
-                if mapped is None or not np.allclose(mapped, S.resample(previous, count), atol=.001, rtol=0):
+                points = side_points(spec, side, {name: mapping.current}, count)
+                previous = side_points(saved, old[k], {name: mapping.saved}, count)
+                mapped = mapping.points(points)
+                if (mapped is None or not mapping.covered(points, mapped, connected='line' in side)
+                        or not np.allclose(mapped, previous, atol=.001, rtol=0)):
                     return False
             except (KeyError, ValueError, TypeError):
                 return False
     return True
 
 
-def _material_points(name, points):
+def _material_points(name, points, connected=False):
     mapping = _jobseg.get('layouts', {}).get(name)
     Q = mapping.points(points) if mapping is not None else None
     surface = _jobseg.get('surfaces', {}).get(name)
-    return Q if Q is not None and surface is not None and _covered(Q, *surface) else None
+    return Q if (Q is not None and surface is not None and mapping.covered(points, Q, connected)
+                 and _covered(Q, *surface)) else None
 
 
 def _covered(Q, flat, triangles):
@@ -557,20 +577,39 @@ def _scene_seam_index(ob, n_verts, spec, outlines):
     return index
 
 
+def _read_index(path):
+    with np.load(path) as z:
+        return {name: z[name] for name in ('flat', 'offs', 'E_st', 'E_seam', 'F', 'fp') if name in z.files}
+
+
+def _result_generation(ob):
+    return (str(ob.get('ac9_job_generation', '')) or None) if ob is not None else None
+
+
+def _read_names(path):
+    with open(path, encoding='utf-8') as f:
+        names = json.load(f)['names']
+    if (not isinstance(names, list) or not names or not all(isinstance(n, str) for n in names)
+            or len(set(names)) != len(names)):
+        raise ValueError('Invalid result piece names')
+    return names
+
+
+def _read_spec(path):
+    with open(path, encoding='utf-8') as f:
+        return f.read()
+
+
 def _seam_index(job, ob, n_verts, spec, outlines):
     if job is not None:
         try:
-            with np.load(os.path.join(job, RR.INDEX)) as z:
-                flat, offs = z['flat'], z['offs']
-                E = z['E_st'] if 'E_st' in z.files else np.empty((0, 2), np.int64)
-                sid = z['E_seam'].astype(str) if 'E_seam' in z.files else np.full(len(E), '')
-                triangles = z['F'] if 'F' in z.files else None
-                owners = z['fp'] if 'fp' in z.files else None
-            with open(os.path.join(job, RR.JOB), encoding='utf-8') as f:
-                names = json.load(f)['names']
-            if (not isinstance(names, list) or not names or not all(isinstance(n, str) for n in names) or
-                    len(set(names)) != len(names)):
-                raise ValueError('Invalid result piece names')
+            generation = _result_generation(ob)
+            z = _result_reads.read(os.path.join(job, RR.INDEX), _read_index, generation=generation)
+            flat, offs = z['flat'], z['offs']
+            E = z.get('E_st', np.empty((0, 2), np.int64))
+            sid = z['E_seam'].astype(str) if 'E_seam' in z else np.full(len(E), '')
+            triangles, owners = z.get('F'), z.get('fp')
+            names = _result_reads.read(os.path.join(job, RR.JOB), _read_names, generation=generation)
             raw = ob.get('ac9_piece_names') if ob is not None else None
             matches = True
             if ob is not None and raw is not None:
@@ -653,20 +692,20 @@ def _garment_segments(job, spec, n_verts, outlines=None, ob=None):
     drawn; a seam turned off is gray (user 2026-10-14). A missing/stale index is recovered read-only from verified
     current mesh metadata; None when neither correspondence is valid."""
     try:
-        stat = os.stat(os.path.join(job, RR.INDEX)) if job is not None else None
-        if stat is None:
+        if job is None:
             raise OSError('No result folder')
-        generation = (stat.st_mtime_ns, stat.st_size)
-        try:
-            spec_stat = os.stat(os.path.join(job, RR.SPEC))
-            generation += (spec_stat.st_mtime_ns, spec_stat.st_size)
-        except OSError:
-            generation += (None,)
+        generation = []
+        for name in (RR.INDEX, RR.JOB, RR.SPEC):
+            try:
+                generation.append(file_version(os.path.join(job, name)))
+            except OSError:
+                generation.append(None)
+        generation = tuple(generation)
     except OSError:
         generation = None
     owner_key = ((ob.as_pointer(), ob.data.as_pointer(),
                   epoch(ob.data), _generation[0], str(ob.get('ac9_piece_names', '')),
-                  float(bpy.context.scene.ac9_cloth_sim.mesh_size))
+                  float(bpy.context.scene.ac9_cloth_sim.mesh_size), str(ob.get('ac9_job_generation', '')))
                  if ob is not None else None)
     key = (job, store._cache['key'], n_verts, generation, owner_key)
     if _jobseg['key'] == key:
@@ -781,8 +820,8 @@ def _mixed_ladders(spec, outlines, plan, visible, shown, ob, co):
             sides = [S.side_polyline(spec, sm[k], outlines, step=2.0) for k in ('a', 'b')]
             count = max(2, int(max(S.polyline_len(p) for p in sides) / 2.0) + 1)
             fa, fb = [side_points(spec, sm[k], outlines, count) for k in ('a', 'b')]
-            queries = [_material_points(n, p) if plan[n]['source'] == 'result' else p
-                       for n, p in zip(names, (fa, fb))]
+            queries = [_material_points(n, p, connected='line' in sm[k]) if plan[n]['source'] == 'result' else p
+                       for n, p, k in zip(names, (fa, fb), ('a', 'b'))]
             if any(p is None for p in queries):
                 continue
             A, B = [PLV.to_world(entries[n], p) for n, p in zip(names, queries)]
@@ -997,7 +1036,7 @@ def notches3d(context, spec, outlines, act, garment):
             P = PLV.to_world(sh[name], Q)
         elif source == 'proxy':
             pl = spec.get('placement', {}).get(name)
-            P = laid_mm(spec, pl, Q, wrap_radii(spec, outlines).get(name))
+            P = laid_mm(spec, pl, Q, wrap_radii(spec, outlines).get(name), outline_B(outlines, name))
             P = P * PV.MM if P is not None else None
         if P is not None:
             out.append(np.asarray(P, float).reshape(-1, 3))
@@ -1114,7 +1153,7 @@ def _lines_to_3d(context, spec, outlines, name, Qs, garment, sh, memo):
             # the lines bound once to the piece's flat triangles (kept while the pattern, the mesh and these lines
             # stay; each frame only the positions change). The key holds the lines themselves: keyed by the piece
             # only, a line picked after another was drawn through the other's points.
-            queries = [_material_points(name, Q) for Q in Qs]
+            queries = [_material_points(name, Q, connected=True) for Q in Qs]
             valid = [i for i, Q in enumerate(queries) if Q is not None]
             if not valid:
                 return [None] * len(Qs)
@@ -1141,7 +1180,7 @@ def _lines_to_3d(context, spec, outlines, name, Qs, garment, sh, memo):
     r = wrap_radii(spec, outlines).get(name)
     out = []
     for Q in Qs:
-        P = laid_mm(spec, pl, Q, r)
+        P = laid_mm(spec, pl, Q, r, outline_B(outlines, name))
         out.append(P * PV.MM if P is not None else None)
     return out
 
@@ -1295,7 +1334,9 @@ def _build(context, spec, outlines):
     world_names = VV.world_names(context, spec, display=display)
     world_visible = VV.allows_world(context, spec)
     body = getattr(context.scene.ac9_cloth_sim, 'body', None)
-    guides_visible = VV.object_decoration_allowed(context, body) if body is not None else world_visible
+    # the guides belong to the body: with no body set they are not drawn (a cylinder shown round an avatar that is not
+    # the body offered a placement the run then refused, user 2026-11-30)
+    guides_visible = VV.object_decoration_allowed(context, body) if body is not None else False
     visibility = (visible, world_names, world_visible, guides_visible)
     if visibility not in _geo_views:
         if len(_geo_views) >= 16:
@@ -1479,9 +1520,31 @@ def _draw_fills(context, g, only_new=False):
     gpu.state.depth_test_set('NONE')
 
 
-def shows(props, kind):
-    """One kind of overlay is drawn: the Overlays master switch and that kind's (properties.py)."""
-    return props is not None and props.show_overlays and getattr(props, kind)
+def master(props, domain):
+    """The Overlays eye of a destination, 'PATTERN' or 'WORLD' (overlay_policy.MASTER_KEYS; user 2026-11-29): the one
+    place that reads it."""
+    return props is not None and bool(getattr(props, OP.master_key(domain), True))
+
+
+def master_here(context, props):
+    """The eye of what this view draws, for a drawing that draws both (piece colors, tapes, diagnosis): the Work
+    Screen's pattern view the pattern's, its 3D view 3D's; a view elsewhere shows both, so either."""
+    from . import toolbar as TB
+    view = TB._work_view(context)
+    if view is not None:
+        return master(props, view)
+    return master(props, 'PATTERN') or master(props, 'WORLD')
+
+
+def shows(props, kind, context=None):
+    """One kind of overlay is drawn: its destination's eye and that kind's switch (properties.py). A kind for both
+    reads the eye of the view drawing (master_here)."""
+    if props is None or not getattr(props, kind):
+        return False
+    domain = OP.BY_KEY[kind]['domain'] if kind in OP.BY_KEY else 'BOTH'
+    if domain in ('PATTERN', 'WORLD'):
+        return master(props, domain)
+    return master_here(context or bpy.context, props)
 
 
 GONE = (1.0, 0.25, 0.2, 1.0)        # a piece whose flat object was deleted with Blender's X
@@ -1602,8 +1665,10 @@ def _draw_frames_px(context):
     region = context.region
     fid = 0
     blf.size(fid, 14)
+    # both ways out (user 2026-11-29, REVIEW_fable_sim_frames_settings 2): fix the frame shown, or drop the frames
     lines = [tx("Frames are playing: hand edits will not show"),
-             tx("Press Fix by Hand in AC9 Run first (Ctrl+Z puts the frames back)")]
+             tx("Press {0} first (Ctrl+Z plays them again)", tx(D.FIX_FRAME_NAME)),
+             tx("or {0} if the frames are not needed", tx(D.DELETE_FRAMES_NAME))]
     for i, txt in enumerate(lines):
         w, _ = blf.dimensions(fid, txt)
         x, y = (region.width - w) / 2, region.height - 140 - i * 20
@@ -1615,6 +1680,15 @@ def _draw_frames_px(context):
         blf.draw(fid, txt)
 
 
+def _tool_tab_seam(context):
+    """Whether the Tool tab shows a seam now (its AC9 Seam panel)."""
+    try:
+        from . import tool_tab as TT
+        return TT.resolve(context, store.get(context)[0]) == 'SEAM'
+    except Exception:
+        return False
+
+
 def _draw_view():
     context = bpy.context
     props = getattr(context.scene, 'ac9_cloth_sim', None)
@@ -1622,9 +1696,12 @@ def _draw_view():
         _draw_gone_view(context)
     from . import toolbar as TB
     flat_seams = TB.pattern_seams(context) if props is not None else False
+    # the seam shown in the Tool tab (picked from an internal line or the lists) is drawn in every tool: with the
+    # seams hidden, a seam picked there was not seen anywhere (user 2026-11-29)
+    one_seam = (not flat_seams and master_here(context, props) and _tool_tab_seam(context))
     decorations = (shows(props, 'show_overlay') or shows(props, 'show_guides') or shows(props, 'show_lengths')
                    or shows(props, 'show_internal_3d'))
-    if not (flat_seams or decorations):
+    if not (flat_seams or one_seam or decorations):
         return
     seams = shows(props, 'show_overlay')
     from . import guide_edit as GE                  # (guide_edit imports this module)
@@ -1646,7 +1723,7 @@ def _draw_view():
     if g.get('center') and decorations:
         sh.uniform_float('lineWidth', 1.5)
         _batch(g, 'center', sh, g['center'], [(1.0, 0.8, 0.3, 0.9)] * len(g['center'])).draw(sh)
-    if g['apos'] and flat_seams:
+    if g['apos'] and (flat_seams or one_seam):
         # the selected seam: white under, its own color on top (both sides read as one seam)
         sh.uniform_float('lineWidth', 8.0)
         _batch(g, 'apos_w', sh, g['apos'], [ACTIVE] * len(g['apos'])).draw(sh)
@@ -1741,7 +1818,7 @@ def _draw_view():
             sh.uniform_float('lineWidth', 2.0)
             _ilines3['batch'].draw(sh)
             gpu.state.depth_test_set('NONE')
-    if world_visible and props.show_overlays:
+    if world_visible and master(props, 'WORLD'):
         try:
             Ls = ilines_picked3d(context, spec, outlines, gs is not None)
         except Exception:

@@ -2,8 +2,8 @@
 """The table of when each fold field takes effect (core/fold_effect.py) agrees with the screen and with what Live
 sends the solver (no Blender).
 
-Why (2026-11-25): the same answer was kept in four places -- the fields' enabled / live mark, ui.LIVE_FIELDS (the
-"Takes effect now" line), recipe.live_params and a reference table -- and they had drifted: the end taper acted while
+Why (2026-11-25): the same answer was kept in several places -- the fields' enabled / live mark, recipe.live_params
+and a reference table -- and they had drifted: the end taper acted while
 Live ran but was not named as live.
 
 Run: python tests/test_fold_effect.py
@@ -64,14 +64,10 @@ class FoldEffect(unittest.TestCase):
         fold_keys = {k for k in p if 'fold' in k or k == 'seam_turn'}
         self.assertEqual(fold_keys - params, set())
 
-    def test_takes_effect_line_reads_the_table(self):
-        tree = ast.parse(SOURCE['ui.py'])
-        node = next(n for n in tree.body if isinstance(n, ast.Assign)
-                    and any(getattr(t, 'id', '') == 'LIVE_FIELDS' for t in n.targets))
-        written = [e.value for e in node.value.elts if isinstance(e, ast.Constant)]
-        self.assertEqual(set(written) & {f['name'] for f in FE.FIELDS}, set())       # not written twice
-        self.assertTrue(any(isinstance(e, ast.Starred) and 'live_names' in ast.unparse(e) for e in node.value.elts))
-        self.assertIn('Taper', FE.live_names())
+    def test_no_takes_effect_lines(self):
+        # the live marks and the gray say it; lines that came at the press moved the panel (user 2026-12-01)
+        self.assertNotIn('Takes effect now', SOURCE['ui.py'])
+        self.assertNotIn('draw_live_note', SOURCE['ui.py'])
 
     def test_the_fields_are_gated_by_the_table(self):
         # the internal line's live fields and grayed fields ask the table, not their own condition

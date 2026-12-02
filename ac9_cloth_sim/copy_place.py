@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """One transaction for every pattern copy: preview at the pointer, click to publish, cancel without writes."""
+from . import messages as MSG
 import bpy
 import gpu
 import numpy as np
@@ -52,7 +53,7 @@ class CopyPlacement:
     def _copy_start(self, context, event):
         global _active
         if _active is not None or context.window is None:
-            self.report({'WARNING'}, rpt("Finish the current copy placement first"))
+            self.report({'WARNING'}, MSG.message("Finish the current copy placement first"))
             return {'CANCELLED'}
         try:
             original, _, self._copy_owner = store.begin_edit(context)
@@ -62,7 +63,7 @@ class CopyPlacement:
             if not names:
                 return {'CANCELLED'}
         except (ValueError, store.EditChanged) as exc:
-            self.report({'WARNING'}, str(exc))
+            self.report({'WARNING'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         self._copy_candidate, self._copy_names = candidate, names
         self._copy_anchor_name = anchor_name
@@ -150,7 +151,7 @@ class CopyPlacement:
                 return self._copy_finish(context,self._copy_preview)
             except (ValueError, store.EditChanged) as exc:
                 self._copy_end(context)
-                self.report({'WARNING'},str(exc))
+                self.report({'WARNING'},MSG.exception_message(exc))
                 return {'CANCELLED'}
         # Navigation is allowed; the next move/click recomputes the same pointer position in the new view.
         if event.type in {'MIDDLEMOUSE','WHEELUPMOUSE','WHEELDOWNMOUSE','NDOF_MOTION'}:

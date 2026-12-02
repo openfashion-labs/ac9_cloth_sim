@@ -5,13 +5,32 @@ Synthetic drafting outlines are validated before every preview; no cloth physics
 """
 import copy
 import unittest
-from types import MethodType
+from types import MethodType, SimpleNamespace
 import bpy
 from ac9_cloth_sim import draft_tool as T,store as ST,dart_ui as DA,spread_ui as SP
 from ac9_cloth_sim.core import draft as D,spec as S
 
 
 class ParameterPreviews(unittest.TestCase):
+    def test_preview_and_apply_share_boundary_validation_without_mutation(self):
+        from ac9_cloth_sim import draft_tool as T
+        cls=T.AC9_OT_SimParallelLine
+        sp=S.new_spec('Boundary preview')
+        D.add_polygon(sp,[[0,0],[100,0],[100,100],[0,100]],name='A')
+        lid=D.add_internal(sp,'A',[[0,20],[100,80]],mirror=False,authored=True)
+        op=SimpleNamespace(piece='A',line=lid,edges='',distance=.01,count=1,both=True,flip=False,extend=False)
+        for name in ('_lines','_result','_preview'):setattr(op,name,MethodType(getattr(cls,name),op))
+        before=copy.deepcopy(sp)
+        for action in (op._preview,op._result):
+            with self.assertRaisesRegex(ValueError,'Extend to Outline'):action(sp)
+            self.assertEqual(sp,before)
+        op.extend=True
+        preview=op._preview(sp)[2];result,lids,lines=op._result(sp)
+        self.assertEqual(len(preview),2)
+        for raw,g in zip(preview,lines):self.assertEqual(raw,g['pts'])
+        self.assertFalse(D.internal_problems(result,'A',lids))
+        self.assertEqual(sp,before)
+
     def fixture(self,kind):
         sp=S.new_spec('preview contract')
         D.add_polygon(sp,[[0,0],[100,0],[100,80],[0,80]],name='Panel')

@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Place tool's press (toolbar.AC9_OT_SimPlacePress) and the 3D box select of pieces (box_pieces, Whole Pieces).
 
-A click only selects: on a placed piece or a dressed piece it picks that piece (Shift adds), on nothing it drops the
-selection (Shift: keeps it). It never places, and leaves no undo step (it ends CANCELLED, what it picked kept). A drag from the dressed garment does not move it (it is a surface to
+A click only selects: on a placed piece or a dressed piece it picks that piece (Shift adds); on the body, the ground or
+empty space in 3D it keeps the selection (with pieces selected, a note says to hold or drag), on the pattern's plane it
+drops it (Shift: keeps it). A press held HOLD_S or moved past the drag threshold is a drag, wherever it is pressed in
+3D (not on the pattern's plane): Place starts with the press event (from_press); a hold let go on a placed piece without
+moving changes nothing. The press's window timer is removed on every way out (_timers). A click never places, and leaves no undo step (it ends CANCELLED, what it picked kept). A drag from the dressed garment does not move it (it is a surface to
 place on); pieces being worn are left out of a placing drag (split_worn). A placed piece slides on its guide wherever it
 is held (body_axes.ray_nearest). The box picks placed pieces and the dressed garment's pieces one by one (SET / ADD /
 SUB), and a box over nothing picks nothing.
@@ -12,11 +15,12 @@ decisions are called directly, as its modal calls them.
 
 Run: blender -b --factory-startup --python tests/test_place_click_drag.py -- <parent of ac9_cloth_sim> [out.json]
 """
+import inspect
 import json
 import sys
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from pathlib import Path
 
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -27,7 +31,7 @@ from mathutils import Matrix                                 # noqa: E402
 import ac9_cloth_sim                                         # noqa: E402
 from ac9_cloth_sim import (selection as SEL, toolbar as TB, pattern_view as PV, placed_view as PLV,  # noqa: E402
                            piece_move as PM, store as ST, dress as D, box_pieces as BX,
-                           placement as PL)
+                           placement as PL, messages as MSG)
 from ac9_cloth_sim.core import spec as S, draft as DR, body_axes as BA  # noqa: E402
 import numpy as np                                           # noqa: E402
 
@@ -55,6 +59,15 @@ class _View:
     region_data = types.SimpleNamespace(perspective_matrix=Matrix(((2, 0, 0, 0), (0, 0, 2, 0), (0, -1, 0, 0),
                                                                   (0, 0, 0, 1))))
     space_data = None
+
+    def __getattr__(self, name):
+        return getattr(bpy.context, name)
+
+
+class _Ctx:
+    """A context with a few fields of its own; the rest is bpy.context's."""
+    def __init__(self, **kw):
+        self.__dict__.update(kw)
 
     def __getattr__(self, name):
         return getattr(bpy.context, name)
@@ -130,18 +143,192 @@ class PlaceClickDrag(unittest.TestCase):
 
     # ---- a click selects, never places
 
-    def test_click_on_nothing_drops_the_selection(self):
+    def test_click_on_the_pattern_plane_drops_the_selection(self):
         TB.select_piece(bpy.context, 'B')
         TB.select_object(bpy.context, self.placed, extend=True)
         self.other.select_set(True)
         self.assertEqual(self.picked(), ['A', 'B'])
-        for kind in ('NONE', 'BODY', 'OTHER', 'PLANE'):
+        spec_before = ST.text(bpy.context).as_string()
+        self.assertEqual(self.click('PLANE'), {'CANCELLED'})
+        self.assertEqual(self.picked(), [])
+        self.assertFalse(self.other.select_get())
+        self.assertEqual(ST.text(bpy.context).as_string(), spec_before)   # nothing placed
+
+    def test_click_on_nothing_in_3d_keeps_the_selection(self):
+        # the body, the ground and empty space are where the pieces go, never a deselect (user 2026-11-30); with pieces
+        # selected a short click says to hold or drag, for a few seconds (flash)
+        for kind in ('NONE', 'BODY', 'OTHER'):
             TB.select_piece(bpy.context, 'B')
             spec_before = ST.text(bpy.context).as_string()
-            self.assertEqual(self.click(kind, self.other if kind == 'OTHER' else None), {'CANCELLED'})
-            self.assertEqual(self.picked(), [], kind)
-            self.assertFalse(self.other.select_get(), kind)
+            op = self.press(kind, self.other if kind == 'OTHER' else None)
+            op.p['selection'] = ('B',)
+            notes = []
+            with patch.object(TB, 'flash', side_effect=lambda c, e, t: notes.append(t)):
+                self.assertEqual(TB.AC9_OT_SimPlacePress._click(op, bpy.context), {'CANCELLED'})
+            self.assertEqual(notes, [TB.DRAG_NOTE], kind)
+            self.assertEqual(self.picked(), ['B'], kind)
+            self.assertEqual(TB._branch['name'], 'click_nothing_kept', kind)
             self.assertEqual(ST.text(bpy.context).as_string(), spec_before, kind)   # nothing placed
+
+    def invoke_press(self, kind, ob=None):
+        """The Place tool's press as AC9_OT_SimPlacePress.invoke receives it; returns (result, _call calls, handlers)."""
+        ev = types.SimpleNamespace(mouse_region_x=10, mouse_region_y=10, mouse_x=10, mouse_y=10, shift=False,
+                                   ctrl=False, alt=False, oskey=False, type='LEFTMOUSE', value='PRESS')
+        TB._press.update(kind=kind, ob=ob.name if ob is not None else None, idx=0, event=ev)
+        op = types.SimpleNamespace()
+        for n in ('_ob', '_drag', '_drag_', '_end_timer', '_modal', '_click'):
+            setattr(op, n, getattr(TB.AC9_OT_SimPlacePress, n).__get__(op))
+        op._worn_note = lambda: None
+        calls, handlers = [], []
+        self.timers = []
+
+        def add(t, window=None):
+            self.timers.append(object())
+            return self.timers[-1]
+        wm = types.SimpleNamespace(modal_handler_add=lambda o: handlers.append(o), event_timer_add=add,
+                                   event_timer_remove=lambda t: self.timers.remove(t))
+        ctx = _Ctx(window_manager=wm, window=object())
+        self.op, self.ctx = op, ctx
+        pieces = SEL.pieces
+        with patch.object(TB, '_call', side_effect=lambda *a, **k: calls.append((a[0], k)) or {'RUNNING_MODAL'}), \
+                patch.object(SEL, 'pieces', side_effect=lambda c: pieces(bpy.context)), \
+                patch.object(TB.store, 'text', side_effect=lambda c, _t=TB.store.text: _t(bpy.context)):
+            r = inspect.unwrap(TB.AC9_OT_SimPlacePress.invoke)(op, ctx, None)   # past undo_guard / timing
+        return r, calls, handlers
+
+    def test_press_waits_for_click_hold_or_drag_everywhere(self):
+        # the same everywhere in 3D (user 2026-11-30); the pattern's plane has no hold (no timer)
+        for sel, kind, ob in (([], 'BODY', None), (['B'], 'BODY', None), (['B'], 'NONE', None),
+                              (['B'], 'PLACED', self.placed), (['B'], 'GARMENT', self.g), (['B'], 'PLANE', None)):
+            SEL.deselect_all(bpy.context)
+            if sel:
+                SEL.apply(bpy.context, sel, active=sel[0])
+            live = TB._timers['live']
+            r, calls, handlers = self.invoke_press(kind, ob)
+            self.assertEqual(r, {'RUNNING_MODAL'}, kind)
+            self.assertEqual(calls, [], kind)
+            self.assertEqual(len(handlers), 1, kind)
+            self.assertEqual(len(self.timers), 0 if kind == 'PLANE' else 1, kind)
+            self.op._end_timer(self.ctx)
+            self.assertEqual((TB._timers['live'] - live + (0 if kind == 'PLANE' else 1), self.timers),
+                             (0 if kind == 'PLANE' else 1, []), kind)
+
+    def test_pattern_view_only_selects(self):
+        # the tool is shared by both views: in the pattern view a hold or a drag on its grid laid the pieces on it as on
+        # the floor (user 2026-12-01). There a press never starts placing; an empty click drops the selection
+        with patch.object(TB, 'in_pattern_view', return_value=True):
+            live = TB._timers['live']
+            SEL.apply(bpy.context, ['B'], active='B')
+            r, calls, handlers = self.invoke_press('NONE')
+            self.assertEqual((r, calls, len(self.timers), TB._timers['live']), ({'RUNNING_MODAL'}, [], 0, live))
+            notes, placed = [], []
+            move = types.SimpleNamespace(type='MOUSEMOVE', value='NOTHING', mouse_region_x=300, mouse_region_y=300)
+            with patch.object(TB, 'flash', side_effect=lambda c, e, t: notes.append(t)), \
+                    patch.object(TB, '_call', side_effect=lambda *a, **k: placed.append(a) or {'RUNNING_MODAL'}), \
+                    patch.object(TB, 'drag_px', return_value=3):
+                self.assertEqual(self.op._modal(self.ctx, move), {'CANCELLED'})
+            self.assertEqual((placed, notes), ([], [TB.PATTERN_VIEW_NOTE]))
+            self.assertEqual(self.picked(), ['B'])                      # a drag changes nothing
+            op = self.press('NONE')
+            op.p['selection'] = ('B',)
+            op.pattern = True
+            self.assertEqual(TB.AC9_OT_SimPlacePress._click(op, bpy.context), {'CANCELLED'})
+            self.assertEqual(self.picked(), [])
+        # Place itself refuses there too (started some other way)
+        rep = []
+        op = types.SimpleNamespace(report=lambda lv, msg: rep.append(msg))
+        with patch.object(TB, 'in_pattern_view', return_value=True):
+            self.assertEqual(PL.AC9_OT_SimPlace.invoke(op, bpy.context, types.SimpleNamespace()), {'CANCELLED'})
+        self.assertEqual(len(rep), 1)
+
+    def hold(self, kind, ob=None, held=1.0):
+        SEL.apply(bpy.context, ['B'], active='B')
+        self.invoke_press(kind, ob)
+        self.op.t0 -= held
+        calls = []
+        tick = types.SimpleNamespace(type='TIMER', value='NOTHING', mouse_region_x=99, mouse_region_y=99)
+        pieces, text = SEL.pieces, TB.store.text
+        with patch.object(TB, '_call', side_effect=lambda *a, **k: calls.append((a[0], a[1], k)) or {'RUNNING_MODAL'}), \
+                patch.object(SEL, 'pieces', side_effect=lambda c: pieces(bpy.context)), \
+                patch.object(TB.store, 'text', side_effect=lambda c: text(bpy.context)):
+            r = self.op._modal(self.ctx, tick)
+        return r, calls
+
+    def test_hold_starts_place_from_the_press(self):
+        live = TB._timers['live']
+        for kind, ob in (('BODY', None), ('NONE', None), ('PLACED', self.placed), ('GARMENT', self.g)):
+            r, calls = self.hold(kind, ob)
+            self.assertEqual(r, {'CANCELLED'}, kind)              # Place holds the gesture from here
+            self.assertEqual(len(calls), 1, kind)
+            name, ev, kw = calls[0]
+            self.assertEqual((name, kw), ('ac9_cloth_sim.place', dict(dragged=True, from_press=True)), kind)
+            self.assertEqual((ev.mouse_region_x, ev.mouse_region_y), (10, 10), kind)   # where it was pressed
+            self.assertEqual(TB._branch['name'], 'hold_place', kind)
+            self.assertEqual((TB._timers['live'], self.timers), (live, []), kind)
+
+    def test_a_short_hold_waits_and_other_timers_pass(self):
+        r, calls = self.hold('BODY', held=0.0)
+        self.assertEqual((r, calls), ({'PASS_THROUGH'}, []))
+        self.op._end_timer(self.ctx)
+
+    def test_every_way_out_removes_the_timer(self):
+        live = TB._timers['live']
+        modal = inspect.unwrap(TB.AC9_OT_SimPlacePress.modal)     # the try / finally, past the wrappers
+        for ev in (types.SimpleNamespace(type='ESC', value='PRESS', mouse_region_x=10, mouse_region_y=10),
+                   types.SimpleNamespace(type='LEFTMOUSE', value='RELEASE', mouse_region_x=10, mouse_region_y=10,
+                                         shift=False)):
+            self.invoke_press('BODY')
+            self.op.p['selection'] = ()
+            with patch.object(TB, 'flash'):
+                self.assertEqual(modal(self.op, self.ctx, ev), {'CANCELLED'})
+            self.assertEqual((TB._timers['live'], self.timers), (live, []), ev.type)
+        self.invoke_press('BODY')                                  # an exception on the way
+        self.op._modal = Mock(side_effect=ValueError("x"))
+        with self.assertRaises(ValueError):
+            modal(self.op, self.ctx, types.SimpleNamespace(type='MOUSEMOVE', value='NOTHING'))
+        self.assertEqual((TB._timers['live'], self.timers), (live, []))
+        self.invoke_press('BODY')                                  # a file opened: only cancel is called
+        TB.AC9_OT_SimPlacePress.cancel(self.op, self.ctx)
+        self.assertEqual((TB._timers['live'], self.timers), (live, []))
+
+    def place_release(self, dx, from_press=True, pressed=True, rel=None, hit=None):
+        """Place's modal given a left release dx pixels from its press."""
+        notes = []
+        area = types.SimpleNamespace(tag_redraw=lambda: None, as_pointer=lambda: 1, header_text_set=lambda t: None)
+        ctx = _Ctx(area=area, preferences=bpy.context.preferences)
+        op = types.SimpleNamespace(from_press=from_press, pressed=pressed, _gesture=dict(xy=(10, 10)), mouse=(10, 10),
+                                   hit=hit, rel=rel, dragged=True, press_xy=(10, 10), touched=(self.placed.name, 0))
+        op._finish = lambda c: notes.append('finish')
+        op._hit = lambda *a, **k: None
+        op.report = lambda kinds, text: notes.append(MSG.render(text, report=True))
+        ev = types.SimpleNamespace(type='LEFTMOUSE', value='RELEASE', ctrl=False, mouse_region_x=10 + dx,
+                                   mouse_region_y=10, is_tablet=False)
+        r = PL.AC9_OT_SimPlace._modal(op, ctx, ev)
+        return r, notes
+
+    def test_hold_let_go_on_a_placed_piece_changes_nothing(self):
+        # a hold is a drag that did not move: on a placed piece it is selected, never placed again (snapped, its hand
+        # moves and folds dropped)
+        SEL.apply(bpy.context, ['B'], active='B')
+        spec_before = ST.text(bpy.context).as_string()
+        r, notes = self.place_release(1, rel={'A': {}}, hit=('torso', 0.0, 0.0, 1.0, None))
+        self.assertEqual(r, {'FINISHED'})
+        self.assertEqual(notes, ['finish'])
+        self.assertEqual(self.picked(), ['A'])
+        self.assertEqual(ST.text(bpy.context).as_string(), spec_before)
+
+    def test_place_let_go_with_nothing_to_place_on_says_so(self):
+        # a drag that never met a guide, a surface or the ground ends with one line (it used to end in silence)
+        r, notes = self.place_release(40, pressed=False)
+        self.assertEqual(r, {'CANCELLED'})
+        self.assertEqual(notes[0], 'finish')
+        self.assertIn("nothing to place on here", notes[1])
+
+    def test_tablet_threshold(self):
+        ctx = types.SimpleNamespace(preferences=bpy.context.preferences)
+        inputs = bpy.context.preferences.inputs
+        self.assertEqual(TB.drag_px(ctx, types.SimpleNamespace(is_tablet=True)), inputs.drag_threshold_tablet)
+        self.assertEqual(TB.drag_px(ctx, types.SimpleNamespace(is_tablet=False)), inputs.drag_threshold_mouse)
 
     def test_shift_click_on_nothing_keeps_it(self):
         TB.select_piece(bpy.context, 'B')
@@ -172,7 +359,7 @@ class PlaceClickDrag(unittest.TestCase):
         TB.pick_garment_piece(bpy.context, self.g, 'C')
         m0 = self.g.matrix_world.copy()
         op = self.press('GARMENT', self.g, idx=0)
-        op._drag_ = lambda c, e: TB.AC9_OT_SimPlacePress._drag_(op, c, e)
+        op._drag_ = lambda c, e, b='drag_place': TB.AC9_OT_SimPlacePress._drag_(op, c, e, b)
         op._worn_note = lambda: None
         # in the background Place's poll fails (no 3D view): the drag goes to Place, which the wrapper reports
         self.assertEqual(TB.AC9_OT_SimPlacePress._drag(op, bpy.context, op.p['event']), {'CANCELLED'})
@@ -193,10 +380,35 @@ class PlaceClickDrag(unittest.TestCase):
 
     def test_drag_with_empty_selection_does_not_grab_piece(self):
         op = self.press('PLACED', self.placed)
-        with patch.object(TB, '_call') as call, patch.object(TB, 'set_note'):
+        with patch.object(TB, '_call') as call, patch.object(TB, 'flash'):
             self.assertEqual(TB.AC9_OT_SimPlacePress._drag_(op, bpy.context, op.p['event']), {'CANCELLED'})
             call.assert_not_called()
         self.assertEqual(self.picked(), [])
+
+    def test_drag_accepts_the_same_selection_read_in_another_order(self):
+        op = self.press('NONE')
+        op.p['selection'] = ('A', 'B', 'C')
+        op._worn_note = lambda: None
+        with patch.object(SEL, 'pieces', return_value=['A', 'C', 'B']), \
+                patch.object(TB, '_call', return_value={'RUNNING_MODAL'}) as call:
+            TB.AC9_OT_SimPlacePress._drag_(op, bpy.context, op.p['event'])
+            call.assert_called_once()
+        op.p['selection'] = ('B', 'A', 'C')                    # another lead: a change
+        with patch.object(SEL, 'pieces', return_value=['A', 'C', 'B']), patch.object(TB, '_call') as call:
+            self.assertEqual(TB.AC9_OT_SimPlacePress._drag_(op, bpy.context, op.p['event']), {'CANCELLED'})
+            call.assert_not_called()
+
+    def test_place_that_fails_to_start_says_why_by_the_cursor(self):
+        op = self.press('NONE')
+        op._drag_ = Mock(side_effect=RuntimeError("Error: The placement source changed; place the piece again\n"))
+        notes = []
+        with patch.object(TB, 'flash', side_effect=lambda c, e, t: notes.append(t)):
+            self.assertEqual(TB.AC9_OT_SimPlacePress._drag(op, bpy.context, op.p['event']), {'CANCELLED'})
+        self.assertEqual(notes, ["The placement source changed; place the piece again"])
+        op._drag_ = Mock(side_effect=RuntimeError(""))
+        with patch.object(TB, 'flash', side_effect=lambda c, e, t: notes.append(t)):
+            TB.AC9_OT_SimPlacePress._drag(op, bpy.context, op.p['event'])
+        self.assertEqual(notes[-1], "Place could not start")
 
     def test_drag_refuses_changed_selection_since_press(self):
         SEL.apply(bpy.context, ['B'], active='B')
@@ -231,6 +443,24 @@ class PlaceClickDrag(unittest.TestCase):
 
     # ---- sliding on the guide wherever the piece is held
 
+    def test_guides_go_with_the_body(self):
+        ctx = bpy.context
+        props = ctx.scene.ac9_cloth_sim
+        spec = {'guides': {'torso': {'o': [0, 0, 0], 'R': np.eye(3).tolist(), 'r': 100.0, 'h0': 0.0, 'h1': 500.0}}}
+        mesh = bpy.data.meshes.new('GuidesBody')
+        body = bpy.data.objects.new('GuidesBody', mesh)
+        ctx.scene.collection.objects.link(body)
+        old = props.body
+        try:
+            props.body = None
+            self.assertEqual(TB.placement_guides(ctx, spec), {})          # no body: no cylinders to place round
+            props.body = body
+            self.assertEqual(list(TB.placement_guides(ctx, spec)), ['torso'])
+        finally:
+            props.body = old
+            bpy.data.objects.remove(body)
+            bpy.data.meshes.remove(mesh)
+
     def test_ray_nearest_slides_beside_the_cylinder(self):
         g = {'o': [0, 0, 0], 'R': np.eye(3).tolist(), 'r': 100.0, 'h0': 0.0, 'h1': 500.0}
         d = [0, 1, 0]                                     # looking along +y
@@ -259,7 +489,11 @@ class PlaceClickDrag(unittest.TestCase):
         op._hit=lambda c,x,y,**k:PL.AC9_OT_SimPlace._hit(op,c,x,y,**k)
         op._status=lambda *_:None
         op._slide_center=lambda *a:PL.AC9_OT_SimPlace._slide_center(op,*a)
-        ctx=types.SimpleNamespace(region=None,region_data=None,area=types.SimpleNamespace(tag_redraw=lambda:None))
+        # a body is set: the guides go with it (with no body they are not offered, test_guides_go_with_the_body)
+        ctx=types.SimpleNamespace(region=None,region_data=None,area=types.SimpleNamespace(tag_redraw=lambda:None),
+                                  scene=types.SimpleNamespace(ac9_cloth_sim=types.SimpleNamespace(body=object())))
+        from ac9_cloth_sim import view_visibility as VV
+        self.enterContext(patch.object(VV,'object_allowed',return_value=True))
         origin=np.array([30.,-1000.,20.])
         self.enterContext(patch.object(PL,'region_2d_to_origin_3d',side_effect=lambda *a:origin/1000.))
         self.enterContext(patch.object(PL,'region_2d_to_vector_3d',return_value=np.array([0.,1.,0.])))

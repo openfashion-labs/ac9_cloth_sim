@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Main-thread job references; background writer owns no Blender data."""
+from . import messages as MSG
 import os
 from pathlib import Path
 import tempfile
@@ -275,6 +276,43 @@ def request_sweep(snap):
         bpy.app.timers.register(collect, first_interval=0.1, persistent=True)
 
 
+def _absolute_reference(obj, path):
+    """Resolve Blender spelling before OS calls; the object's library owns // paths."""
+    value = str(path)
+    return bpy.path.abspath(value, library=getattr(obj, 'library', None)) if value.startswith('//') else value
+
+
+def _cache_reference_valid(obj, path):
+    """May a load attach this cache? Reading legacy/current geometry stays separate."""
+    import json
+    generation = obj.get('ac9_job_generation')
+    if generation is None or generation == '':
+        return True
+    if not isinstance(generation, str):
+        return False
+    folder = W.PW.resolve(_absolute_reference(obj, path))
+    if W.saved_generation(folder, generation):
+        return True
+    # A working source can be sealed before any published receipt exists. Never
+    # use that weaker proof for public/recovery copies or relocation candidates.
+    if (W.PW.io_path(folder / W.RECEIPT).exists()
+            or W.PW.io_path(folder / W.PARTIAL).exists()):
+        return False
+    current = obj.get('ac9_job')
+    if not isinstance(current, str) or W.PW.resolve(_absolute_reference(obj, current)) != folder:
+        return False
+    try:
+        seal = json.loads(W.PW.io_path(folder / W.SEAL).read_text(encoding='utf8'))
+        plan = json.loads(W.PW.io_path(folder / W.PLAN).read_text(encoding='utf8'))
+        if not isinstance(plan, dict) or not isinstance(seal, dict):
+            return False
+        return (plan.get('version') == 1 and plan.get('generation') == generation
+                and plan.get('working') == str(folder)
+                and seal.get('token') == generation and seal.get('files') == W._inventory(folder))
+    except (OSError, ValueError, TypeError, KeyError):
+        return False
+
+
 def resume(context):
     """Resume only the sealed export bound to this loaded object's generation."""
     import json
@@ -283,38 +321,43 @@ def resume(context):
             continue
         generation = obj.get('ac9_job_generation')
         recovery = obj.get('ac9_job_recovery') or obj.get('ac9_job')
-        if (not isinstance(generation,str) or not isinstance(recovery,str) or not generation or not recovery
-                or not W.saved_generation(recovery, generation)):
+        if not isinstance(generation,str) or not isinstance(recovery,str) or not generation or not recovery:
             continue
         try:
+            recovery = _absolute_reference(obj, recovery)
+            if not W.saved_generation(recovery, generation):
+                continue
             plan = json.loads(W.PW.io_path(Path(recovery)/W.PLAN).read_text(encoding='utf8'))
+            if not isinstance(plan, dict):
+                continue
             target = Path(plan['target']) if plan.get('target') else None
             if (plan.get('version') != 1 or plan.get('generation') != generation
-                    or str(Path(recovery).resolve()) != plan.get('recovery')
+                    or str(W.PW.resolve(recovery)) != plan.get('recovery')
                     or (target is not None and (target.name != Path(recovery).name
                                                or target.parent.name != 'AC9_ClothSim_jobs'))):
                 continue
             current = obj.get('ac9_job')
-            if not isinstance(current, str) or str(Path(current).resolve()) not in (
+            if not isinstance(current, str) or str(W.PW.resolve(_absolute_reference(obj, current))) not in (
                     plan.get('working'), plan.get('recovery'), str(target) if target is not None else None):
                 continue
-            current = Path(current).resolve()
-            if target is not None and current == target.resolve() and W.PW.io_path(current).exists():
+            current = W.PW.resolve(_absolute_reference(obj, current))
+            if target is not None and current == W.PW.resolve(target) and W.PW.io_path(current).exists():
                 # A published, valid current result needs no rollback/re-export.
                 if W.saved_generation(current, generation):
                     continue
                 continue
             if str(current) == plan.get('working') and W.PW.io_path(current).exists():
                 seal = json.loads(W.PW.io_path(current/W.SEAL).read_text(encoding='utf8'))
-                if seal.get('token') != generation or seal.get('files') != W._inventory(current):
+                if (not isinstance(seal, dict) or seal.get('token') != generation
+                        or seal.get('files') != W._inventory(current)):
                     continue
         except (OSError, ValueError, TypeError, KeyError):
             continue
         # Loading reacquires the current object/epoch; an old callback alone
         # never gains this authority by finding the same name or path.
-        obj['ac9_job'] = str(Path(recovery).resolve())
+        obj['ac9_job'] = str(W.PW.resolve(recovery))
         if target is not None:
-            _submit(str(Path(recovery).resolve()), str(target), obj, generation)
+            _submit(str(W.PW.resolve(recovery)), str(target), obj, generation)
 
 
 def collect():
@@ -339,8 +382,8 @@ def collect():
             # Local recovery remains authoritative and usable; never call a
             # failed export saved, or replace it with a partial directory.
             if expected and expected['epoch'] == _EPOCH:
-                bpy.context.scene.ac9_cloth_sim.dress_status = tx(
-                    'The result is kept locally; saving beside the blend failed: {0}', result['error'])
+                MSG.set_status(bpy.context.scene.ac9_cloth_sim, MSG.message(
+                    'The result is kept locally; saving beside the blend failed: {0}', result['error']))
             continue
         if not expected or expected['epoch'] != _EPOCH:
             continue

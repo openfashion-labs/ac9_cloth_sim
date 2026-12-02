@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+from .i18n import tip
 """Drafting in the viewport: the Edit Pieces tool (toolbar) and the drafting operators (core/draft.py does the edits).
 
 Edit Pieces is a tool, like Blender's Move: with it active, a left drag on a corner, an edge or a curve handle of a
@@ -17,6 +18,7 @@ snaps onto a corner, a line's end onto its piece's outline and lines; a whole pi
 corners (user 2026-10-23, DECISIONS cloth-sim-drag-distance-snap-2026-10-23).
 Shift+click picks more corners, edges and internal lines; a drag on one of them moves them all (user 2026-10-25).
 """
+from . import messages as MSG
 from . import prepare_build as PB
 import copy
 import json
@@ -26,6 +28,8 @@ from .i18n import CTX, rpt, tx
 
 import blf
 import bpy
+
+from . import icons as _IC
 import gpu
 import numpy as np
 from bpy_extras.view3d_utils import location_3d_to_region_2d, region_2d_to_origin_3d, region_2d_to_vector_3d
@@ -138,6 +142,29 @@ def span_points(spec, nm, lid, span):
     if not 0 <= int(span) < len(C):
         return []
     return [('ipoint', nm, ipoint_key(lid, j)) for j in (int(span), (int(span) + 1) % len(N))]
+
+
+def valid_span_selection(spec):
+    """Resolve transient span references against this spec, including after native undo."""
+    kept = []
+    for nm, lid, j in _span_sel:
+        try:
+            if span_points(spec, nm, lid, j):
+                kept.append((nm, lid, j))
+        except (StopIteration, ValueError, IndexError, KeyError):
+            pass
+    return kept
+
+
+def valid_point_selection(spec):
+    return [(nm, lid, k) for nm, lid, k in _psel
+            if spec is not None and _exists(spec, ('ipoint', nm, ipoint_key(lid, k)))]
+
+
+def prune_span_selection(spec):
+    """Discard removed line/vertex selections without disturbing surviving selections."""
+    _span_sel[:] = valid_span_selection(spec)
+    _psel[:] = valid_point_selection(spec)
 
 
 def internal_hit_points(spec, h):
@@ -368,7 +395,7 @@ def picked_lines(spec):
     for nm, lid, j in _span_sel:
         try:
             out += span_points(spec, nm, lid, j)
-        except (ValueError, IndexError, KeyError):
+        except (StopIteration, ValueError, IndexError, KeyError):
             pass
     return list(dict.fromkeys(out))
 
@@ -681,7 +708,8 @@ def box_points(context, rect, mode='SET'):
 
 def box_transform(context, rect, mode='SET', extra=(), lines=True):
     from . import tool_tab as TT
-    with TT.interaction(context, 'PIECE'):
+    # lines alone boxed: the line's tab (publish turns it to the pieces' when pieces are boxed too)
+    with TT.interaction(context, lambda: 'INTERNAL' if _isel['piece'] and not SEL.ids(context) else 'PIECE'):
         return _box_transform(context, rect, mode, extra, lines)
 
 
@@ -952,14 +980,16 @@ def _draw_shown_handles(context):
         a, b = to_world(M, [e['pts'][-1 if w else 0], e['ctrl'][w]])
         segs += [tuple(a), tuple(b)]
         tips.append(tuple(b))
-    active = {(nm, lid) for nm, lid, k in _psel} | {(nm, lid) for nm, lid, j in _span_sel}
+    points = valid_point_selection(spec)
+    selected_spans = valid_span_selection(spec)
+    active = {(nm, lid) for nm, lid, k in points} | {(nm, lid) for nm, lid, j in selected_spans}
     for nm, lid in active:
         if nm not in visible:
             continue
         it = D.internal(D.piece(spec, nm), lid)
         N, C, closed, _ = IL.shape(it)
-        nodes = {k for n, l, k in _psel if (n, l) == (nm, lid)}
-        spans = {j for n, l, j in _span_sel if (n, l) == (nm, lid)}
+        nodes = {k for n, l, k in points if (n, l) == (nm, lid)}
+        spans = {j for n, l, j in selected_spans if (n, l) == (nm, lid)}
         for j, c in enumerate(C):
             if c is None: continue
             for w in range(2):
@@ -1030,7 +1060,7 @@ def _draw_isel(context):
     M = PV.layout_matrix(context)
     segs = []
     full = [(nm, lid) for kind, nm, lid in picked_lines(spec) if kind == 'iline']
-    spans = _span_sel if tool_mode(context) == 'EDIT' else []
+    spans = valid_span_selection(spec) if tool_mode(context) == 'EDIT' else []
     if not full and not spans:
         return
     for nm, lid in full + list(dict.fromkeys((n, l) for n, l, _ in spans)):
@@ -1108,7 +1138,7 @@ def _edit_current(op, context, event):
         op._end(context)
     if context.area is not None and (dr is None or dr.get('area') != context.area.as_pointer()):
         context.area.header_text_set(None)
-    op.report({'WARNING'}, rpt("The pattern changed during this edit; start the edit again"))
+    op.report({'WARNING'}, MSG.message("The pattern changed during this edit; start the edit again"))
     return False
 
 
@@ -1487,27 +1517,37 @@ def commit(context, spec, names, old_spec=None, rigid=None, sources=None, owner=
             if peer and peer in old and old[peer].get('internals') != D.piece(spec, peer).get('internals'):
                 names.add(peer)
     names = list(names)
+    if old_spec is not None:
+        from .core import material_frame as MF
+        MF.begin_edit(old_spec, spec, names, sources)
     _, saved_note = store.commit(context, spec, owner=owner)
     sp, outlines = store.get(context)
+    prune_span_selection(sp)
     try:
         PV.update_pieces(context, sp, outlines, names)
     except Exception as exc:
-        saved_note = '; '.join(x for x in (saved_note, tx("Pattern saved; pattern objects not updated: {0}", exc)) if x)
+        saved_note = MSG.join('; ', (x for x in (saved_note, MSG.message("Pattern saved; pattern objects not updated: {0}", exc)) if x))
     if ((old_spec is None and sp.get('buttons'))
             or (old_spec is not None and old_spec.get('buttons') != sp.get('buttons'))):
         try:
             from . import button_view
             button_view.sync_flat(context, sp)
         except Exception as exc:
-            saved_note = '; '.join(x for x in (saved_note, tx("Pattern saved; pattern objects not updated: {0}", exc)) if x)
+            saved_note = MSG.join('; ', (x for x in (saved_note, MSG.message("Pattern saved; pattern objects not updated: {0}", exc)) if x))
     if rigid:
         # the placed objects' layout points follow the pieces moved whole, whether the 3D follows edits or not: they
         # are where on the pattern each vertex is, not the 3D shape
         try:
             from . import placed_view as PLV
-            PLV.follow_layout(sp, rigid)
+            PLV.follow_layout(sp, rigid, old_spec=old_spec)
         except Exception as exc:
-            saved_note = '; '.join(x for x in (saved_note, tx("adjusted shape not updated: {0}", exc)) if x)
+            saved_note = MSG.join('; ', (x for x in (saved_note, MSG.message("adjusted shape not updated: {0}", exc)) if x))
+            # The 2D edit was saved, but none of the staged adjusted shapes were published.
+            # Keep the edit pending and do not let an empty garment carry clear that mark.
+            if old_spec is not None:
+                _defer(context, old_spec, names, rigid)
+            MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("Pattern edit: {0}", saved_note))
+            return saved_note
     overlay.invalidate()
     if old_spec is None:
         return saved_note
@@ -1515,30 +1555,39 @@ def commit(context, spec, names, old_spec=None, rigid=None, sources=None, owner=
     try:
         DR.standby_wake(context)                    # optional preload, not part of the saved edit
     except Exception as exc:
-        saved_note = '; '.join(x for x in (saved_note, tx("Preload not started: {0}", exc)) if x)
+        saved_note = MSG.join('; ', (x for x in (saved_note, MSG.message("Preload not started: {0}", exc)) if x))
     if not context.scene.ac9_cloth_sim.follow_edits:      # 3D Follows Edits off: the 3D waits (sync_3d)
-        _defer(context, old_spec, sp, names, rigid, sources)
+        _defer(context, old_spec, names, rigid)
         if not rigid:
             prewarm_later(context)
         return saved_note
+    if sources and pending_sources(context):
+        # One shape transaction for both physical owners, also when the edit is followed immediately.
+        _defer(context, old_spec, names, rigid)
+        return MSG.join("; ", (x for x in (sync_3d(context), saved_note) if x))
     note = ''
-    if not rigid:
+    if not rigid or sources:
+        if sources:
+            _defer(context, old_spec, names, rigid)
         try:
             if context.scene.ac9_cloth_sim.sync_pending:   # edits deferred before: every adjusted shape (sync_3d)
                 from . import placed_view as PLV
                 names = list(PLV.objects(sp))
             note = refresh_placed(context, sp, names)
-        except Exception as exc:                  # the adjusted shape stays as it was; Place again remakes it
-            note = tx("adjusted shape not updated: {0}", exc)
+        except Exception as exc:
+            note = MSG.message("adjusted shape not updated: {0}", exc)
+            _defer(context, old_spec, names, rigid)
+            MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("Pattern edit: {0}", note))
+            return MSG.join("; ", (x for x in (note, saved_note) if x))
     try:
         msg = carry_to_3d(context, old_spec, sp, rigid, sources)
         if context.scene.ac9_cloth_sim.sync_pending:   # the edits deferred before went with this carry
             drop_pending(context)
     except Exception as exc:                        # noqa: BLE001 -- not only a refusal: a result folder missing a file
-        msg = tx("3D not updated: {0}", DR.refusal(exc))
-    msg = "; ".join(x for x in (msg, note, saved_note) if x)
+        msg = MSG.message("3D not updated: {0}", DR.refusal(exc))
+    msg = MSG.join("; ", (x for x in (msg, note, saved_note) if x))
     if msg:                                         # kept where it is seen after the report line is gone (Fable a-1)
-        context.scene.ac9_cloth_sim.dress_status = tx("Pattern edit: {0}", msg)
+        MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("Pattern edit: {0}", msg))
     return msg
 
 
@@ -1546,10 +1595,18 @@ def commit(context, spec, names, old_spec=None, rigid=None, sources=None, owner=
 # so the deferred carry (sync_3d, _carry_pending before a run) is told the same. key: the cloth (cloth_key, sha1) of the
 # pattern before the first of them, the record the garment's result holds (ac9_spec.json) if the 3D took everything
 # before; the hints are used only against that. rigid: {piece: back map new -> that pattern} for pieces only moved
-# whole or in parts since; touched: pieces whose shape an edit changed (no hint for them); sources: {new piece: the
-# piece of that pattern it was cut from}. Dropped on undo / redo / a file loaded (the pattern goes back, the hints
-# would not): the carry is then the plain one, as for an edit the carry refused.
-_PENDING = {'key': None, 'rigid': {}, 'touched': set(), 'sources': {}}
+# whole or in parts since; touched: pieces whose shape an edit changed (no hint for them). Only these motion
+# hints are volatile. Split regions live on the pattern and on the materials its visible meshes actually own.
+_PENDING = {'key': None, 'rigid': {}, 'touched': set(), 'scope': None}
+
+
+def pending_sources(context):
+    from . import placed_view, dress, display_state
+    spec = store.get(context)[0]
+    if spec is None:
+        return {}
+    garment, placed = display_state.split_owners(spec, dress.garment(spec), placed_view.objects(spec))
+    return garment | placed
 
 
 def _cloth_sha(spec):
@@ -1563,10 +1620,15 @@ def _then(first, second):
     return lambda P: TR.back_map(first, TR.back_map(second, P))
 
 
-def _defer(context, old_spec, spec, names, rigid, sources):
+def _defer(context, old_spec, names, rigid):
     """Note an edit the 3D did not take (3D Follows Edits off)."""
     context.scene.ac9_cloth_sim.sync_pending = True
     P = _PENDING
+    text = store.text(context)
+    scope = (context.scene.as_pointer(), text.session_uid if text else None)
+    if P.get('scope') != scope:
+        drop_pending(flag=False)
+    P['scope'] = scope
     if P['key'] is None:
         P['key'] = _cloth_sha(old_spec)
         _record_dressed(context, old_spec)
@@ -1578,8 +1640,6 @@ def _defer(context, old_spec, spec, names, rigid, sources):
         else:
             P['rigid'].pop(n, None)
             P['touched'].add(n)
-    for nw, src in (sources or {}).items():
-        P['sources'][nw] = P['sources'].get(src, src)
 
 
 _PREWARM_TIMER = {'due': 0.0}
@@ -1646,16 +1706,16 @@ def _record_dressed(context, old_spec):
 
 
 def _pending_hints(base):
-    """(rigid, sources) for a carry from the pattern `base`, or (None, None) when the hints are not about it."""
+    """Transient motion hints valid only against the exact pattern from which they were accumulated."""
     P = _PENDING
     if P['key'] is None or P['key'] != _cloth_sha(base):
-        return None, None
-    return dict(P['rigid']) or None, dict(P['sources']) or None
+        return None
+    return dict(P['rigid']) or None
 
 
 def drop_pending(context=None, flag=True):
     """Forget the deferred edits' hints (and, flag, the 3D Not Updated mark)."""
-    _PENDING.update(key=None, rigid={}, touched=set(), sources={})
+    _PENDING.update(key=None, rigid={}, touched=set(), scope=None)
     if flag and context is not None:
         context.scene.ac9_cloth_sim.sync_pending = False
 
@@ -1672,82 +1732,52 @@ _HINT_HANDLERS = ('undo_post', 'redo_post', 'load_post')
 
 
 def sync_3d(context):
-    """The edits made with 3D Follows Edits off to the 3D now: the adjusted shapes remade, the dressed garment carried
-    (_carry_pending). Update 3D, the switch back on. Returns a report line; the status line says it too."""
-    from . import dress as DR
-    from . import placed_view as PLV
+    """Publish all required shape transfers as one operation; failed edits remain pending."""
+    from . import dress as DR, placed_view as PLV, shape_sync
     props = context.scene.ac9_cloth_sim
     spec = store.get(context)[0]
-    if spec is None or not props.sync_pending:
-        return ''
+    if spec is None or not props.sync_pending:return ''
     notes = []
+    pending = {k: (dict(v) if isinstance(v, dict) else set(v) if isinstance(v, set) else v)
+               for k,v in _PENDING.items()}
     try:
-        notes.append(refresh_placed(context, spec, list(PLV.objects(spec))))
+        with DR.preparation(context) as owner:
+            synced = shape_sync.refresh(context, spec, list(spec.get('placement', {})), preparation=owner)
+            g = DR.garment(spec)
+            if g is not None and DR.job_of(g):
+                notes.append(_carry_pending(context, g, spec))
+                # _carry_pending's early flag change must not outlive a refused final commit.
+                if synced.deferred:props.sync_pending = True
+            if synced.deferred:
+                notes.append(MSG.message("adjusted shape not updated: {0}", ', '.join(synced.deferred)))
     except Exception as exc:
-        notes.append(tx("adjusted shape not updated: {0}", exc))
-    g = DR.garment(spec)
-    if g is not None and DR.job_of(g):
-        try:
-            notes.append(_carry_pending(context, g, spec))
-        except Exception as exc:                    # noqa: BLE001 -- a result folder missing a file is said too
-            notes.append(pending_refused(exc if isinstance(exc, ValueError) else ValueError(DR.refusal(exc))))
-            msg = "; ".join(x for x in notes if x)
-            props.dress_status = tx("Pattern edit: {0}", msg)
-            return msg
-    drop_pending(context)
-    msg = "; ".join(x for x in notes if x) or tx("3D updated")
-    props.dress_status = tx("Pattern edit: {0}", msg)
+        _PENDING.clear(); _PENDING.update(pending)
+        props.sync_pending = True
+        notes.append(MSG.message("adjusted shape not updated: {0}", exc))
+    msg = MSG.join("; ", (x for x in notes if x)) or MSG.message("3D updated")
+    MSG.set_status(props, MSG.message("Pattern edit: {0}", msg))
     return msg
 
 
 def refresh_placed(context, spec, names):
-    """The placed objects (Place, Part to Seam, Fold...) of the pieces `names` given the edited pattern's mesh,
-    their shape carried over (placed_view.remesh, extended past the old outline): until 2026-10-26 they kept the old
-    shape until the next Phase Sim (Fable review REVIEW_fable_drafting_from_scratch §2.3). Once per edit, not during
-    a drag. Returns a report line ('' when all were updated or none had an object)."""
-    from . import placed_view as PLV
-    obs = PLV.objects(spec)
-    todo = [n for n in dict.fromkeys(names) if n in obs and obs[n].get(PLV.PROP) == n]
-    if not todo:
-        return ''
-    from . import dress as DR
-    pat, _ = DR._build_cached(spec, context.scene.ac9_cloth_sim.mesh_size)
-    tris, bad = DR.triangulate(pat)
-    nm = [str(x) for x in pat['names']]
-    kept, by_rule = [], []
-    for n in todo:
-        ob = obs[n]
-        if n not in nm or n in bad or PLV.has_edits(ob):
-            kept.append(n)
-            continue
-        i = nm.index(n)
-        V = np.asarray(pat[f"V{i}"], float)
-        if not PLV.layout_matches(ob, V):
-            if not PLV.is_moved(ob):
-                # placed by the rule, not by hand: placed again on the new pattern, where the run will start it
-                # (user 2026-11-13, DECISIONS cloth-sim-start-from-screen-2026-11-13), not its old shape carried
-                by_rule.append(n)
-                continue
-            PLV.remesh(ob, V, tris[i], extend=True)
-    notes_ = []
-    if by_rule:
-        from . import placement as PL_
-        _made, notes_ = PL_.refresh_unmoved(context, spec, by_rule)
-    out = ([tx("adjusted shape of {0} kept (edited vertex by vertex: Back to Placed Shape, then Place)", ', '.join(kept))]
-           if kept else []) + [x for x in notes_ if x]
-    return "; ".join(out)
+    """The shared material update; callers must keep refused edits pending."""
+    from . import shape_sync
+    return shape_sync.refresh(context, spec, names).note
 
 
 def _last_result(job, shown=None):
     """(pattern.npz, scene.idx.npz, shape mm, job dict) of a dressed (or carried) result. The shape is `shown` (the
     garment as on screen, dress.shown_shape: a frame picked on the timeline, or the mesh edited by hand after Edit
-    Frame) when it has the result's vertex count -- what Continue starts from too -- else the last frame written: a
-    job stopped on an anomaly has frames only up to the stage it stopped in. None when there are no frames."""
+    Frame). An incompatible displayed shape is refused, never replaced by a saved terminal. Without a display,
+    use the last written frame. None when there are no frames."""
     from . import result_reference as RR
+    from .core import material_frame as MF
     res = RR.open_result(job)                    # unreadable: ResultUnreadable (a ValueError), said in one line
     info, idx = res.info, res.index
-    if shown is not None and len(shown) == len(idx['flat']):
+    if shown is not None:
         X = np.asarray(shown, float)
+        if X.shape != (len(idx['flat']), 3) or not np.isfinite(X).all():
+            raise MSG.error(MF.MaterialReferenceError, 'The shown garment could not be read as a result')
     else:
         X = res.last_shape()                     # final.npy once its frames were dropped
         if X is None:
@@ -1774,6 +1804,13 @@ def _simulated_root(job):
     return None
 
 
+def _material_sources(base, new_spec, pat):
+    from .core import material_frame as MF
+    old = S.piece_index(base)
+    regions = {n: MF.region_id(n, old[n].get(MF.KEY)) for n in map(str, pat['names']) if n in old}
+    return MF.split_sources(new_spec, regions)
+
+
 def carry_to_3d(context, old_spec, new_spec, rigid=None, sources=None):
     """Carry the dressed garment over a pattern edit at once, without simulating (core/transfer.py): the garment
     object shows the edited pattern where the old one hung, and a result folder is written that Continue goes on
@@ -1785,6 +1822,7 @@ def carry_to_3d(context, old_spec, new_spec, rigid=None, sources=None):
     from . import result_reference as RR
     from .core import pattern_build
     from .core import transfer as TR
+    from .core import material_frame as MF
     g = DR.garment(new_spec)
     job = DR.job_of(g)
     if not job or not RR.open_result(job).exists():
@@ -1815,13 +1853,33 @@ def carry_to_3d(context, old_spec, new_spec, rigid=None, sources=None):
     new_pat, _ = DR._build_cached(new_spec, h)
     tris, bad = DR.triangulate(new_pat)
     if bad:
-        raise ValueError(rpt("Could not mesh: {0}", ", ".join(bad)))
+        raise MSG.error(ValueError, "Could not mesh: {0}", ", ".join(bad))
+    sources = dict(sources or {})
+    sources.update(_material_sources(base, new_spec, old_pat))
+    enabled = {p['name'] for p in new_spec['pieces'] if p.get('enabled', True)}
+    now = set(map(str, old_pat['names']))
+    required = {n for child, parent in sources.items() if parent in now for n in (child, parent)} & enabled
     reset = DR.reset_pieces(g)                     # put back to their adjusted shapes by Reset: not carried
     # a half cut from a Reset piece is Reset too (core/cut.py)
     reset = sorted(set(reset) | {nw for nw, src in (sources or {}).items() if src in set(reset)})
+    from . import control_basis as CB
+    editing_basis = CB.basis(g, context)
+    for n, parent in sources.items():
+        if n not in editing_basis and parent in editing_basis:
+            editing_basis[n] = editing_basis[parent]
     try:
-        Xs, rep = TR.carry(base, new_spec, old_pat, old_idx, X_old, new_pat, tris, rigid, reset=reset, sources=sources)
+        Xs, rep = TR.carry(base, new_spec, old_pat, old_idx, X_old, new_pat, tris, rigid,
+                           reset=reset, sources=sources)
     except ValueError as exc:
+        if isinstance(exc, MF.MaterialReferenceError):
+            raise
+        # Combining legacy edits is valid only while the display is still this carried result's terminal.
+        # A selected earlier frame or a hand edit is authoritative and must survive a refused update.
+        terminal = RR.open_result(job).last_shape()
+        if (shown is None or terminal is None or terminal.shape != X_old.shape
+                or not np.isfinite(terminal).all()
+                or np.max(np.linalg.norm(terminal * 1000.0 - X_old, axis=1), initial=0.) > 0.001):
+            raise _with_seam_hint(exc, base, new_spec) from None
         # carried edits one after another can fold where the edits made together from the last simulated result do
         # not (a hem let down on the front leg first held at the unchanged turn-up, then the back leg folded;
         # both together carry the turn-up along, 2026-10-08): carry everything since that result in one go
@@ -1835,12 +1893,21 @@ def carry_to_3d(context, old_spec, new_spec, rigid=None, sources=None):
             raise _with_seam_hint(exc, base, new_spec) from None
         old_pat, old_idx, X_old, _ = last
         try:
-            Xs, rep = TR.carry(S.loads(rsj), new_spec, old_pat, old_idx, X_old,
-                               new_pat, tris, reset=reset, sources=sources)
+            root_spec = S.loads(rsj)
+            root_sources = _material_sources(root_spec, new_spec, old_pat)
+            Xs, rep = TR.carry(root_spec, new_spec, old_pat, old_idx, X_old,
+                               new_pat, tris, reset=reset, sources=root_sources)
         except ValueError:
             raise _with_seam_hint(exc, base, new_spec) from None
         rep['from_simulated'] = root
     names = [str(n) for n in new_pat['names'] if str(n) in Xs]
+    for n in sorted(required):
+        if n in names:
+            i = list(map(str, new_pat['names'])).index(n)
+            if (len(tris[i]) and np.shape(Xs[n]) == (len(new_pat[f'V{i}']), 3)
+                    and np.isfinite(Xs[n]).all()):
+                continue
+        raise MSG.error(MF.MaterialReferenceError, "3D not updated: {0}", n)
     if not names:
         # no piece of the last result is on any more (all turned Off, the new ones never simulated): nothing to
         # carry, the run places the pieces on as before any result (numpy stopped on the empty lists here)
@@ -1891,7 +1958,8 @@ def carry_to_3d(context, old_spec, new_spec, rigid=None, sources=None):
     RR.write_result(d, 'carried', names, offs, F, fp, flat, X, S.dumps(new_spec), pattern=sub, stitches=E_st,
                     seams=E_seam, info={'from': job, 'root': _simulated_root(job), 'carry_s': secs,
                                         'pieces': rep['pieces'], 'mesh': mesh, 'report': report})
-    ob = DR.garment_object(context, DR.garment_name(new_spec), flat, F, fp, X, names)
+    ob = DR.garment_object(context, DR.garment_name(new_spec), flat, F, fp, X, names,
+                           editing_basis=editing_basis)
     ob['ac9_job'] = d
     # the .blend knows the pattern the garment shows (user 2026-11-22); the config of the run carried from goes on
     BR.remember_spec(ob, S.dumps(new_spec), d, keep_config=record_ok)
@@ -1900,7 +1968,7 @@ def carry_to_3d(context, old_spec, new_spec, rigid=None, sources=None):
     DR.refresh_thickness(context, ob, new_spec)
     if reset:                                       # the next Simulate still sews them on from their adjusted shapes
         DR.set_shown_as_placed(ob, new_spec, reset)   # still shown as placed objects: hidden here
-    return tx("3D carried over in {0:.1f} s (Simulate to settle it)", secs)
+    return MSG.message("3D carried over in {0:.1f} s (Simulate to settle it)", secs)
 
 
 # ---------------------------------------------------------------- drawing (one handler for the tool)
@@ -2032,19 +2100,45 @@ def _parameter_refresh(op,context):
     else:
         spec=store.get(context)[0]
         ghost(op,('parallel_line',op.piece,op.edges,op.line,op.distance,op.count,op.flip,op.both,op.extend),
-              lambda:(None,(),op._lines(D.piece(spec,op.piece))))
+              lambda:op._preview(spec))
+
+
+def _pattern_area(context):
+    """The pattern view of this window (area, its WINDOW region), else None. The Tool tab lives in the Properties
+    editor, so its buttons open their input window over the pattern view, not where they were pressed."""
+    screen=getattr(getattr(context,'window',None),'screen',None)
+    if screen is None:return None
+    from . import silhouette as SIL
+    for area in screen.areas:
+        if area.type!='VIEW_3D':continue
+        region=next((r for r in area.regions if r.type=='WINDOW'),None)
+        if region is None:continue
+        with context.temp_override(area=area,region=region,space_data=area.spaces.active):
+            if SIL.pattern_view(context):return area,region
+    return None
 
 
 def parameter_open(op,context):
     if _parameter['op'] is not None:
-        op.report({'WARNING'},rpt('Finish the current operation first'))
+        op.report({'WARNING'},MSG.message('Finish the current operation first'))
         return {'CANCELLED'}
+    if context.area is None or context.area.type!='VIEW_3D':
+        target=_pattern_area(context)
+        if target is None:
+            op.report({'WARNING'},MSG.message('Open the pattern view first'))
+            return {'CANCELLED'}
+        with context.temp_override(area=target[0],region=target[1],space_data=target[0].spaces.active):
+            return _parameter_begin(op,context)
+    return _parameter_begin(op,context)
+
+
+def _parameter_begin(op,context):
     area,window=context.area,context.window
     region=next((r for r in area.regions if r.type=='WINDOW'),None) if area and area.type=='VIEW_3D' else None
     if (area is None or area.type!='VIEW_3D' or window is None or region is None
             or context.space_data is None or context.space_data.type!='VIEW_3D'
             or not any(a==area for a in window.screen.areas)):
-        op.report({'WARNING'},rpt('Open this operation in a pattern 3D view'))
+        op.report({'WARNING'},MSG.message('Open this operation in a pattern 3D view'))
         return {'CANCELLED'}
     op._parameter_owner=store.edit_owner(context)
     op._parameter_area=area;op._parameter_window=window
@@ -2094,16 +2188,16 @@ def parameter_modal(op,context,event):
     try:
         op._parameter_owner.require(context)
         area=op._parameter_area;region=op._parameter_region
-        if not any(a==area for a in context.screen.areas):raise ValueError(rpt('Editing view is no longer available'))
+        if not any(a==area for a in context.screen.areas):raise MSG.error(ValueError, 'Editing view is no longer available')
         tool=context.workspace.tools.from_space_view3d_mode(context.mode)
-        if (tool.idname if tool else None)!=op._parameter_tool:raise ValueError(rpt('Editing tool changed'))
+        if (tool.idname if tool else None)!=op._parameter_tool:raise MSG.error(ValueError, 'Editing tool changed')
         # Blender's WINDOW rectangle extends behind overlapping tool headers / sidebars.
         inside=parameter_canvas(area,event.mouse_x,event.mouse_y,region=region)
         action=_parameter['action']
         ui=_parameter.get('ui')
         consumed=False
         if ui is not None:
-            if ui.draw_error:raise ValueError(rpt('The input window could not be drawn'))
+            if ui.draw_error:raise MSG.error(ValueError, 'The input window could not be drawn')
             request=ui.event(context,event,canvas_event=inside)
             consumed=request=='EDIT'
             if request in ('APPLY','CANCEL'):action=request
@@ -2129,7 +2223,7 @@ def parameter_modal(op,context,event):
         return {'PASS_THROUGH'}
     except (ValueError,ReferenceError,AttributeError) as exc:
         _parameter_close(op,context);op.cancel(context)
-        op.report({'WARNING'},str(exc));return {'CANCELLED'}
+        op.report({'WARNING'},MSG.exception_message(exc));return {'CANCELLED'}
 
 
 GHOST = (0.55, 0.8, 1.0, 0.95)
@@ -2580,7 +2674,7 @@ def _sel_dims(context, spec):
         if len(P) >= 2:
             p, away = _line_label(P)
             labels.append((p, S.polyline_len(P), away, ('iline', nm, lid)))
-    for nm, lid, j in (_span_sel if mode == 'EDIT' else []):
+    for nm, lid, j in (valid_span_selection(spec) if mode == 'EDIT' else []):
         if nm in visible:
             P = internal_poly(spec, ('iline', nm, lid, j))
             p, away = _line_label(P)
@@ -3117,17 +3211,10 @@ class AC9_OT_SimPatternDrag(bpy.types.Operator):
                 # user 2026-11-19)
                 TB.select_object(context, center, extend=event.shift)
                 return {'CANCELLED'}
-        if kind == 'PLACED':                     # a placed piece's object: select it, to move it with G / R
-            from . import garment_mark as GM     # and the point clicked shown on the pattern too
-            GM.mark(context, ob, event.mouse_region_x, event.mouse_region_y)
-            TB.select_object(context, ob, extend=event.shift, face_index=idx)
-            return {'CANCELLED'}
-        if kind == 'GARMENT':                    # the dressed garment: pick the piece clicked (the Tool tab shows it)
-            from . import garment_mark as GM     # and the point clicked shown on the pattern too
-            GM.mark(context, ob, event.mouse_region_x, event.mouse_region_y)
-            name = TB.garment_piece(ob, idx)
-            if name:
-                TB.pick_garment_piece(context, ob, name, extend=event.shift)
+        if kind in ('PLACED', 'GARMENT'):
+            # a placed piece's object (to move with G / R) or the dressed garment's piece (the Tool tab shows it), the
+            # point clicked shown on the pattern too; clicked again at the same place, the piece behind (pick_3d)
+            TB.pick_3d(context, kind, ob, idx, (event.mouse_region_x, event.mouse_region_y), extend=event.shift)
             return {'CANCELLED'}
         self.mode = tool_mode(context)
         if kind == 'OBSTACLE' and self.mode == 'TRANSFORM':
@@ -3381,7 +3468,7 @@ class AC9_OT_SimPatternDrag(bpy.types.Operator):
                 return {'CANCELLED'}
             if dr['bad'] or np.linalg.norm(self.delta) < 1e-6:
                 if dr['bad']:
-                    self.report({'WARNING'}, rpt("Not applied: ") + dr['bad'][0])
+                    self.report({'WARNING'}, MSG.message("Not applied: ") + dr['bad'][0])
                 self._end(context)
                 return {'CANCELLED'}
             if self.grab[0]=='corner' and getattr(self,'move_only','BOTH')=='BOTH' and getattr(self,'_outline_vertex_snap',None) is not None:
@@ -3401,7 +3488,8 @@ class AC9_OT_SimPatternDrag(bpy.types.Operator):
             # the line or edge moved stays picked: its gaps can be typed in the Tool tab (2026-10-23, b-2)
             if self.group or self.tgroup:            # the things moved together stay picked as they were
                 from . import tool_tab as TT
-                kind = ('PIECE' if self.mode == 'TRANSFORM' else
+                kind = (('INTERNAL' if _isel['piece'] and not SEL.ids(context) else 'PIECE')
+                        if self.mode == 'TRANSFORM' else
                         'EDGES' if _esel or _csel or _psel else 'INTERNAL')
                 TT.publish(context, kind)
             elif self.ipoint is not None:            # the point moved stays picked, as a corner
@@ -3440,6 +3528,14 @@ class AC9_OT_SimPatternDrag(bpy.types.Operator):
         return {'RUNNING_MODAL'}
 
 
+def panel_poll(context):
+    """A pattern edit from the 3D view (the cursor's) or from the Tool tab (it names its target)."""
+    if AC9_OT_SimPatternDrag.poll(context):
+        return True
+    return (context.area is not None and context.area.type == 'PROPERTIES'
+            and store.get(context)[0] is not None and PV.layout_empty(context) is not None)
+
+
 class AC9_OT_SimPatternEdit(bpy.types.Operator):
     """Edit the pattern under the cursor"""
     bl_idname = "ac9_cloth_sim.pattern_edit"
@@ -3450,21 +3546,29 @@ class AC9_OT_SimPatternEdit(bpy.types.Operator):
                                           ('REMOVE', "Remove Corner", "Remove the corner under the cursor (its two edges become one straight edge)"),
                                           ('CURVE', "Curve / Straighten", "Make the edge under the cursor a curve with two handles, or straight again"),
                                           ('NOTCH', "Add Notch", "Put a notch on the outline under the cursor")], options={'HIDDEN'})
+    # the Tool tab's Actions name what is selected (a pick-style tuple as JSON) instead of the cursor (user 2026-11-29:
+    # an edge's and a corner's right-click rows in the Tool tab too); an edge's point and notch then go at its middle
+    target: bpy.props.StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
 
     @classmethod
     def description(cls, context, props):
-        return {'SPLIT': "Add a corner on the edge under the cursor (seams stay where they are)",
+        return tip({'SPLIT': "Add a corner on the edge under the cursor (seams stay where they are)",
                 'REMOVE': "Remove the corner under the cursor: its two edges become one straight edge (seam ends keep their fraction of it)",
                 'CURVE': "Make the edge under the cursor a curve with two handles, or straight again",
-                'NOTCH': "Put a notch (a matching mark) on the outline under the cursor; X removes it, a drag slides it"}[props.action]
+                'NOTCH': "Put a notch (a matching mark) on the outline under the cursor; X removes it, a drag slides it"}[props.action])
 
     @classmethod
     def poll(cls, context):
-        return AC9_OT_SimPatternDrag.poll(context)
+        return panel_poll(context)
 
     def invoke(self, context, event):
         spec, outlines = store.get(context)
-        h = pick(context, spec, outlines, PV.layout_matrix(context), event.mouse_region_x, event.mouse_region_y)
+        if self.target:
+            h = tuple(json.loads(self.target))
+        elif context.area is None or context.area.type != 'VIEW_3D':
+            return {'CANCELLED'}
+        else:
+            h = pick(context, spec, outlines, PV.layout_matrix(context), event.mouse_region_x, event.mouse_region_y)
         old = S.loads(S.dumps(spec))
         sp = S.loads(S.dumps(spec))
         notch_only = self.action == 'NOTCH' or (self.action == 'REMOVE' and h and h[0] == 'notch')
@@ -3476,7 +3580,7 @@ class AC9_OT_SimPatternEdit(bpy.types.Operator):
                 else:
                     eid, u = h[2], h[3]
                     from .shape_tool import snap_settings
-                    if snap_settings(context)[0] != bool(event.ctrl):      # an edge's middle, the partner's notch
+                    if not self.target and snap_settings(context)[0] != bool(event.ctrl):      # an edge's middle, the partner's notch
                         mmpx = px_to_mm(context, PV.layout_matrix(context), event.mouse_region_x, event.mouse_region_y)
                         eid, u, _ = D.snap_notch(spec, h[1], eid, u, CORNER_PX * mmpx)
 
@@ -3492,7 +3596,9 @@ class AC9_OT_SimPatternEdit(bpy.types.Operator):
                 def edit(x):
                     return D.join_at_corner(x, h[1], h[2])
             elif self.action == 'SPLIT' and h and h[0] == 'iline':
-                q = mouse_mm(context, PV.layout_matrix(context), event.mouse_region_x, event.mouse_region_y)
+                # the Tool tab names the point (the line's or the picked span's middle): ['iline', piece, id, x, y]
+                q = (np.array(h[3:5], float) if self.target and len(h) >= 5 else
+                     mouse_mm(context, PV.layout_matrix(context), event.mouse_region_x, event.mouse_region_y))
 
                 def edit(x):
                     return IL.insert_node(x, h[1], h[2], q)
@@ -3500,22 +3606,27 @@ class AC9_OT_SimPatternEdit(bpy.types.Operator):
                 def edit(x):
                     return IL.delete_node(x, h[1], h[2], h[3])
             elif self.action == 'CURVE' and h and h[0] in ('iline', 'ihandle'):
-                q = mouse_mm(context, PV.layout_matrix(context), event.mouse_region_x, event.mouse_region_y)
-                span = h[3] if h[0] == 'ihandle' else None
+                # the Tool tab names the span (['iline', piece, id, x, y, span]) or the whole line (span -1)
+                named = bool(self.target) and h[0] == 'iline' and len(h) >= 6
+                q = (np.array(h[3:5], float) if named else
+                     mouse_mm(context, PV.layout_matrix(context), event.mouse_region_x, event.mouse_region_y))
+                span = h[3] if h[0] == 'ihandle' else (h[5] if named and h[5] >= 0 else None)
 
                 def edit(x):
+                    if named and h[5] < 0:
+                        return IL.toggle_curve_all(x, h[1], h[2])
                     return IL.toggle_curve(x, h[1], h[2], q, span)
                 it0 = D.internal(D.piece(sp, h[1]), h[2])
                 if not IL.editable(it0) and not it0.get('closed') and IL.fit_error(it0) > 1.0:
-                    self.report({'WARNING'}, rpt("The curve is up to {0} off the line: K first for a closer fit (Ctrl+Z to undo)", U.fmt(context, IL.fit_error(it0))))
+                    self.report({'WARNING'}, MSG.message("The curve is up to {0} off the line: K first for a closer fit (Ctrl+Z to undo)", U.fmt(context, IL.fit_error(it0))))
             elif self.action == 'REMOVE' and h and h[0] in ('iend', 'iline'):
                 if tool_mode(context) == 'EDIT':
-                    self.report({'INFO'}, rpt('Select the whole internal line with Whole Pieces to delete it'))
+                    self.report({'INFO'}, MSG.message('Select the whole internal line with Whole Pieces to delete it'))
                     return {'CANCELLED'}
                 def edit(x):
                     gone = D.delete_internal(x, h[1], h[2])
                     if gone:
-                        self.report({'INFO'}, rpt("Removed the line and its seam(s) {0}", ', '.join(gone)))
+                        self.report({'INFO'}, MSG.message("Removed the line and its seam(s) {0}", MSG.join(', ', gone)))
                     return [h[1]]
             elif self.action == 'CURVE' and h and h[0] in ('edge', 'handle'):
                 pc = D.piece(sp, h[1])
@@ -3527,12 +3638,12 @@ class AC9_OT_SimPatternEdit(bpy.types.Operator):
                         return D.make_curve(x, h[1], h[2])[0]
                     err = D.make_curve(S.loads(S.dumps(spec)), h[1], h[2])[1]
                     if err > 1.0:
-                        self.report({'WARNING'}, rpt("The curve is up to {0} off the edge: split the edge first for a closer fit (Ctrl+Z to undo)", U.fmt(context, err)))
+                        self.report({'WARNING'}, MSG.message("The curve is up to {0} off the edge: split the edge first for a closer fit (Ctrl+Z to undo)", U.fmt(context, err)))
             else:
                 return {'PASS_THROUGH'}
             ch = edit(sp)
         except ValueError as exc:
-            self.report({'WARNING'}, str(exc))
+            self.report({'WARNING'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         bad = D.problems(sp, ch)
         if bad:
@@ -3563,12 +3674,12 @@ class AC9_OT_SimCornerSmooth(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, props):
-        return ("Make the corner smooth: the curve handles either side of it stay on one line (their lengths free), so the outline does not kink there"
-                if props.smooth else "Make the corner sharp again: each handle moves on its own")
+        return (tip("Make the corner smooth: the curve handles either side of it stay on one line (their lengths free), so the outline does not kink there"
+                if props.smooth else "Make the corner sharp again: each handle moves on its own"))
 
     @classmethod
     def poll(cls, context):
-        return AC9_OT_SimPatternDrag.poll(context)
+        return panel_poll(context)
 
     def execute(self, context):
         spec, _ = store.get(context)
@@ -3577,7 +3688,7 @@ class AC9_OT_SimCornerSmooth(bpy.types.Operator):
         try:
             ch = D.set_smooth(sp, self.piece, self.corner, self.smooth)
         except (StopIteration, IndexError, ValueError):
-            self.report({'WARNING'}, rpt("That corner is no longer there"))
+            self.report({'WARNING'}, MSG.message("That corner is no longer there"))
             return {'CANCELLED'}
         bad = D.problems(sp, ch)
         if bad:
@@ -3632,8 +3743,8 @@ class AC9_OT_SimIPointSmooth(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, props):
-        return ("Make the point smooth: the curve handles either side of it stay on one line (their lengths free), so the line does not kink there"
-                if props.smooth else "Make the point sharp again: each handle moves on its own")
+        return (tip("Make the point smooth: the curve handles either side of it stay on one line (their lengths free), so the line does not kink there"
+                if props.smooth else "Make the point sharp again: each handle moves on its own"))
 
     @classmethod
     def poll(cls, context):
@@ -3646,7 +3757,7 @@ class AC9_OT_SimIPointSmooth(bpy.types.Operator):
         try:
             ch = IL.set_smooth(sp, self.piece, self.line, self.vertex, self.smooth)
         except (StopIteration, IndexError, KeyError, ValueError):
-            self.report({'WARNING'}, rpt("That point is no longer there"))
+            self.report({'WARNING'}, MSG.message("That point is no longer there"))
             return {'CANCELLED'}
         bad = D.problems(sp, ch) + D.internal_problems(sp, self.piece, [self.line])
         if bad:
@@ -3660,7 +3771,7 @@ class AC9_OT_SimIPointSmooth(bpy.types.Operator):
 
 
 class AC9_OT_SimPatternRotate(bpy.types.Operator):
-    """Rotate the pattern piece under the cursor about its center (type degrees, Shift: 15 degree steps); the garment keeps hanging as it was"""
+    """Rotate the whole pattern piece about its center (type degrees, Shift: 15 degree steps); its direction follows in 3D"""
     bl_idname = "ac9_cloth_sim.pattern_rotate"
     bl_label = "Rotate Piece"
     bl_options = {'REGISTER', 'UNDO', 'BLOCKING'}
@@ -3840,7 +3951,7 @@ class AC9_OT_SimPatternScale(bpy.types.Operator):
         current_text = store.text(context)
         if (current_text is None or self.owner_scene != str(context.scene.session_uid)
                 or self.owner_text != str(current_text.session_uid)):
-            self.report({'WARNING'}, rpt("The pattern changed during this edit; start the edit again"))
+            self.report({'WARNING'}, MSG.message("The pattern changed during this edit; start the edit again"))
             return {'CANCELLED'}
         spec, _ = store.get(context)
         if not self.piece or not any(p['name'] == self.piece for p in spec['pieces']):
@@ -3850,14 +3961,14 @@ class AC9_OT_SimPatternScale(bpy.types.Operator):
         try:
             names = self._apply(sp, self.factor)
         except ValueError as exc:
-            self.report({'WARNING'}, str(exc))
+            self.report({'WARNING'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         bad = D.problems(sp, names)
         if bad:
-            self.report({'WARNING'}, rpt("Not applied: ") + bad[0])
+            self.report({'WARNING'}, MSG.message("Not applied: ") + bad[0])
             return {'CANCELLED'}
         msg = commit(context, sp, names, old_spec=old)
-        self.report({'INFO'}, rpt("Scaled {0} x{1:.3f}", self.piece, self.factor) + (rpt("; {0}", msg) if msg else "")
+        self.report({'INFO'}, MSG.message("Scaled {0} x{1:.3f}", self.piece, self.factor) + (MSG.message("; {0}", msg) if msg else "")
                    )
         return {'FINISHED'}
 
@@ -3872,10 +3983,10 @@ class AC9_OT_SimPatternScale(bpy.types.Operator):
             self._end(context)
             if dr['bad'] or abs(self.factor - 1.0) < 1e-6:
                 if dr['bad']:
-                    self.report({'WARNING'}, rpt("Not applied: ") + dr['bad'][0])
+                    self.report({'WARNING'}, MSG.message("Not applied: ") + dr['bad'][0])
                 return {'CANCELLED'}
             msg = commit(context, dr['preview'], dr['names'], old_spec=self.spec, owner=self._owner)
-            self.report({'INFO'}, rpt("Scaled {0} x{1:.3f}", self.piece, self.factor) + (rpt("; {0}", msg) if msg else "")
+            self.report({'INFO'}, MSG.message("Scaled {0} x{1:.3f}", self.piece, self.factor) + (MSG.message("; {0}", msg) if msg else "")
                        )
             return {'FINISHED'}
         elif event.value == 'PRESS' and event.type in {'ESC', 'RIGHTMOUSE'}:
@@ -3927,7 +4038,7 @@ class AC9_OT_SimPatternTransform(bpy.types.Operator):
         elif self.tool == 'TRANSFORM':
             self.P, self.L = whole_selection(context,self.spec)
             if not self.P and not self.L:
-                self.report({'INFO'},rpt('Select a piece or internal line first'))
+                self.report({'INFO'},MSG.message('Select a piece or internal line first'))
                 return {'CANCELLED'}
             self.c = D.group_center(self.spec, self.P, self.L)
             names = set(self.P) | {n for n, _ in self.L}
@@ -4104,7 +4215,7 @@ class AC9_OT_SimPatternTransform(bpy.types.Operator):
             self._end(context)
             if dr['bad'] or same:
                 if dr['bad']:
-                    self.report({'WARNING'}, rpt("Not applied: ") + dr['bad'][0])
+                    self.report({'WARNING'}, MSG.message("Not applied: ") + dr['bad'][0])
                 return {'CANCELLED'}
             msg = commit(context, dr['preview'], dr['names'], old_spec=self.spec, rigid=self.rigid, owner=self._owner)
             _remember_drag_frame(context,dr)
@@ -4134,7 +4245,7 @@ class AC9_WT_TransformPattern(bpy.types.WorkSpaceTool):
     bl_description = ("Pick whole pieces and internal lines (click, Shift adds, drag from nothing: box) and move, "
                       "rotate or scale them together. G: move, R: rotate, S: scale about the middle of what is picked, "
                       "Shift+D: copy pieces, F2: name a piece. Corners, edges and the points of a line: Edit Pieces")
-    bl_icon = "ops.transform.transform"
+    bl_icon = _IC.tool_icon(bl_idname)
     # Blender's move or rotate gizmo on what is picked (user 2026-11-17): on a placed piece, on a dressed piece's
     # handle; none on the flat pattern (locked). Shown where the view's Object Gizmos are on (the Work Screen turns
     # them on), one kind at a time: the Gizmo switch in the header, W (user 2026-11-19). A click off the gizmo also runs Blender's select as the fallback: selection.watch puts it back.
@@ -4165,12 +4276,16 @@ class AC9_WT_TransformPattern(bpy.types.WorkSpaceTool):
         if parameter_header(context,layout):return
         if context.scene.ac9_cloth_sim.sync_pending:    # 3D Follows Edits off and edits waiting (AC9 Run)
             layout.label(text=tx("3D not updated"), icon='ERROR')
-        layout.label(text_ctxt=CTX, text=tx("Works on: ") + tx("pieces and internal lines"), icon='INFO')
-        row = layout.row(align=True)
-        row.label(text_ctxt=CTX, text="Gizmo (W):")
-        row.prop(context.scene.ac9_cloth_sim, "whole_gizmo", expand=True, text_ctxt=CTX)
-        layout.label(text_ctxt=CTX, text="click: select (Shift adds)  drag: move  G move  R rotate  S scale")
-        layout.label(text_ctxt=CTX, text="right-click: menu   corners and points: Edit Pieces")
+        # the gizmo is the 3D view's: in the Work Screen its switch is in the 3D header (ui._header_tool_settings)
+        if TB._work_view(context) != 'PATTERN':
+            draw_gizmo_switch(layout, context)
+        layout.label(text_ctxt=CTX, text=tx(TP.HEADER_HINTS['TRANSFORM_PATTERN']))
+
+
+def draw_gizmo_switch(layout, context):
+    """Whole Pieces' Gizmo (W): move or rotate, two icons (the 3D header is narrow)."""
+    row = layout.row(align=True)
+    row.prop(context.scene.ac9_cloth_sim, "whole_gizmo", expand=True, icon_only=True, text_ctxt=CTX)
 
 
 # Whole Pieces' keys, for the Pattern panel's Keys (ui.draw_keys)
@@ -4199,7 +4314,7 @@ class AC9_WT_EditPattern(bpy.types.WorkSpaceTool):
                       "notch, C: curve / straighten an edge, N: put a notch, double-click: select the whole piece. "
                       "Right-click: everything for what is under the cursor (darts, slash and spread, cut, parallel "
                       "line). Whole pieces: Whole Pieces")
-    bl_icon = "ops.gpencil.edit_bend"
+    bl_icon = _IC.tool_icon(bl_idname)
     bl_widget = None
     bl_keymap = (
         ("ac9_cloth_sim.pattern_hover", {"type": 'MOUSEMOVE', "value": 'ANY'}, None),
@@ -4234,10 +4349,8 @@ class AC9_WT_EditPattern(bpy.types.WorkSpaceTool):
         # review REVIEW_fable_tool_hints_2026-10-23: the 14 items ran past the header's one row)
         if context.scene.ac9_cloth_sim.sync_pending:    # 3D Follows Edits off and edits waiting (AC9 Run)
             layout.label(text=tx("3D not updated"), icon='ERROR')
-        layout.label(text=tx(TP.EDIT_HEADER))
         h = _state.get('hover')
         layout.label(text=tx(HOVER_KEYS.get(h[0] if h else None, "")))
-        layout.label(text=tx(TP.EDIT_MENU_HINT))
 
 
 # the header's keys by what is under the cursor (pick's kinds); None: nothing under it
@@ -4387,7 +4500,7 @@ class _DrawPoints:
             self.report({'WARNING'}, bad[0])
             return {'CANCELLED'}
         commit(context, spec, [nm])
-        self.report({'INFO'}, rpt("Added piece {0}", nm))
+        self.report({'INFO'}, MSG.message("Added piece {0}", nm))
         return {'FINISHED'}
 
     def modal(self, context, event):
@@ -4485,8 +4598,8 @@ class AC9_OT_SimDrawLine(_DrawPoints, bpy.types.Operator):
             return {'CANCELLED'}
         msg = commit(context, spec, [self.on], old_spec=old)
         notes = D.internal_mesh_notes(spec, self.on, context.scene.ac9_cloth_sim.mesh_size, [lid])
-        self.report({'WARNING'} if notes else {'INFO'}, rpt("Added line {0} on {1}", lid, self.on)
-                    + (rpt("; {0}", notes[0]) if notes else "") + (rpt("; {0}", msg) if msg else ""))
+        self.report({'WARNING'} if notes else {'INFO'}, MSG.message("Added line {0} on {1}", lid, self.on)
+                    + (MSG.message("; {0}", notes[0]) if notes else "") + (MSG.message("; {0}", msg) if msg else ""))
         return {'FINISHED'}
 
     def modal(self, context, event):
@@ -4500,7 +4613,7 @@ class AC9_OT_SimDrawLine(_DrawPoints, bpy.types.Operator):
                                                        and _inside(outlines[pc['name']].B, q)),
                                                       None))
             if hit is None:
-                self.report({'WARNING'}, "Start the line on a piece")
+                self.report({'WARNING'}, MSG.message("Start the line on a piece"))
                 return {'RUNNING_MODAL'}
             self.on = hit
             self.pts.append(q)
@@ -4574,7 +4687,7 @@ class AC9_OT_SimMatchLength(bpy.types.Operator):
         sp = S.loads(S.dumps(spec))
         sm = self._seam(context,sp)
         if sm is None:
-            raise ValueError(rpt("No active seam"))
+            raise MSG.error(ValueError, "No active seam")
         ch, l0, l1, tg = D.match_side_length(sp, sm['id'], self.side, self.ease * 1000.0, self.end)
         bad = D.problems(sp, ch)
         if bad:
@@ -4592,10 +4705,10 @@ class AC9_OT_SimMatchLength(bpy.types.Operator):
         try:
             sp, ch, sm, l0, l1 = self._make(context, spec)
         except ValueError as exc:
-            self.report({'WARNING'}, str(exc))
+            self.report({'WARNING'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         msg = commit(context, sp, ch, old_spec=old)
-        self.report({'INFO'}, rpt("{0} side {1}: {2} -> {3}", sm['id'], self.side.upper(), U.fmt(context, l0), U.fmt(context, l1)) + (rpt("; {0}", msg) if msg else ""))
+        self.report({'INFO'}, MSG.message("{0} side {1}: {2} -> {3}", sm['id'], self.side.upper(), U.fmt(context, l0), U.fmt(context, l1)) + (MSG.message("; {0}", msg) if msg else ""))
         return {'FINISHED'}
 
 
@@ -4627,7 +4740,7 @@ class AC9_OT_SimExportDXF(bpy.types.Operator):
         path = bpy.path.ensure_ext(bpy.path.abspath(self.filepath), ".dxf")
         names = None if self.only_on else [p['name'] for p in spec['pieces']]
         sm = dxf_out.write(spec, path, pieces=names)
-        self.report({'INFO'}, rpt("Wrote {0} pieces, {1} corners, {2} internal lines to {3}", sm['pieces'], sm['turn_points'], sm['internal_lines'], path))
+        self.report({'INFO'}, MSG.message("Wrote {0} pieces, {1} corners, {2} internal lines to {3}", sm['pieces'], sm['turn_points'], sm['internal_lines'], path))
         return {'FINISHED'}
 
 
@@ -4650,13 +4763,14 @@ class AC9_OT_SimImportDXF(bpy.types.Operator):
         try:
             spec, rep = dxf_in.read(bpy.path.abspath(self.filepath))
         except Exception as exc:
-            self.report({'ERROR'}, rpt("Could not read the DXF: {0}", exc))
+            self.report({'ERROR'}, MSG.message("Could not read the DXF: {0}", exc))
             return {'CANCELLED'}
-        ST.set_mm_if_default(context)
         store.new_text(context, spec['name'])
         store.put(context, spec)
         spec, outlines = store.get(context)
         PV.rebuild(context, spec, outlines, switch_document=True)
+        from . import placement as PL
+        PL.garment_started(context)       # units and, with a body set, the guides
         overlay.invalidate()
         for a in context.screen.areas if context.screen else ():
             a.tag_redraw()
@@ -4664,8 +4778,8 @@ class AC9_OT_SimImportDXF(bpy.types.Operator):
                                               ('skipped_sizes', "other sizes"), ('no_outline', "blocks without outline"))
                 if rep[k]]
         self.report({'WARNING'} if left else {'INFO'},
-                    rpt("{0} pieces, {1} internal lines, {2} notches; no seams", rep['pieces'], rep['internals'], rep['notches'])
-                    + (rpt("; not read: {0}", ', '.join(left)) if left else ""))
+                    MSG.message("{0} pieces, {1} internal lines, {2} notches; no seams", rep['pieces'], rep['internals'], rep['notches'])
+                    + (MSG.message("; not read: {0}", MSG.join(', ', left)) if left else ""))
         return {'FINISHED'}
 
 
@@ -4696,24 +4810,25 @@ class AC9_OT_SimImportSVG(bpy.types.Operator):
         try:
             spec, rep = svg_in.read(bpy.path.abspath(self.filepath), units=self.units)
         except Exception as exc:
-            self.report({'ERROR'}, rpt("Could not read the SVG: {0}", exc))
+            self.report({'ERROR'}, MSG.message("Could not read the SVG: {0}", exc))
             return {'CANCELLED'}
-        ST.set_mm_if_default(context)
         store.new_text(context, spec['name'])
         store.put(context, spec)
         spec, outlines = store.get(context)
         PV.rebuild(context, spec, outlines, switch_document=True)
+        from . import placement as PL
+        PL.garment_started(context)       # units and, with a body set, the guides
         overlay.invalidate()
         for a in context.screen.areas if context.screen else ():
             a.tag_redraw()
-        left = [f"{rep[k]} {rpt(t)}" for k, t in (('grain_lines', "grain lines"), ('marks', "marks"),
+        left = [MSG.message("{0} {1}", rep[k], MSG.message(t)) for k, t in (('grain_lines', "grain lines"), ('marks', "marks"),
                                               ('help', "construction lines"), ('outside', "lines outside the pieces"))
                 if rep[k]]
-        msg = (rpt("{0} pieces, {1} internal lines, {2} notches; no seams", rep['pieces'], rep['internals'], rep['notches'])
-               + rpt("; 1 unit = {0:.4f} mm ({1})", rep['units_mm_per'], rep['units_from']))
+        msg = (MSG.message("{0} pieces, {1} internal lines, {2} notches; no seams", rep['pieces'], rep['internals'], rep['notches'])
+               + MSG.message("; 1 unit = {0:.4f} mm ({1})", rep['units_mm_per'], rep['units_from']))
         if rep['seam_allowance']:
-            msg += rpt("; cut lines left out: {0}", rep['seam_allowance'])
-        self.report({'WARNING'} if left else {'INFO'}, msg + (rpt("; not read: {0}", ', '.join(left)) if left else ""))
+            msg += MSG.message("; cut lines left out: {0}", rep['seam_allowance'])
+        self.report({'WARNING'} if left else {'INFO'}, msg + (MSG.message("; not read: {0}", MSG.join(', ', left)) if left else ""))
         return {'FINISHED'}
 
 
@@ -4733,13 +4848,14 @@ class AC9_OT_SimNewPattern(bpy.types.Operator):
     def execute(self, context):
         from . import shape_tool as ST
         spec = S.new_spec(self.name or "Garment")
-        ST.set_mm_if_default(context)
         store.new_text(context, spec['name'])
         store.put(context, spec)
         # Clear the previous garment's piece objects as the imports do: left on the pattern, they read as pieces
         # of the new garment though nothing can pick them (they point at the previous spec Text).
         spec, outlines = store.get(context)
         PV.rebuild(context, spec, outlines, switch_document=True)
+        from . import placement as PL
+        PL.garment_started(context)       # units and, with a body set, the guides
         overlay.invalidate()
         return {'FINISHED'}
 
@@ -4821,17 +4937,17 @@ class AC9_OT_SimDeletePiece(bpy.types.Operator):
             try:
                 update(*args)
             except Exception as exc:
-                note = '; '.join(x for x in (note, tx("Pattern saved; {0} not updated: {1}", label, exc)) if x)
-        message = rpt("Deleted {0} piece(s) and {1} seam(s)", len(names), len(gone))
+                note = MSG.join('; ', (x for x in (note, MSG.message("Pattern saved; {0} not updated: {1}", label, exc)) if x))
+        message = MSG.message("Deleted {0} piece(s) and {1} seam(s)", len(names), len(gone))
         if note:
-            context.scene.ac9_cloth_sim.dress_status = note
-            message += rpt("; {0}", note)
+            MSG.set_status(context.scene.ac9_cloth_sim, note)
+            message += MSG.message("; {0}", note)
         self.report({'WARNING'} if note else {'INFO'}, message)
         return {'FINISHED'}
 
 
 class AC9_OT_SimDeleteInternal(bpy.types.Operator):
-    """Delete the picked internal line, with the seams sewn along it and its fold"""
+    """Delete the picked internal lines, with the seams sewn along them and their folds"""
     bl_idname = "ac9_cloth_sim.delete_internal"
     bl_label = "Delete Internal Line"
     bl_options = {'REGISTER', 'UNDO'}
@@ -4845,27 +4961,39 @@ class AC9_OT_SimDeleteInternal(bpy.types.Operator):
     def execute(self, context):
         spec, _ = store.get(context)
         if TB.tool_policy(context)['domain'] != 'whole':
-            self.report({'INFO'},rpt('Select the whole internal line with Whole Pieces to delete it'))
+            self.report({'INFO'},MSG.message('Select the whole internal line with Whole Pieces to delete it'))
             return {'CANCELLED'}
         if bool(self.piece) != bool(self.line):return {'CANCELLED'}
         explicit = bool(self.piece and self.line)
-        target = (self.piece,self.line) if explicit else (selected_internal(context,spec) or ())[:2]
+        picked = whole_selection(context,spec)[1]
+        # the lines picked whole go together, as the selected pieces do (user 2026-11-29); a line named by a menu row
+        # alone unless it is one of them
+        if explicit:
+            targets = picked if (self.piece,self.line) in picked and len(picked) > 1 else [(self.piece,self.line)]
+        else:
+            targets = picked
         visible = VV.pattern_names(context,spec)
-        if len(target)!=2 or target[0] not in visible:
+        if not targets:
             return {'CANCELLED'}
-        name,lid = target
-        pc = next((p for p in spec['pieces'] if p['name']==name),None)
-        if pc is None or not any(it['id']==lid for it in pc.get('internals',[])):
-            return {'CANCELLED'}
-        if not explicit and target not in whole_selection(context,spec)[1]:
-            return {'CANCELLED'}
+        for name,lid in targets:
+            pc = next((p for p in spec['pieces'] if p['name']==name),None)
+            if name not in visible or pc is None or not any(it['id']==lid for it in pc.get('internals',[])):
+                return {'CANCELLED'}
         old = S.loads(S.dumps(spec))
         sp = S.loads(S.dumps(spec))
-        gone = D.delete_internal(sp, name, lid)
-        msg = commit(context, sp, [name], old_spec=old)
+        gone, done = [], []
+        for name,lid in targets:
+            pc = D.piece(sp, name)
+            if not any(it['id']==lid for it in pc.get('internals',[])):
+                continue                    # its mirror, deleted with a line before it
+            gone += D.delete_internal(sp, name, lid)
+            done.append(lid)
+        gone = list(dict.fromkeys(gone))
+        msg = commit(context, sp, list(dict.fromkeys(n for n,_l in targets)), old_spec=old)
         select_internal(context)
-        self.report({'INFO'}, rpt("Removed line {0}", lid) + (rpt(" and its seam(s) {0}", ', '.join(gone)) if gone else "")
-                    + (rpt("; {0}", msg) if msg else ""))
+        head = MSG.message("Removed line {0}", done[0]) if len(done) == 1 else MSG.message("Removed {0} internal lines", len(done))
+        self.report({'INFO'}, head + (MSG.message(" and its seam(s) {0}", MSG.join(', ', gone)) if gone else "")
+                    + (MSG.message("; {0}", msg) if msg else ""))
         return {'FINISHED'}
 
 
@@ -4894,7 +5022,7 @@ class AC9_OT_SimCutOut(bpy.types.Operator):
         spec, _ = store.get(context)
         t = self._target(context, spec)
         if t is None:
-            self.report({'WARNING'}, "Pick a closed internal shape first")
+            self.report({'WARNING'}, MSG.message("Pick a closed internal shape first"))
             return {'CANCELLED'}
         name, lid, it = t
         on = not it.get('hole')
@@ -4903,10 +5031,10 @@ class AC9_OT_SimCutOut(bpy.types.Operator):
         try:
             names = D.set_hole(sp, name, lid, on)
         except ValueError as e:
-            self.report({'WARNING'}, str(e))
+            self.report({'WARNING'}, MSG.exception_message(e))
             return {'CANCELLED'}
         msg = commit(context, sp, names, old_spec=old)
-        self.report({'INFO'}, rpt("{0} on {1}: cut out", lid, name) if on else rpt("{0} on {1}: filled", lid, name))
+        self.report({'INFO'}, MSG.message("{0} on {1}: cut out", lid, name) if on else MSG.message("{0} on {1}: filled", lid, name))
         if msg:
             self.report({'INFO'}, msg)
         return {'FINISHED'}
@@ -4928,9 +5056,9 @@ class AC9_OT_SimCloneShape(CopyPlacement, bpy.types.Operator):
     @classmethod
     def description(cls, context, props):
         if props.sew:
-            return tx("Make a new piece from the closed internal shape and sew its edges to the shape (a pocket sewn "
+            return tip("Make a new piece from the closed internal shape and sew its edges to the shape (a pocket sewn "
                       "on where it was drawn). Where the piece is placed, the new piece goes onto it (Part to Seam)")
-        return tx(cls.__doc__)
+        return tip(cls.__doc__)
 
     @classmethod
     def poll(cls, context):
@@ -4939,7 +5067,7 @@ class AC9_OT_SimCloneShape(CopyPlacement, bpy.types.Operator):
     def _copy_build(self, context, spec):
         t = self._target(context, spec)
         if t is None:
-            raise ValueError(tx("Pick a closed internal shape first"))
+            raise MSG.error(ValueError, "Pick a closed internal shape first")
         name, lid, _ = t
         sp = S.loads(S.dumps(spec))
         try:
@@ -4965,14 +5093,14 @@ class AC9_OT_SimCloneShape(CopyPlacement, bpy.types.Operator):
         SEL.apply(context, names, 'SET', active=nm, view='pattern')
         from . import tool_tab
         tool_tab.piece_clicked(context)
-        self.report({'INFO'}, rpt("Added piece {0} from {1} on {2}", nm, lid, name))
+        self.report({'INFO'}, MSG.message("Added piece {0} from {1} on {2}", nm, lid, name))
         # sewn on: onto its piece in 3D when that is placed or worn (Part to Seam, user 2026-10-28); else Place it
         if (self.sew and context.area is not None and context.area.type == 'VIEW_3D'
                 and bpy.ops.ac9_cloth_sim.move_to_seam.poll()):
             try:
                 bpy.ops.ac9_cloth_sim.move_to_seam('INVOKE_DEFAULT', True)
             except RuntimeError as e:
-                self.report({'WARNING'}, str(e))
+                self.report({'WARNING'}, MSG.exception_message(e))
         return {'FINISHED'}
 
 
@@ -5078,14 +5206,12 @@ class AC9_OT_SimDeleteSelected(bpy.types.Operator):
             visible=VV.pattern_names(context,spec)
             raw_lines=[(n,l) for k,n,l in picked_lines(spec) if k=='iline' and n in visible]
             if P and raw_lines:
-                self.report({'INFO'},rpt('Select one whole internal line to delete'))
+                self.report({'INFO'},MSG.message('Delete the pieces and the internal lines separately'))
                 return {'CANCELLED'}
-            if len(L)==1 and not P:
-                return bpy.ops.ac9_cloth_sim.delete_internal(piece=L[0][0],line=L[0][1])
+            if L and not P:
+                return bpy.ops.ac9_cloth_sim.delete_internal()
             if P and not L:
                 return bpy.ops.ac9_cloth_sim.delete_piece('INVOKE_DEFAULT',names=json.dumps(P))
-            if L:
-                self.report({'INFO'},rpt('Select one whole internal line to delete'))
             return {'CANCELLED'}
         if spec is not None and AC9_OT_SimPatternDrag.poll(context):
             h = pick(context, spec, outlines, PV.layout_matrix(context), event.mouse_region_x, event.mouse_region_y)
@@ -5093,7 +5219,7 @@ class AC9_OT_SimDeleteSelected(bpy.types.Operator):
                 return bpy.ops.ac9_cloth_sim.pattern_edit('INVOKE_DEFAULT', action='REMOVE')
         if domain == 'element':
             if selected_internal(context,spec) is not None:
-                self.report({'INFO'},rpt('Select the whole internal line with Whole Pieces to delete it'))
+                self.report({'INFO'},MSG.message('Select the whole internal line with Whole Pieces to delete it'))
             return {'CANCELLED'}
         kind = tool_tab.resolve(context, spec) if spec is not None else None
         if kind == 'SEAM' and domain != 'seam':
@@ -5107,14 +5233,14 @@ class AC9_OT_SimDeleteSelected(bpy.types.Operator):
             return bpy.ops.ac9_cloth_sim.measure_delete()
         if kind == 'INTERNAL':
             if domain == 'element':
-                self.report({'INFO'}, rpt('Select the whole internal line with Whole Pieces to delete it'))
+                self.report({'INFO'}, MSG.message('Select the whole internal line with Whole Pieces to delete it'))
                 return {'CANCELLED'}
             return bpy.ops.ac9_cloth_sim.delete_internal()
         if kind == 'SEAM':
             return bpy.ops.ac9_cloth_sim.seam_edit(action='DELETE')
         if kind == 'PIECE':
             return bpy.ops.ac9_cloth_sim.delete_piece('INVOKE_DEFAULT')
-        self.report({'INFO'}, "Nothing picked to delete")
+        self.report({'INFO'}, MSG.message("Nothing picked to delete"))
         return {'CANCELLED'}           # an AC9 tool's X never deletes the objects (Blender's own X does)
 
 
@@ -5140,6 +5266,17 @@ def _store_internal_fold(context, selected, candidate):
     return True
 
 
+def _refold_entered(context, piece, line, value):
+    from . import place_fold as PF
+    answer = PF.refold_pair(context, piece, line, value)
+    if answer is not None and not answer[0]:
+        # The angle is accepted even when the placed preview refuses it. Keep that mismatch visible.
+        from . import shape_sync
+        if shape_sync.line_can_turn(context, store.get(context)[0], piece, line):
+            context.scene.ac9_cloth_sim.sync_pending = True
+    return answer
+
+
 def _fold_set(self, v):
     context = bpy.context
     spec, _ = store.get(context)
@@ -5154,7 +5291,7 @@ def _fold_set(self, v):
         if not _store_internal_fold(context, s, spec):
             return
         if abs(v) > 1e-6:
-            PF.refold_pair(context, s[0], s[1], float(v))
+            _refold_entered(context, s[0], s[1], float(v))
             overlay.invalidate()
         return
     old = next((f for f in spec.get('folds', []) if f.get('piece') == s[0] and f.get('line') == s[1]), {})
@@ -5169,7 +5306,7 @@ def _fold_set(self, v):
     # folded on the adjusted shape already: folded again now, the same side (user 2026-10-23); the twin's line the same
     # (user 2026-10-25)
     from . import place_fold as PF
-    PF.refold_pair(context, s[0], s[1], float(v))
+    _refold_entered(context, s[0], s[1], float(v))
     overlay.invalidate()
 
 
@@ -5370,7 +5507,7 @@ def draw_gaps(layout, context, spec, g):
         op.kind = 'IPOINT'
 
 
-NUMERIC_INPUT = "Numeric Input..."     # the button and the right-click row: one name
+NUMERIC_INPUT = "Numeric Input"     # the button and the right-click row: one name
 
 
 def draw_move_by_number(layout, context, spec):
@@ -5453,7 +5590,7 @@ class AC9_OT_SimExtendOutline(bpy.types.Operator):
         selected = {}
         for kind, name, edge in json.loads(self.items):
             if kind != 'edge':
-                raise ValueError(rpt('Select an outline edge to extend'))
+                raise MSG.error(ValueError, 'Select an outline edge to extend')
             selected.setdefault(name, []).append(edge)
         return selected
 
@@ -5474,9 +5611,9 @@ class AC9_OT_SimExtendOutline(bpy.types.Operator):
         self._before = copy.deepcopy(before)
         try:
             selected = self._selection()
-            if not selected:raise ValueError(rpt('Select an outline edge to extend'))
+            if not selected:raise MSG.error(ValueError, 'Select an outline edge to extend')
         except (ValueError, KeyError, TypeError) as exc:
-            self.report({'WARNING'}, str(exc));return {'CANCELLED'}
+            self.report({'WARNING'}, MSG.exception_message(exc));return {'CANCELLED'}
         self.move_x = self.move_y = 0.0
         self.method='WIDTH';self.axis='Y';self.distance=0.0;self.join='MITER'
         self.move_seams = False
@@ -5520,7 +5657,7 @@ class AC9_OT_SimExtendOutline(bpy.types.Operator):
             sp,names,_=self._result(context)
             note=commit(context,sp,names,old_spec=before,owner=getattr(self,'_owner',None))
         except (ValueError, KeyError, StopIteration, TypeError) as exc:
-            self.report({'WARNING'},str(exc));return {'CANCELLED'}
+            self.report({'WARNING'},MSG.exception_message(exc));return {'CANCELLED'}
         if note:self.report({'INFO'},note)
         return {'FINISHED'}
 
@@ -5724,7 +5861,7 @@ class AC9_OT_SimSetGap(bpy.types.Operator):
                 continue
             h, u = self._hit(spec, self.rays[k])
             if h is None:
-                raise ValueError(rpt("Nothing that way"))
+                raise MSG.error(ValueError, "Nothing that way")
             d = d + u * (h - self.gaps[k] * 1000.0)
             changed.append(k)
         if changed and D.symmetric_edit(D.piece(spec, self.piece)) is not None:
@@ -5738,7 +5875,7 @@ class AC9_OT_SimSetGap(bpy.types.Operator):
                 move_lines(sp, its, delta)
                 hs = [self._hit(sp, self.rays[k])[0] for k in changed]
                 if any(h is None for h in hs):
-                    raise ValueError(rpt("Nothing that way"))
+                    raise MSG.error(ValueError, "Nothing that way")
                 return np.asarray(hs)
 
             target = np.array([self.gaps[k] * 1000.0 for k in changed])
@@ -5766,7 +5903,7 @@ class AC9_OT_SimSetGap(bpy.types.Operator):
                 else:
                     break
             if np.abs(target - distances(d)).max() >= 0.001:
-                raise ValueError(rpt("The distances cannot all be reached"))
+                raise MSG.error(ValueError, "The distances cannot all be reached")
         return d
 
     def _apply(self, spec, d, light=False):
@@ -5832,7 +5969,7 @@ class AC9_OT_SimSetGap(bpy.types.Operator):
                 return {'CANCELLED'}
             sp, ch = self._apply(spec, d)
         except ValueError as exc:
-            self.report({'WARNING'}, str(exc))
+            self.report({'WARNING'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         msg = commit(context, sp, ch, old_spec=spec)
         if msg:
@@ -5863,12 +6000,21 @@ def draw_edges_tab(layout, context):
         col.label(text=tx("Corners: {0}", ncor), icon='VERTEXSEL')
     if npts:                                       # internal lines' points (user 2026-11-17)
         col.label(text=tx("Points: {0}", npts), icon='VERTEXSEL')
-    draw_move_by_number(col, context, spec)
     col.label(text_ctxt=CTX, text="Shift+click: add / take out", icon='INFO')
+    # the right-click menu's rows for the first picked edge (Numeric Input takes all that is picked), always open
+    # (user 2026-11-29); corners or points alone: Numeric Input as before
+    # the right-click menu's rows of the first picked edge or corner, always open (user 2026-11-29: an edge's and a
+    # corner's too, not only a piece's); points of internal lines alone: Numeric Input as before
+    from . import tool_tab as TT_
+    hits = selected_hits(spec)
+    if hits:
+        TT_.draw_actions(col, context, spec, hits[:1])
+    else:
+        draw_move_by_number(col, context, spec)
 
 
 def draw_internal_tab(layout, context):
-    """The Tool tab's AC9 Internal Line: the picked line's fold, elastic, the seams along it, Cut and Delete."""
+    """The Tool tab's AC9 Internal Line: the picked line's Actions, fold and elastic."""
     spec, _ = store.get(context)
     s = selected_internal(context, spec)
     if s is None:
@@ -5876,21 +6022,31 @@ def draw_internal_tab(layout, context):
     name, lid, it = s
     col = layout.column()
     from .shape_tool import fmt
-    col.label(text=f"{name[:16]}  {lid}  ({fmt(context, S.polyline_len(it['pts']))})", icon='IPO_LINEAR',
-              translate=False)
+    # the same grammar on the three line panels (edges, internal lines, seams; Fable a-9, 2026-11-29): who and how
+    # long on top, the length on the right -> Actions -> Simulation Properties -> Experimental
+    r = col.row()
+    r.label(text=f"{name[:16]}  {lid}", icon='IPO_LINEAR', translate=False)
+    sub = r.row()
+    sub.alignment = 'RIGHT'
+    length = fmt(context, S.polyline_len(it['pts']))
+    sub.label(text=length, translate=False)
     hole = bool(it.get('hole'))
     # while Live / Local Sim runs it takes the fold angle, its direction and end taper at once; Turns, Layers, the
     # line's elastic and a hole are read when a run starts, so they are grayed (user 2026-11-16)
     from . import ui as U
     L = U.live_running()
-    if it.get('closed'):            # a closed shape: a hole or not, pressed while it is one (user 2026-10-28)
-        # a hole or not is the shape's state, kept here; Clone as Pattern is a right-click item (the Tool tab holds
-        # values, the menu the verbs; user 2026-11-11)
-        hr = col.row()
-        hr.enabled = not L
-        op = hr.operator("ac9_cloth_sim.cut_out", text=tx("Convert to Hole"), icon='SELECT_SUBTRACT', depress=hole)
-        op.piece, op.line = name, lid
-    f = col.column()
+    # a hole says so in the Simulation Properties' summary; Fill Hole is in the Actions (user 2026-11-29)
+    # the right-click menu's rows, always open (user 2026-11-29: one table with the menu; Add Point and Curve act on
+    # the picked span or the line's middle, as an edge's do)
+    from . import tool_tab as TT_
+    TT_.draw_actions(col, context, spec, [('iline', name, lid)], enabled=not L)
+    ang = context.scene.ac9_iline_fold
+    summary = (tx("A hole") if hole else
+               (f"{abs(ang):.0f}°" if abs(ang) > 1e-6 else tx("Flat")))
+    body = TT_.fold(col, "ac9_cloth_sim_iline_sim", "Simulation", summary, default_closed=False)
+    if body is None:
+        return
+    f = body.column()
     f.enabled = not hole            # a hole has no cloth to fold or shrink
     f.use_property_split = True
     f.use_property_decorate = False
@@ -5930,10 +6086,6 @@ def draw_internal_tab(layout, context):
     from . import place_fold as PF
     if abs(context.scene.ac9_iline_fold) > 1e-6:
         PF.draw_why(f, context, name, lid)
-        # One-layer simulation is experimental; keep saved settings, but expose its controls only by opt-in.
-        if _experimental():
-            _draw_side_choices(f, context.scene, "ac9_iline_fold_layers", "Layers", 'BOTH',
-                               not partial and FE.enabled("ac9_iline_fold_layers", L, folded))
         if partial:
             f.label(text=tx("Stops inside the piece: no A / B"), icon='INFO')
         elif PF.named_apart(spec, name, lid):
@@ -5950,17 +6102,18 @@ def draw_internal_tab(layout, context):
     er = f.row()
     er.enabled = not L              # a line's elastic is read when a run starts (a whole piece's acts at once)
     er.prop(context.scene, "ac9_iline_elastic", text=tx("Elastic"))
-    sewn = [sm['id'] for sm in spec['seams'] if any(sm[k]['piece'] == name and sm[k].get('line') == lid
-                                                    for k in ('a', 'b'))]
-    if sewn:
-        col.label(text_ctxt=CTX, text="Sewn along it:")
-        g = col.grid_flow(columns=3, align=True)
-        for sid in sewn[:9]:
-            g.operator("ac9_cloth_sim.pick_seam", text=sid).seam = sid
-    # Cut and Delete are right-click items and keys (X): the Tool tab holds the line's values (user 2026-11-11)
-    gc = col.column()
-    gc.enabled = not L              # moving the line is a pattern edit, read when a run starts
-    draw_move_by_number(gc, context, spec)       # the line, or it with the other things picked
+    # the seams sewn along the line are not listed (user 2026-11-29: not asked for; the seam list shows them)
+    # One-layer simulation is experimental: under its own folded heading, as a seam's (keep saved settings, expose
+    # the controls only by opt-in)
+    if _experimental() and abs(ang) > 1e-6 and not hole:
+        head, xb = col.panel("ac9_cloth_sim_iline_experimental", default_closed=True)
+        head.label(text_ctxt=CTX, text="Experimental", icon='EXPERIMENTAL')
+        if xb is not None:
+            x = xb.column()
+            x.use_property_split = True
+            x.use_property_decorate = False
+            _draw_side_choices(x, context.scene, "ac9_iline_fold_layers", "Layers", 'BOTH',
+                               not partial and FE.enabled("ac9_iline_fold_layers", L, folded))
 
 
 def _draw_side_choices(layout, scene, prop, label, neutral, enabled):
@@ -6000,13 +6153,13 @@ class AC9_OT_SimRestorePieces(bpy.types.Operator):
         try:
             restored, archived = PV.restore(context, spec, outlines)
         except Exception as exc:
-            self.report({'WARNING'}, rpt("Pattern display was not restored: {0}", exc))
+            self.report({'WARNING'}, MSG.message("Pattern display was not restored: {0}", exc))
             return {'CANCELLED'}
         if not restored and not archived:
             return {'CANCELLED'}
         overlay.invalidate()
         SEL.refresh(context)
-        self.report({'INFO'}, rpt("Restored {0} piece(s); kept {1} object(s) in recovery", restored, archived))
+        self.report({'INFO'}, MSG.message("Restored {0} piece(s); kept {1} object(s) in recovery", restored, archived))
         return {'FINISHED'}
 
 
@@ -6043,7 +6196,7 @@ class AC9_OT_SimMirrorCopy(CopyPlacement, bpy.types.Operator):
         names = SEL.pattern_pieces(context)
         made, skipped = D.mirror_group(spec, names, plane=self.plane)
         if not made:
-            self.report({'WARNING'}, rpt("{0}: each has its mirrored twin already", ', '.join(skipped)))
+            self.report({'WARNING'}, MSG.message("{0}: each has its mirrored twin already", MSG.join(', ', skipped)))
             return spec, [], None
         self.made = list(made.values())
         ids, notes = ST.mirror_seams_group(spec, made)
@@ -6075,13 +6228,13 @@ class AC9_OT_SimMirrorCopy(CopyPlacement, bpy.types.Operator):
         SEL.apply(context, list(made.values()), 'SET', active=self._copy_anchor_name, interaction=True)
         r = _show_placed(context, spec, made, placed)
         for n in notes:
-            self.report({'WARNING'}, rpt("Seams: {0}", n))
-        msg = rpt("Added {0} mirrored ({1}), {2} seams", len(made), ', '.join(made.values()), len(ids))
+            self.report({'WARNING'}, MSG.message("Seams: {0}", n))
+        msg = MSG.message("Added {0} mirrored ({1}), {2} seams", len(made), MSG.join(', ', made.values()), len(ids))
         if notes:
-            msg += rpt(", {0} not mirrored", len(notes))
+            msg += MSG.message(", {0} not mirrored", len(notes))
         if skipped:
-            msg += rpt("; skipped, twin already: {0}", ', '.join(skipped))
-        self.report({'WARNING'} if notes or skipped or r else {'INFO'}, msg + "".join(rpt("; ") + x for x in r))
+            msg += MSG.message("; skipped, twin already: {0}", MSG.join(', ', skipped))
+        self.report({'WARNING'} if notes or skipped or r else {'INFO'}, msg + MSG.join('', (MSG.message("; ") + x for x in r)))
         return {'FINISHED'}
 
 
@@ -6105,6 +6258,7 @@ class AC9_OT_SimParallelLine(bpy.types.Operator):
     piece: bpy.props.StringProperty(options={'HIDDEN'})
     edges: bpy.props.StringProperty(options={'HIDDEN'})
     line: bpy.props.StringProperty(options={'HIDDEN'})
+    menu_target: bpy.props.BoolProperty(options={'HIDDEN', 'SKIP_SAVE'})
 
     @classmethod
     def poll(cls, context):
@@ -6114,6 +6268,20 @@ class AC9_OT_SimParallelLine(bpy.types.Operator):
         # the edge or internal line under the cursor (with the other picked edges of its piece when it is one of
         # them), else the picked edges or line
         spec, outlines = store.get(context)
+        if self.menu_target:
+            try:
+                if not self.line:               # the Tool tab's row on the picked edges of a piece (line '')
+                    pc = D.piece(spec, self.piece)
+                    if not all(any(e['id'] == x for e in pc['edges']) for x in self.edges.split(',')):
+                        raise MSG.error(ValueError, "the edge is gone")
+                    self.line = ''
+                else:
+                    checked_internal_target(spec, self.piece, self.line)
+                    self.edges = ''
+            except (ValueError, StopIteration) as exc:
+                self.report({'WARNING'}, MSG.exception_message(exc) or MSG.message("the edge is gone"))
+                return {'CANCELLED'}
+            return parameter_open(self, context)
         h = None
         if AC9_OT_SimPatternDrag.poll(context):
             h = pick(context, spec, outlines, PV.layout_matrix(context), event.mouse_region_x, event.mouse_region_y)
@@ -6131,7 +6299,7 @@ class AC9_OT_SimParallelLine(bpy.types.Operator):
         elif isel is not None:
             self.piece, self.line = isel[0], isel[1]
         else:
-            self.report({'WARNING'}, rpt("Point at an outline edge or an internal line, or pick one"))
+            self.report({'WARNING'}, MSG.message("Point at an outline edge or an internal line, or pick one"))
             return {'CANCELLED'}
         return parameter_open(self,context)
 
@@ -6153,22 +6321,40 @@ class AC9_OT_SimParallelLine(bpy.types.Operator):
         if spec is not None and self.piece:     # the lines, drawn on the pattern while the values change
             draw_why(col, ghost(self, ("parallel_line", self.piece, self.edges, self.line, self.distance, self.count,
                                  self.flip, self.both, self.extend),
-                                lambda: (None, (), self._lines(D.piece(spec, self.piece)))))
+                                lambda: self._preview(spec)))
 
-    def _lines(self, pc):
+    def _lines(self, pc, *, editable=False):
         """The new lines' points (mm); a ValueError when one does not fit."""
         lines = []
         for k in range(1, self.count + 1):
             dist = self.distance * 1000.0 * k
             if self.line:
                 for side in ((1.0, -1.0) if self.both else (-1.0,) if self.flip else (1.0,)):
-                    lines.append(D.offset_internal(pc, self.line, dist, side, self.extend))
+                    lines.append(D.offset_internal(pc, self.line, dist, side, self.extend, editable=editable))
             else:
-                lines += [D.offset_line(pc, ch, dist) for ch in D.edge_chains(pc, self.edges.split(","))]
+                lines += [D.offset_line(pc, ch, dist, editable=editable) for ch in D.edge_chains(pc, self.edges.split(","))]
         return lines
 
     def cancel(self, context):
         parameter_cancel(self,context)
+
+    def _result(self, spec):
+        """Preview and execution validate the same authored and mirrored batch."""
+        sp = S.loads(S.dumps(spec))
+        before = {(p['name'], it['id']) for p in sp['pieces'] for it in p.get('internals', [])}
+        lines = self._lines(D.piece(sp, self.piece), editable=True)
+        lids = [D.add_offset_internal(sp, self.piece, geometry) for geometry in lines]
+        for pc in sp['pieces']:
+            added = [it['id'] for it in pc.get('internals', []) if (pc['name'], it['id']) not in before]
+            if added and D.internal_problems(sp, pc['name'], added):
+                if self.line and not self.extend:
+                    raise MSG.error(ValueError, 'The parallel line leaves the piece; enable Extend to Outline or reduce the distance')
+                raise MSG.error(ValueError, 'The parallel line leaves the piece; reduce the distance')
+        return sp, lids, lines
+
+    def _preview(self, spec):
+        _, _, lines = self._result(spec)
+        return None, (), [geometry['pts'] for geometry in lines]
 
     def execute(self, context):
         clear_ghost()
@@ -6177,22 +6363,16 @@ class AC9_OT_SimParallelLine(bpy.types.Operator):
         if not self.piece or not (self.edges or self.line):
             return {'CANCELLED'}
         old = S.loads(S.dumps(spec))
-        sp = S.loads(S.dumps(spec))
         try:
-            lines = self._lines(D.piece(sp, self.piece))
-            lids = [D.add_internal(sp, self.piece, P) for P in lines]
+            sp, lids, _ = self._result(spec)
         except (ValueError, StopIteration, KeyError) as exc:
-            self.report({'WARNING'}, str(exc) or rpt("the edge is gone"))
-            return {'CANCELLED'}
-        bad = D.internal_problems(sp, self.piece, lids)
-        if bad:
-            self.report({'WARNING'}, rpt("Not added: ") + bad[0])
+            self.report({'WARNING'}, MSG.exception_message(exc) or MSG.message("the edge is gone"))
             return {'CANCELLED'}
         msg = commit(context, sp, [self.piece], old_spec=old)
         select_internal(context, self.piece, lids[-1])
-        self.report({'INFO'}, rpt("Added line {0} on {1}, {2} apart", ', '.join(lids), self.piece,
+        self.report({'INFO'}, MSG.message("Added line {0} on {1}, {2} apart", MSG.join(', ', lids), self.piece,
                                   U.fmt(context, self.distance * 1000.0))
-                    + (rpt("; {0}", msg) if msg else ""))
+                    + (MSG.message("; {0}", msg) if msg else ""))
         return {'FINISHED'}
 
 
@@ -6215,7 +6395,7 @@ class AC9_OT_SimDuplicatePieces(CopyPlacement, bpy.types.Operator):
                      mode=None)
             names = [h[1]] if h else []
         if not names:
-            raise ValueError(rpt("Select the pieces to copy"))
+            raise MSG.error(ValueError, "Select the pieces to copy")
         spec = S.loads(S.dumps(spec))
         made, ids = D.duplicate_group(spec, names)
         self.made = list(made.values())
@@ -6228,13 +6408,124 @@ class AC9_OT_SimDuplicatePieces(CopyPlacement, bpy.types.Operator):
         commit(context, spec, self.made, owner=self._copy_owner)
         # the copies selected: Place, G or S goes on with them
         SEL.apply(context, self.made, 'SET', active=self._copy_anchor_name, interaction=True)
-        self.report({'INFO'}, rpt("Copied {0} ({1}), {2} seams", len(self.made), ', '.join(self.made), len(ids)))
+        self.report({'INFO'}, MSG.message("Copied {0} ({1}), {2} seams", len(self.made), MSG.join(', ', self.made), len(ids)))
         return {'FINISHED'}
 
 
 def _attribute_piece(context):
     from . import tool_tab
     return tool_tab.attribute_selection(context)[1]
+
+
+def _pair_operands(context, source='', other=''):
+    from . import selection as SEL
+    spec = store.get(context)[0]
+    if spec is None:
+        return None
+    source = source or SEL.lead(context) or _attribute_piece(context)
+    relations = [p for p in S.pair_relations(spec, any_state=True) if source in p]
+    if len(relations) != 1:
+        return None
+    mate = next(n for n in relations[0] if n != source)
+    return (source, mate) if not other or other == mate else None
+
+
+class AC9_OT_SimPatternPairLink(bpy.types.Operator):
+    """Toggle pattern editing together; relinking keeps the selected pattern and replaces its partner's outline"""
+    bl_idname = 'ac9_cloth_sim.pattern_pair_link'
+    bl_label = 'Pattern Shape'
+    bl_options = {'REGISTER', 'UNDO'}
+    source: bpy.props.StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
+    other: bpy.props.StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
+
+    @classmethod
+    def poll(cls, context):
+        spec = store.get(context)[0]
+        return spec is not None and spec.get('symmetry') != 'off' and _pair_operands(context) is not None
+
+    def _linked(self, spec):
+        return any(set(p) == {self.source, self.other} for p in S.twins(spec, any_state=True))
+
+    def invoke(self, context, event):
+        operands = _pair_operands(context, self.source, self.other)
+        if operands is None:
+            return {'CANCELLED'}
+        self.source, self.other = operands
+        if self._linked(store.get(context)[0]):
+            return self.execute(context)
+        return context.window_manager.invoke_props_dialog(self)
+
+    def draw(self, context):
+        self.layout.label(text=tx('Keep {0}', self.source))
+        self.layout.label(text=tx('Replace {0} with the mirrored pattern', self.other))
+
+    def execute(self, context):
+        from . import placement as PLC, placed_view as PLV
+        operands = _pair_operands(context, self.source, self.other)
+        if operands is None:
+            return {'CANCELLED'}
+        self.source, self.other = operands
+        spec = PLC.sync(context)
+        if not self._linked(spec):
+            return bpy.ops.ac9_cloth_sim.restore_pair('EXEC_DEFAULT', source=self.source, other=self.other)
+        candidate = S.loads(S.dumps(spec))
+        try:
+            D.unlink_pattern_pair(candidate, self.source, self.other)
+        except ValueError as exc:
+            self.report({'WARNING'}, MSG.exception_message(exc))
+            return {'CANCELLED'}
+        backup = PLV.PreparedResetBackup(context, spec)
+        try:
+            PLV.detach_result_pairs(context, spec, {self.source, self.other})
+            store.put(context, candidate)
+            PLV.link_pairs(context, candidate, prefer=self.source)
+            overlay.invalidate()
+        except Exception as exc:
+            backup.rollback()
+            store.put(context, spec)
+            self.report({'WARNING'}, MSG.exception_message(exc))
+            return {'CANCELLED'}
+        finally:
+            backup.close()
+        return {'FINISHED'}
+
+
+class AC9_OT_SimRestorePair(bpy.types.Operator):
+    """Keep the chosen pattern and restore its pair as a mirror image, keeping the other piece's identity, internal lines and settings"""
+    bl_idname = 'ac9_cloth_sim.restore_pair'
+    bl_label = 'Symmetrize Pair'
+    bl_options = {'REGISTER', 'UNDO'}
+    source: bpy.props.StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
+    other: bpy.props.StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
+
+    def invoke(self, context, event):
+        operands = _pair_operands(context, self.source, self.other)
+        if operands is None:
+            return {'CANCELLED'}
+        self.source, self.other = operands
+        return context.window_manager.invoke_props_dialog(self)
+
+    draw = AC9_OT_SimPatternPairLink.draw
+
+    @classmethod
+    def poll(cls, context):
+        return store.get(context)[0] is not None
+
+    def execute(self, context):
+        operands = _pair_operands(context, self.source, self.other)
+        if operands is None:
+            return {'CANCELLED'}
+        self.source, self.other = operands
+        spec = store.get(context)[0]
+        old = S.loads(S.dumps(spec))
+        candidate = S.loads(S.dumps(spec))
+        try:
+            changed = D.restore_pair(candidate, self.source, self.other)
+        except (ValueError, StopIteration) as exc:
+            self.report({'WARNING'}, MSG.exception_message(exc))
+            return {'CANCELLED'}
+        commit(context, candidate, changed, old_spec=old)
+        return {'FINISHED'}
 
 
 class AC9_OT_SimSymmetrize(bpy.types.Operator):
@@ -6259,16 +6550,16 @@ class AC9_OT_SimSymmetrize(bpy.types.Operator):
         try:
             ch = D.symmetrize(sp, name, self.keep)
         except ValueError as exc:
-            self.report({'WARNING'}, str(exc))
+            self.report({'WARNING'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         bad = D.problems(sp, ch)
         if bad:
-            self.report({'WARNING'}, rpt("Not applied: ") + bad[0])
+            self.report({'WARNING'}, MSG.message("Not applied: ") + bad[0])
             return {'CANCELLED'}
         msg = commit(context, sp, ch, old_spec=old)
-        self.report({'INFO'}, (rpt("{0}: symmetric, the left half kept", name) if self.keep == 'LEFT'
-                               else rpt("{0}: symmetric, the right half kept", name))
-                    + (rpt("; {0}", msg) if msg else ""))
+        self.report({'INFO'}, (MSG.message("{0}: symmetric, the left half kept", name) if self.keep == 'LEFT'
+                               else MSG.message("{0}: symmetric, the right half kept", name))
+                    + (MSG.message("; {0}", msg) if msg else ""))
         return {'FINISHED'}
 
 
@@ -6313,19 +6604,19 @@ class AC9_OT_SimSymmetricEdit(bpy.types.Operator):
             for n in names:
                 D.piece(spec, n).pop('mirror_edit', None)
             store.put(context, spec)
-            self.report({'INFO'}, rpt("{0}: each side edited on its own", ', '.join(names)))
+            self.report({'INFO'}, MSG.message("{0}: each side edited on its own", MSG.join(', ', names)))
             return {'FINISHED'}
         bad = [n for n in names if D.self_mirror_map(D.piece(spec, n)) is None]
         ok = [n for n in names if n not in bad]
         if not ok:
-            self.report({'WARNING'}, rpt("{0}: not symmetric about the center line (corners more than {1:g} mm off their mirror images): press Symmetrize", ', '.join(bad), D.SELF_TOL))
+            self.report({'WARNING'}, MSG.message("{0}: not symmetric about the center line (corners more than {1:g} mm off their mirror images): press Symmetrize", MSG.join(', ', bad), D.SELF_TOL))
             return {'CANCELLED'}
         for n in ok:
             D.piece(spec, n)['mirror_edit'] = True
         store.put(context, spec)
         self.report({'WARNING'} if bad else {'INFO'},
-                    rpt("{0}: edited symmetrically about the center line", ', '.join(ok))
-                    + (rpt("; not symmetric, left as they were: {0}", ', '.join(bad)) if bad else ""))
+                    MSG.message("{0}: edited symmetrically about the center line", MSG.join(', ', ok))
+                    + (MSG.message("; not symmetric, left as they were: {0}", MSG.join(', ', bad)) if bad else ""))
         return {'FINISHED'}
 
 
@@ -6361,9 +6652,7 @@ class AC9_OT_SimUpdate3D(bpy.types.Operator):
         except RuntimeError as exc:
             # the run's refusal (its ERROR report) reaches a caller in Python as a RuntimeError: said here as the
             # one line it is, not as a Python error (no placed pieces showed a traceback, autotest route A 11/24)
-            lines = [ln for ln in str(exc).strip().splitlines() if ln.strip()]
-            text = lines[-1] if lines else str(exc)
-            self.report({'ERROR'}, text[len("Error: "):] if text.startswith("Error: ") else text)  # i18n-skip: the run's own message, already translated
+            self.report({'ERROR'}, MSG.raw(MSG.blender_error_text(exc)))
             return {'CANCELLED'}
 
 
@@ -6403,11 +6692,15 @@ def _carry_pending(context, g, spec):
                          "garment was simulated, so there is no record to carry from: undo the change, or Back to "
                          "Adjusted Shape with nothing selected")
     base = S.loads(dressed)
-    if cloth_key(base) == cloth_key(spec):
-        drop_pending(context)
-        return ''
-    rigid, sources = _pending_hints(base)          # edits made with 3D Follows Edits off: told as they were made
-    msg = carry_to_3d(context, base, spec, rigid, sources) or ''
+    msg = ''
+    if cloth_key(base) != cloth_key(spec):
+        msg = carry_to_3d(context, base, spec, _pending_hints(base)) or ''
+    from .core import material_frame as MF
+    if any(MF.region_path(p['name'], p.get(MF.KEY)) for p in spec['pieces']):
+        from . import display_state as DS
+        unresolved = [n for n,v in DS.snapshot(spec).items() if v.get('covered_by') and v['solid']]
+        if unresolved:
+            raise MSG.error(ValueError, "3D not updated: {0}", ", ".join(sorted(unresolved)))
     drop_pending(context)
     # a .blend from another PC whose pattern was edited after the garment was dressed (dress.job_from_mesh): said
     try:
@@ -6497,8 +6790,8 @@ def pending_refused(exc):
     where = " (red in the pattern view)" if pts is not None else ""
     from . import dress as DR
     if isinstance(exc, DR.MeshMismatch):
-        return tx("Not simulated: {0}", exc)
-    return (tx("Not simulated: {0}{1}. Ctrl+Z takes the edit back. Or select the piece, press Reset, then Simulate: it is placed and sewn on again", exc, where))
+        return MSG.message("Not simulated: {0}", exc)
+    return (MSG.message("Not simulated: {0}{1}. Ctrl+Z takes the edit back. Or select the piece, press Reset, then Simulate: it is placed and sewn on again", exc, where))
 
 
 _handles = []
@@ -6719,11 +7012,16 @@ _MENU_ITEMS = {
     'garment': [("Back to Adjusted Shape", "ac9_cloth_sim.reset", ""), ("Back to Placed Shape", "ac9_cloth_sim.reset_placed", ""),
                 ("Back to Flat", "ac9_cloth_sim.clear_placement", ""), None,
                 ("Mirror Placement", "ac9_cloth_sim.mirror_pose", ""), ("Swap Sides", "ac9_cloth_sim.swap_sides", "")],
-    'seam': [("Turn Off", "ac9_cloth_sim.seam_edit", 'TOGGLE'), ("Match Length A", "ac9_cloth_sim.match_length", 'side=a'),
+    # grouped by what they do (user 2026-11-29): the direction, the lengths A / B side by side, then Off and Delete
+    # together at the end
+    'seam': [# sewn twisted: one side runs the other way. Which side is turned does not change what meets (user
+             # 2026-11-29: one button, not A and B)
+             ("Reverse Direction", "ac9_cloth_sim.seam_edit", 'FLIP_B'), None,
+             ("Match Length A", "ac9_cloth_sim.match_length", 'side=a'),
              ("Match Length B", "ac9_cloth_sim.match_length", 'side=b'), None,
              ("Move Side", "ac9_cloth_sim.seam_move_side", ""), ("Notch Pair", "ac9_cloth_sim.seam_notch", ""),
              ("Notch This Side", "ac9_cloth_sim.seam_notch", "one_side=True"), None,
-             ("Delete", "ac9_cloth_sim.seam_edit", 'DELETE')],
+             ("Turn Off", "ac9_cloth_sim.seam_edit", 'TOGGLE'), ("Delete", "ac9_cloth_sim.seam_edit", 'DELETE')],
 }
 # Whole Pieces on an internal line: the whole line (user 2026-10-28)
 _MENU_ITEMS_T = {
@@ -6736,6 +7034,18 @@ _MENU_KEYS = {"Add Point": "K", "Curve": "C", "Delete": "X", "Delete Point": "X"
               "Delete Line": "X", "Add Notch": "N", "Duplicate": "Shift+D", "Rotate": "R", "Scale": "S", "Name": "F2",
               "Move": "G", "Move Side": "M", "Notch Pair": "N", "Notch This Side": "Ctrl+N", "Hide": "H"}
 STATE_MENU = "MENU:AC9_MT_sim_context_state"      # a row that opens the states' submenu
+
+
+def checked_internal_target(spec, piece, line):
+    """A menu command owns its clicked line, never a later hover or selection fallback."""
+    pc = next((p for p in spec['pieces'] if p['name'] == piece), None)
+    if pc is None or not any(i['id'] == line for i in pc.get('internals', [])):
+        raise MSG.error(ValueError, "the line is gone")
+
+
+def internal_line_commands(hit):
+    return [(label, op, action, dict(piece=hit[1], line=hit[2], menu_target=True, _invoke=True))
+            for label, op, action in _MENU_ITEMS['iline'][:3]]
 
 
 def menu_items(spec, hit, tool=None):
@@ -6763,7 +7073,10 @@ def menu_items(spec, hit, tool=None):
                         for r in _MENU_ITEMS_T['iline']]
     if kind == 'iline' and tool == 'EDIT_PATTERN' and len(hit) > 3:
         nr = numeric_row(spec, hit)
-        return ([nr, None] if nr else []) + [('Add Point', 'ac9_cloth_sim.pattern_edit', 'SPLIT', {}),
+        pc = D.piece(spec, hit[1])
+        it = D.internal(pc, hit[2])
+        commands = internal_line_commands(hit) + [None] if not it.get('closed') else []
+        return ([nr, None] if nr else []) + commands + [('Add Point', 'ac9_cloth_sim.pattern_edit', 'SPLIT', {}),
                                              ('Curve', 'ac9_cloth_sim.pattern_edit', 'CURVE', {})]
     if kind == 'iline':
         pc = next((x for x in spec['pieces'] if x['name'] == hit[1]), None)
@@ -6793,11 +7106,17 @@ def menu_items(spec, hit, tool=None):
         sm = next((x for x in spec.get('seams', []) if x['id'] == hit[1]), None)
         rows = list(_MENU_ITEMS['seam'])
         if sm is not None and not sm.get('enabled', True):
-            rows[0] = ("Turn On",) + rows[0][1:]
+            rows = [("Turn On",) + r[1:] if r is not None and r[2] == 'TOGGLE' else r for r in rows]
         if sm is not None and 'line' in sm[hit[2]]:     # the notch pair goes on outlines only
             rows = [r for r in rows if r is None or r[0] not in ("Notch Pair", "Notch This Side")]
         return [r if r is None else r + ({},) for r in rows]
     rows = list(_MENU_ITEMS.get(kind, []))
+    if kind == 'iline':
+        rows = internal_line_commands(hit) + [r if r is None else r + ({},) for r in rows[3:]]
+        nr = numeric_row(spec, hit)
+        return ([nr, None] if nr else []) + rows
+    if kind == 'iend' and tool == 'EDIT_PATTERN':
+        rows = []     # whole-line deletion belongs to Whole Pieces; Edit cannot execute it
     if kind in ('edge', 'corner') and _dart_hit(spec, hit):   # a dart's leg or apex: moving it (no key now)
         rows = [("Move Dart", "ac9_cloth_sim.move_dart", "")] + ([None] if rows else []) + rows
     out = [r if r is None else r + ({},) for r in rows]
@@ -6820,6 +7139,14 @@ def menu_items(spec, hit, tool=None):
     extension = extension_row(spec, hit, tool)
     if extension is not None:
         out = [extension, None] + out
+    if kind == 'piece':
+        name = hit[1]
+        relations = S.pair_relations(spec)
+        other = next((b if a == name else a for a, b in relations if name in (a, b)), None)
+        if other is not None:
+            out += [None] + [(tx('Symmetrize: Keep {0}', source), 'ac9_cloth_sim.restore_pair', '',
+                             dict(source=source, other=target, _invoke=True))
+                            for source, target in ((name, other), (other, name))]
     return out
 
 
@@ -6875,6 +7202,144 @@ def shown_rows(rows, can_run=_can_run):
     while out and out[-1] is None:
         out.pop()
     return out
+
+
+# The Tool tab's Actions are the right-click menu's rows (one table, user 2026-11-29): those that act on what is
+# selected or name their target. A row that reads the cursor (add a point here, a notch here, move a side) stays in
+# the menu only; one drawn in a section of the same panel (the pair's, the symmetry's, the name field) is not
+# repeated. Operators that act on the selection without naming it:
+PANEL_OPS = {'ac9_cloth_sim.duplicate_pieces', 'ac9_cloth_sim.mirror_copy', 'ac9_cloth_sim.delete_piece',
+             'ac9_cloth_sim.seam_edit', 'ac9_cloth_sim.match_length', 'ac9_cloth_sim.reset_placed',
+             'ac9_cloth_sim.clear_placement', 'ac9_cloth_sim.reset'}
+PANEL_ELSEWHERE = {'ac9_cloth_sim.restore_pair', 'ac9_cloth_sim.symmetrize', 'ac9_cloth_sim.piece_label',
+                   'ac9_cloth_sim.mirror_pose', 'ac9_cloth_sim.swap_sides', 'ac9_cloth_sim.unlink_pair',
+                   'ac9_cloth_sim.hide_pieces'}
+
+
+def panel_rows(spec, hits, can_run=_can_run):
+    """The Tool tab's Actions for hits (pick-style tuples of the selected thing, the first one first):
+    [(label, operator, action, props) | None], from menu_items, without duplicate rows."""
+    out, seen = [], set()
+    for hit in hits:
+        # Selected outline edges/corners are Edit Pieces targets. Keep the same
+        # tool context as their menu, including extension and vertex separation.
+        tool = 'EDIT_PATTERN' if hit[0] in ('edge', 'corner') else None
+        rows = menu_items(spec, hit, tool)
+        if hit[0] == 'iline':
+            # a closed shape's Hole and Clone rows are Whole Pieces' menu rows: here too (user 2026-11-29). Deleting
+            # the whole line stays with Whole Pieces (its poll; the Tool tab shows a line in Edit Pieces only)
+            whole = menu_items(spec, hit[:3], 'TRANSFORM_PATTERN')
+            shape = [r for r in whole
+                     if r is not None and r[1] in ('ac9_cloth_sim.cut_out', 'ac9_cloth_sim.clone_shape')]
+            # the whole line's Delete where it runs (Whole Pieces; user 2026-11-29: a shape picked whole had none)
+            gone = [r for r in whole if r is not None and r[1] == 'ac9_cloth_sim.delete_internal' and can_run(r[1])]
+            rows = (shape + [None] if shape else []) + rows + ([None] + gone if gone else [])
+            rows = [_iline_targeted(spec, hit, r) for r in rows]
+        if hit[0] in ('edge', 'corner'):
+            rows = [_targeted(spec, hit, r) for r in rows]
+        for r in rows:
+            if r is None:
+                out.append(None)
+                continue
+            label, op, action, props = r
+            key = (op, action, tuple(sorted((k, str(v)) for k, v in props.items() if k != 'target')))
+            if (op.startswith('MENU:') or op in PANEL_ELSEWHERE or not (props or op in PANEL_OPS)
+                    or key in seen):
+                continue
+            if hit[0] in POLLED_KINDS and not can_run(op):
+                continue
+            # a menu row that names a target with '_invoke' asks for its numbers first; a plain one is invoked too
+            seen.add(key)
+            out.append(r)
+    tidy = []
+    for r in out:
+        if r is None and (not tidy or tidy[-1] is None):
+            continue
+        tidy.append(r)
+    while tidy and tidy[-1] is None:
+        tidy.pop()
+    return tidy
+
+
+# an edge's or a corner's menu row the Tool tab can run on the selected one (its label there: where it acts)
+_TARGETED = {'SPLIT': "Add Point at Middle", 'NOTCH': "Add Notch at Middle", 'CURVE': None, 'REMOVE': None}
+
+
+def _targeted(spec, hit, r):
+    """A pattern_edit row of a selected edge / corner, naming it: the edge's middle for a point or a notch, the
+    corner by its index (pick's form); an edge's Parallel Line on the picked edges of its piece, its dart at its
+    middle (user 2026-11-29: the right-click rows of an edge in the Tool tab too). Other rows as they are."""
+    if r is not None and hit[0] == 'edge' and r[1] == 'ac9_cloth_sim.parallel_line':
+        edges = [eid for nm, eid, _ in selected_edges(spec) if nm == hit[1]] or [hit[2]]
+        return (r[0], r[1], r[2], dict(r[3], piece=hit[1], edges=",".join(edges), line='', menu_target=True,
+                                       _invoke=True))
+    if r is not None and hit[0] == 'edge' and r[1] == 'ac9_cloth_sim.add_dart':
+        return ("Add Dart at Middle", r[1], r[2], dict(r[3], piece=hit[1], edge=hit[2], t=0.5, menu_target=True,
+                                                       _invoke=True))
+    if r is None or r[1] != 'ac9_cloth_sim.pattern_edit' or r[2] not in _TARGETED:
+        return r
+    if hit[0] == 'edge':
+        t = ['edge', hit[1], hit[2], 0.5]
+    else:
+        t = ['corner', hit[1], hit[2]]
+    return (_TARGETED[r[2]] or r[0], r[1], r[2], dict(r[3], target=json.dumps(t)))
+
+
+def _iline_mid(spec, nm, lid):
+    """(the middle point of the picked span of line lid, or of the whole line by its length; the span's index, or -1
+    for the whole line) for the Tool tab's Add Point and Curve (user 2026-11-29: an internal line has them as an
+    edge has)."""
+    it = D.internal(D.piece(spec, nm), lid)
+    N, C, closed, own = IL.shape(it)
+    span = next((j for n, l, j in valid_span_selection(spec) if (n, l) == (nm, lid)), None)
+    if span is None and len(C) == 1:
+        span = 0
+    if span is None:
+        P = np.asarray(it['pts'], float)
+        if closed:
+            P = np.vstack([P, P[:1]])
+        return S.resample(P, 3)[1], -1
+    if own:
+        P = IL.span_points(it)[span]
+    else:
+        a, b = N[span], N[(span + 1) % len(N)]
+        P = np.asarray(D.bezier_pts(a, C[span][0], C[span][1], b) if C[span] is not None else [a, b], float)
+    return S.resample(P, 3)[1], span
+
+
+def _iline_targeted(spec, hit, r):
+    """An internal line's Add Point / Curve row naming where it acts (see _iline_mid); other rows as they are."""
+    if r is None or r[1] != 'ac9_cloth_sim.pattern_edit' or r[2] not in ('SPLIT', 'CURVE'):
+        return r
+    try:
+        q, span = _iline_mid(spec, hit[1], hit[2])
+    except (StopIteration, ValueError, IndexError, KeyError):
+        return None
+    t = ['iline', hit[1], hit[2], float(q[0]), float(q[1])] + ([span] if r[2] == 'CURVE' else [])
+    label = "Add Point at Middle" if r[2] == 'SPLIT' else r[0]
+    return (label, r[1], r[2], dict(r[3], target=json.dumps(t)))
+
+
+def selected_hits(spec):
+    """The picked edges and corners as pick's tuples (a corner by its index), for the Tool tab's Actions."""
+    out = []
+    for h in picked_lines(spec) if spec is not None else []:
+        if h[0] == 'edge':
+            out.append(h)
+        elif h[0] == 'corner':
+            try:
+                out.append(('corner', h[1], D.edge_index(D.piece(spec, h[1]), h[2])))
+            except (StopIteration, IndexError, ValueError, KeyError):
+                pass
+    return out
+
+
+def action_kwargs(action):
+    """A menu row's action as operator properties ("A", "k=v,k2=v2" or "")."""
+    if '=' in action:
+        kw = dict(kv.split('=', 1) for kv in action.split(','))
+        return {k: {'True': True, 'False': False}.get(v, v) for k, v in kw.items()}
+    return {'action': action} if action else {}
 
 
 class AC9_MT_SimContext(bpy.types.Menu):
@@ -6958,7 +7423,7 @@ class AC9_OT_SimSelectAllPieces(bpy.types.Operator):
 from .boundary_picker import AC9_OT_SimSeparateVertex
 
 CLASSES = (AC9_OT_SimSeparateVertex, AC9_PT_EditParameters, AC9_OT_EditParameterAction, AC9_OT_SimSync3D, AC9_OT_SimPatternHover, AC9_OT_SimPatternDrag, AC9_OT_SimSetGap, AC9_OT_SimExtendOutline, AC9_OT_SimPatternEdit, AC9_OT_SimCornerSmooth, AC9_OT_SimIPointSmooth, AC9_OT_SimPatternRotate,
-           AC9_OT_SimPatternScale, AC9_OT_SimDuplicatePieces, AC9_OT_SimSymmetrize, AC9_OT_SimParallelLine,
+           AC9_OT_SimPatternScale, AC9_OT_SimDuplicatePieces, AC9_OT_SimSymmetrize, AC9_OT_SimPatternPairLink, AC9_OT_SimRestorePair, AC9_OT_SimParallelLine,
            AC9_OT_SimEditPatternTool,
            AC9_OT_SimMatchLength, AC9_OT_SimExportDXF, AC9_OT_SimImportDXF, AC9_OT_SimImportSVG, AC9_OT_SimDrawPiece, AC9_OT_SimDrawLine, AC9_OT_SimNewPattern, AC9_OT_SimDeletePiece, AC9_OT_SimMirrorCopy,
            AC9_OT_SimSymmetricEdit, AC9_OT_SimUpdate3D, AC9_OT_SimDeleteInternal, AC9_OT_SimCutOut,

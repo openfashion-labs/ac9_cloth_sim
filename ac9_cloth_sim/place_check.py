@@ -7,6 +7,7 @@ mark, and summary helpers remain callable for existing inspection scripts.
 The shared intrusion rule matches the solver: depth >0.5 mm, reach 50 mm,
 excluding open-boundary faces and the appropriate arm faces.
 """
+from . import messages as MSG
 import time
 
 import bpy
@@ -347,7 +348,7 @@ class AC9_OT_SimDiagnosePlaced(bpy.types.Operator):
             old = diagnosis.record(context)
             if old is not None:
                 old['stale'] = True
-            self.report({'WARNING'}, tx("Diagnosis could not finish: {0}", str(exc)))
+            self.report({'WARNING'}, MSG.message("Diagnosis could not finish: {0}", MSG.exception_message(exc)))
             return {'CANCELLED'}
         context.scene.ac9_cloth_sim.diagnosis_display = 'PROBLEMS'
         self.report({'INFO'}, diagnosis.notice(rec))

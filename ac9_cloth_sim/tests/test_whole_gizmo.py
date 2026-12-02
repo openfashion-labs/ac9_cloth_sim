@@ -46,6 +46,25 @@ class WholeGizmo(unittest.TestCase):
             self.assertEqual((sp.show_gizmo_object_translate, sp.show_gizmo_object_rotate,
                               sp.show_gizmo_object_scale), (move, rot, False), mode)
 
+    def test_none_in_the_pattern_view(self):
+        # the flat pieces are locked and take no gizmo; the gizmo is the 3D view's (user 2026-11-29)
+        sp, scene = a_view_space(), bpy.context.scene
+        r3d = sp.region_3d
+        was = r3d.lock_rotation
+        try:
+            r3d.lock_rotation = True
+            for mode in ('MOVE', 'ROTATE'):
+                scene.ac9_cloth_sim.whole_gizmo = mode
+                WS._set_gizmo(sp, scene, 'ac9_cloth_sim.transform_pattern_tool')
+                self.assertFalse(sp.show_gizmo_object_translate or sp.show_gizmo_object_rotate, mode)
+        finally:
+            r3d.lock_rotation = was
+            scene.ac9_cloth_sim.whole_gizmo = 'MOVE'
+
+    def test_switch_icons(self):
+        items = type(bpy.context.scene.ac9_cloth_sim).bl_rna.properties['whole_gizmo'].enum_items
+        self.assertTrue(all(it.icon != 'NONE' for it in items))
+
     def test_default_is_move(self):
         self.assertEqual(type(bpy.context.scene.ac9_cloth_sim).bl_rna.properties['whole_gizmo'].default, 'MOVE')
 

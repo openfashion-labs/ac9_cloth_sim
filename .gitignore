@@ -49,4 +49,5 @@ node_modules/
 # Generated from the distribution catalog at site build time
 /docs/ja/installation.md
 /docs/en/installation.md
+/docs/en/changelog.md
 /website/static/extensions/

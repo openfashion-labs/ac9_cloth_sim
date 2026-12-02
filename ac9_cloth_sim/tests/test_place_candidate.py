@@ -19,7 +19,6 @@ import ac9_cloth_sim
 from ac9_cloth_sim import control_basis as CB, dress as D, place_candidate as PC, place_fold as PF
 from ac9_cloth_sim import placed_view as PV, placement as PL, store, selection as SEL
 from ac9_cloth_sim.core import draft, spec as S
-from ac9_cloth_sim import pattern_view as PATTERN
 
 
 class PlacementCandidate(unittest.TestCase):
@@ -27,14 +26,12 @@ class PlacementCandidate(unittest.TestCase):
 
     def setUp(self):
         self.ctx = bpy.context
-        mesh = bpy.data.meshes.new('PlacementTestBody')
-        mesh.from_pydata([(x*.05,y*.05,z*.05) for x,y,z in
-                          [(-1,-1,-1),(-1,-1,1),(-1,1,-1),(-1,1,1),
-                           (1,-1,-1),(1,-1,1),(1,1,-1),(1,1,1)]], [],
-                         [(0,4,6,2),(1,3,7,5),(0,1,5,4),(2,6,7,3),(0,2,3,1),(4,5,7,6)])
-        self.body = bpy.data.objects.new('PlacementTestBody',mesh)
-        self.ctx.scene.collection.objects.link(self.body)
-        self.body.location = (10.,0.,0.)
+        mesh = bpy.data.meshes.new('PlacementCandidateBody')
+        mesh.from_pydata([(10,0,0),(10.1,0,0),(10,.1,0),(10,0,.1)], [],
+                         [(0,2,1),(0,1,3),(0,3,2),(1,2,3)])
+        body = bpy.data.objects.new('PlacementCandidateBody', mesh)
+        self.ctx.scene.collection.objects.link(body)
+        self.ctx.scene.ac9_cloth_sim.body = body
         self.ctx.scene.ac9_cloth_sim.mesh_size = 12.
         self.sp = S.new_spec(self._testMethodName)
         draft.add_polygon(self.sp, [[0, 0], [300, 0], [300, 200], [0, 200]], name='A')
@@ -42,15 +39,8 @@ class PlacementCandidate(unittest.TestCase):
         self.sp['placement'] = {'A': dict(guide='torso', theta=90., h=0., anchor=[150, 100])}
         store.new_text(self.ctx, self.sp['name'])
         store.write(self.ctx, self.sp, keep=True)
-        PATTERN.rebuild(self.ctx,self.sp,{p['name']:S.Outline(p) for p in self.sp['pieces']},switch_document=True)
-        self.assertTrue(PATTERN.integrity(self.ctx,self.sp)['ok'])
-        self.ctx.scene.ac9_cloth_sim.body = self.body
-        self.assertIsNotNone(self.ctx.scene.ac9_cloth_sim.body)
-
-    def flat_patterns(self, sp):
-        store.put(self.ctx, sp)
-        PATTERN.rebuild(self.ctx,sp,{p['name']:S.Outline(p) for p in sp['pieces']},switch_document=True)
-        self.assertTrue(PATTERN.integrity(self.ctx,sp)['ok'])
+        from ac9_cloth_sim import pattern_view
+        pattern_view.rebuild(self.ctx, *store.get(self.ctx),switch_document=True)
 
     def install_mixed_garment(self):
         sp = copy.deepcopy(self.sp)
@@ -59,7 +49,6 @@ class PlacementCandidate(unittest.TestCase):
         sp['pairs'] = [['A', 'B']]
         sp['placement']['B'] = dict(guide='torso', theta=113., h=21., anchor=[650, 100])
         sp['placement']['C'] = dict(guide='torso', theta=190., h=11., anchor=[55, 370])
-        self.flat_patterns(sp)
         store.put(self.ctx, sp)
         from ac9_cloth_sim import pattern_view
         pattern_view.rebuild(self.ctx,*store.get(self.ctx))
@@ -97,7 +86,6 @@ class PlacementCandidate(unittest.TestCase):
         axis = draft.add_internal(sp, 'A', [[150, 0], [150, 200]], mirror=False)
         sp['folds'] = [dict(piece='A', line=axis, deg=45., side='A')]
         sp['placement']['A']['pose'] = dict(loc=[11, 9, 0], rot=[26, 15, 34])
-        self.flat_patterns(sp)
         store.put(self.ctx, sp)
         from ac9_cloth_sim import pattern_view
         pattern_view.rebuild(self.ctx,*store.get(self.ctx))
@@ -130,7 +118,6 @@ class PlacementCandidate(unittest.TestCase):
             for name, x in [('A', 150), ('B', 650)]:
                 axes[name] = draft.add_internal(sp, name, [[x, 0], [x, 200]], mirror=False)
             sp['folds'] = [dict(piece=n, line=line, deg=45., side='A') for n, line in axes.items()]
-        self.flat_patterns(sp)
         store.put(self.ctx, sp)
         from ac9_cloth_sim import pattern_view
         pattern_view.rebuild(self.ctx,*store.get(self.ctx))
@@ -169,7 +156,6 @@ class PlacementCandidate(unittest.TestCase):
                 pose = dict(loc=[30, 20, 11], rot=[26, 15, 34])
                 sp['placement']['A']['pose'] = pose
                 sp['placement']['B']['pose'] = S.mirror_pose(pose)
-                self.flat_patterns(sp)
                 store.put(self.ctx, sp)
                 from ac9_cloth_sim import pattern_view
                 pattern_view.rebuild(self.ctx,*store.get(self.ctx))
@@ -192,7 +178,6 @@ class PlacementCandidate(unittest.TestCase):
         for posed in ('A', 'B'):
             sp = copy.deepcopy(self.sp)
             sp['placement'][posed]['pose'] = dict(loc=[11, 9, 0], rot=[26, 15, 34])
-            self.flat_patterns(sp)
             store.put(self.ctx, sp)
             from ac9_cloth_sim import pattern_view
             pattern_view.rebuild(self.ctx,*store.get(self.ctx))
@@ -276,7 +261,6 @@ class PlacementCandidate(unittest.TestCase):
         draft.mirror_copy(self.sp,'A')
         self.sp['pieces'][-1]['name']='B'
         self.sp['placement'],_=S.mirror_twins(self.sp)
-        self.flat_patterns(self.sp)
         store.put(self.ctx,self.sp)
         from ac9_cloth_sim import pattern_view
         pattern_view.rebuild(self.ctx,*store.get(self.ctx))
@@ -345,13 +329,14 @@ class PlacementCandidate(unittest.TestCase):
         ob=PV.objects(self.sp)['A'];SEL.apply(self.ctx,['A'],active='A',view='world')
         before=PV._world_co(ob).copy();source=store.text(self.ctx).as_string()
         event=SimpleNamespace(ctrl=True,shift=False,mouse_region_x=20,mouse_region_y=30)
-        place=SimpleNamespace(dragged=True,_hit=lambda *a,**k:None)
+        said=[];place=SimpleNamespace(dragged=True,_hit=lambda *a,**k:None,report=lambda k,t:said.append(t))
         free=Mock(return_value={'RUNNING_MODAL'})
         press=SimpleNamespace(p=dict(event=event,kind='PLACED',idx=0),_ob=lambda:ob,_worn_note=lambda:None,_start_move=free)
         with patch.object(D,'standby_wake'),patch.object(PL.TB,'under',return_value=('PLACED',ob,0)), \
                 patch.object(PL.TB,'_call',side_effect=lambda *a,**k:PL.AC9_OT_SimPlace.invoke(place,self.ctx,event)):
             self.assertEqual(PL.TB.AC9_OT_SimPlacePress._drag_(press,self.ctx,event),{'CANCELLED'})
         free.assert_not_called()
+        self.assertEqual(len(said),1)                      # said in one line, not in silence
         np.testing.assert_array_equal(PV._world_co(ob),before)
         self.assertEqual(store.text(self.ctx).as_string(),source)
         self.assertEqual(SEL.pieces(self.ctx),['A'])

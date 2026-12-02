@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+from .i18n import tip
 """Measure: the body's measurements (girths drawn round the body, levels the user can slide), tapes the user lays
 on the body (round it, or along its surface through clicked points), the dressed garment's girths at the body's
 levels with the ease (garment - body), and lengths taken on the flat pattern.
@@ -11,6 +12,7 @@ Where things are kept:
 - in the spec: spec['measure'] = {'targets': {key: mm}, 'pattern': [{'name', 'a': {...}, 'b': {...}}]} -- the
   finished sizes the user typed in, and the pattern lengths (outline points by edge and t, so they follow edits).
 """
+from . import messages as MSG
 import hashlib
 import json
 from pathlib import Path
@@ -442,10 +444,10 @@ class AC9_OT_MeasureBody(bpy.types.Operator):
             for t in data.get('tapes', []):
                 store_tape(ob, cache, t, data, invalidate=True)
         except Exception as exc:
-            self.report({'ERROR'}, rpt("Could not measure the body (upright, facing -Y?): {0}", exc))
+            self.report({'ERROR'}, MSG.message("Could not measure the body (upright, facing -Y?): {0}", exc))
             return {'CANCELLED'}
         _redraw(context)
-        self.report({'INFO'}, rpt("{0} measurements", len(res)))
+        self.report({'INFO'}, MSG.message("{0} measurements", len(res)))
         return {'FINISHED'}
 
 
@@ -515,7 +517,7 @@ class AC9_OT_MeasureMoveLevel(bpy.types.Operator):
         self.data = read(ob)
         self.drag = None
         self.polys = self._polys(context)
-        context.area.header_text_set(self.HEADER)
+        context.area.header_text_set(tx(self.HEADER))
         return TB.start_modal(self, context, event)        # the Edit Measure tool's press grabs the line
 
     def _polys(self, context):
@@ -717,12 +719,12 @@ class AC9_OT_MeasureTape(bpy.types.Operator):
     @classmethod
     def description(cls, context, props):
         if props.mode == 'AROUND':
-            return "Tape round the body: choose three points, or one point with a direction in Tool Settings"
+            return tip("Tape round the body: choose three points, or one point with a direction in Tool Settings")
         if props.mode == 'STRAIGHT':
-            return ("Tape pulled taut between two points of the body (over the bulges, across the hollows): "
-                    "click one, then the other")
-        return ("Tape along the body: click points along the way; Enter keeps it, Backspace removes the last "
-                "point, Esc or right-click cancels")
+            return (tip("Tape pulled taut between two points of the body (over the bulges, across the hollows): "
+                    "click one, then the other"))
+        return (tip("Tape along the body: click points along the way; Enter keeps it, Backspace removes the last "
+                "point, Esc or right-click cancels"))
 
     @classmethod
     def poll(cls, context):
@@ -764,7 +766,7 @@ class AC9_OT_MeasureTape(bpy.types.Operator):
     def _keep(self, context, t):
         t['name'] = _next_tape_name(self.data)
         if store_tape(self.ob, self.cache, t, self.data):
-            self.report({'INFO'}, rpt("{0}: {1}", t['name'], _len(t['value'])))
+            self.report({'INFO'}, MSG.message("{0}: {1}", t['name'], _len(t['value'])))
             from . import measure_edit as MEE                # the new tape is the one picked
             MEE.select(context, 'tape:' + t['name'])
             _redraw(context)
@@ -955,7 +957,7 @@ class AC9_OT_MeasureGarment(bpy.types.Operator):
         g = measure_garment(context, _body(context), go, frame=context.scene.frame_current)
         _redraw(context)
         n = sum(1 for it in g.values() if it['covered'])
-        self.report({'INFO'}, rpt("{0}: goes round {1} of the body's girths", go.name, n))
+        self.report({'INFO'}, MSG.message("{0}: goes round {1} of the body's girths", go.name, n))
         return {'FINISHED'}
 
 
@@ -1056,7 +1058,7 @@ class AC9_OT_MeasureSetTarget(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, props):
-        return tx(ME.HELP.get(props.key, "A length on the pattern")) + tx(". Click: set the finished size from the size chart")
+        return tip(ME.HELP.get(props.key, "A length on the pattern")) + tip(". Click: set the finished size from the size chart")
 
     @classmethod
     def poll(cls, context):
@@ -1088,7 +1090,7 @@ class AC9_OT_MeasureHighlight(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, props):
-        return tx(ME.HELP.get(props.key, "")) if props.key in ME.HELP else ""
+        return tip(ME.HELP.get(props.key, "")) if props.key in ME.HELP else ""
 
     def execute(self, context):
         from . import measure_edit as MEE
@@ -1144,7 +1146,7 @@ class AC9_OT_MeasurePattern(bpy.types.Operator):
     def invoke(self, context, event):
         self.first = None
         _ui.update(preview_domain='PATTERN', preview_owner=None, preview_pieces=())
-        context.area.header_text_set("Measure Pattern: click a point on an outline, then another. Esc: done")
+        context.area.header_text_set(tx("Measure Pattern: click a point on an outline, then another. Esc: done"))
         return TB.start_modal(self, context, event)
 
     def _finish(self, context):
@@ -1264,17 +1266,14 @@ class AC9_PT_SimMeasure(bpy.types.Panel):
     bl_category = "AC9 Cloth Sim"
     bl_label = "Measure"
     bl_translation_context = CTX
+    # folded under the Body panel, whose field and Add Avatar it used to hold (user 2026-11-28)
+    bl_parent_id = "AC9_PT_SimBody"
     bl_options = {'DEFAULT_CLOSED'}
 
     def draw(self, context):
         layout = self.layout
         props = context.scene.ac9_cloth_sim
         mp = context.scene.ac9_cloth_sim_measure
-        layout.operator("ac9_cloth_sim.add_avatar", icon='OUTLINER_OB_ARMATURE')
-        # the same Body field as Placement's: drawn here only when Placement is not shown (no garment), two fields
-        # read as two bodies
-        if store.get(context)[0] is None:
-            layout.prop(props, "body")
         row = layout.row(align=True)
         row.operator("ac9_cloth_sim.measure_body", text="Measure Body")
         row.operator("ac9_cloth_sim.measure_garment", text="Measure Garment")
@@ -1499,7 +1498,8 @@ def _preview_allowed(context):
 def _draw_view():
     context = bpy.context
     mp = getattr(context.scene, 'ac9_cloth_sim_measure', None)
-    if mp is None or not (mp.show_body or mp.show) or not getattr(context.scene.ac9_cloth_sim, 'show_overlays', True):
+    from . import overlay
+    if mp is None or not (mp.show_body or mp.show) or not overlay.master_here(context, context.scene.ac9_cloth_sim):
         return
     g = _build(context)
     region = context.region
@@ -1539,7 +1539,8 @@ def _draw_view():
 def _draw_px():
     context = bpy.context
     mp = getattr(context.scene, 'ac9_cloth_sim_measure', None)
-    if mp is None or not (mp.show_body or mp.show) or not getattr(context.scene.ac9_cloth_sim, 'show_overlays', True):
+    from . import overlay
+    if mp is None or not (mp.show_body or mp.show) or not overlay.master_here(context, context.scene.ac9_cloth_sim):
         return
     g = _build(context)
     labels = list(g['labels']) if g else []

@@ -11,7 +11,6 @@ is drawn dashed).
                  and the fabric tints only with Overlays > Piece Colors on
     Active       as before (nothing added)
     Freeze       a whitish blue tint and a solid light blue rim
-    Inactive  a dashed light gray rim (the cloth goes through it, its seams still pull)
     Off      a dashed dark gray rim (out of the simulation)
                  (in 3D the Off pieces are drawn only while picked)
 
@@ -175,7 +174,7 @@ def _rim(name, state, sel, P, closed=True, in3d=False):
     return [(_nonzero(L), c, k) for L, c, k in out]
 
 
-OFF_STATES = ('off_pattern', 'off_all')
+OFF_STATES = ('off_all',)
 
 
 def _rim_raw(name, state, sel, P, closed=True, in3d=False):
@@ -185,12 +184,10 @@ def _rim_raw(name, state, sel, P, closed=True, in3d=False):
         # round the body got in the way); the pattern shows it always (gray, dashed)
         return out
     if name in sel:
-        out.append(((_dashes if in3d and state in ('off_pattern', 'off_all') else _pairs)(P, closed), _sel_color(name),
+        out.append(((_dashes if in3d and state == 'off_all' else _pairs)(P, closed), _sel_color(name),
                     'sel'))
     if state in ('freeze', 'held'):
         out.append((_pairs(P, closed), FREEZE, 'state'))
-    elif state == 'off_pattern':
-        out.append((_dashes(P, closed), OFF_PATTERN, 'state'))
     elif state == 'off_all':
         out.append((_dashes(P, closed), OFF_ALL, 'state'))
     return out
@@ -202,8 +199,6 @@ def _fill_color(name, state, sel, in3d=False, fab=None):
         return FREEZE_FILL
     if state == 'held':
         return HELD_FILL
-    if in3d and state == 'off_pattern':
-        return None
     if in3d and state in ('off_all', 'hidden'):
         return None
     if fab and name in fab and state == 'active':      # an Off piece keeps its look (dashed rim, no tint)

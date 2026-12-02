@@ -225,7 +225,8 @@ def _draw_view():
     context = bpy.context
     props = getattr(context.scene, 'ac9_cloth_sim', None)
     from . import diagnosis
-    mode = diagnosis.mode(props) if props is not None and props.show_overlays else 'NONE'
+    from . import overlay
+    mode = diagnosis.mode(props) if overlay.master_here(context, props) else 'NONE'
     stretch, probs, side = mode == 'STRETCH', mode == 'PROBLEMS', mode == 'SIDE'
     if not (stretch or probs or side):
         return
@@ -668,7 +669,8 @@ def _draw_px():
     context = bpy.context
     props = getattr(context.scene, 'ac9_cloth_sim', None)
     from . import diagnosis
-    mode = diagnosis.mode(props) if props is not None and props.show_overlays else 'NONE'
+    from . import overlay
+    mode = diagnosis.mode(props) if overlay.master_here(context, props) else 'NONE'
     per = view_stretch(context)
     stretch = mode == 'STRETCH' and bool(per)
     probs = mode == 'PROBLEMS'

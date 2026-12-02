@@ -162,7 +162,13 @@ class TestOwnContext(unittest.TestCase):
 
 
 if __name__ == '__main__':
+    from ac9_cloth_sim import i18n_audit as AUD
+    import os
+    import uuid
     prog = unittest.main(argv=[sys.argv[0]], exit=False, verbosity=2)
     if len(ARGS) > 1:
-        Path(ARGS[1]).write_text(json.dumps({'ok': prog.result.wasSuccessful(), **RESULT}, ensure_ascii=False,
+        proof = AUD.evidence(ROOT, run_id=os.environ.get('AC9_I18N_RUN_ID') or uuid.uuid4().hex,
+                             release=True, checks={}, ok=prog.result.wasSuccessful(), tests_run=prog.result.testsRun)
+        Path(ARGS[1]).write_text(json.dumps({**proof, **RESULT}, ensure_ascii=False,
                                             indent=1), encoding='utf-8')
+    sys.exit(0 if prog.result.wasSuccessful() else 1)

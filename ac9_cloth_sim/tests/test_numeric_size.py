@@ -159,11 +159,11 @@ class NumericSize(unittest.TestCase):
         rows_p = [r for r in DT.menu_items(sp, ('piece', a)) if r]
         rows_s = [r for r in DT.menu_items(sp, ('iline', a, lid)) if r]
         RESULTS['menu'] = {'piece': [r[0] for r in rows_p], 'shape': [r[0] for r in rows_s]}
-        self.assertEqual(DT.NUMERIC_INPUT, "Numeric Input...")
+        self.assertEqual(DT.NUMERIC_INPUT, "Numeric Input")
         self.assertEqual(rows_p[0][0], DT.NUMERIC_INPUT)
         self.assertEqual(rows_p[0][3]['kind'], 'PIECE')
         self.assertIn(DT.NUMERIC_INPUT, [r[0] for r in rows_s])
-        self.assertEqual(i18n_ja.JA.get(DT.NUMERIC_INPUT), "数値入力…")
+        self.assertEqual(i18n_ja.JA.get(DT.NUMERIC_INPUT), "数値入力")
         # the drawing tools' right-click (user 2026-11-17: not Blender's object menu): Numeric Input alone
         draw_p = DT.menu_items(sp, ('piece', a), 'DRAW')
         draw_s = DT.menu_items(sp, ('iline', a, lid), 'DRAW')

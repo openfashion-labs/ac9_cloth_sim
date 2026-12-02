@@ -1,5 +1,4 @@
-"""Turning a placed piece on the pattern does not turn it on the body: the placement keeps the turn ('spin') and the
-layout points as placed are turned back (core/spec.spun; user 2026-11-11). No Blender."""
+"""Layout G/R preserve placement; subsequent R accumulates on the saved spin baseline."""
 import importlib.util
 import pathlib
 import sys
@@ -31,12 +30,12 @@ def _as_placed(spec, name):
 
 
 class LayoutSpin(unittest.TestCase):
-    def test_turn_and_move_keep_the_placed_shape(self):
+    def test_turn_and_move_apply_direction_without_translation(self):
         spec, a = _placed()
         before = _as_placed(spec, a)
         D.move_piece(spec, a, deg=35.0, shift=(120.0, -40.0))
         D.move_piece(spec, a, deg=-80.0)
-        self.assertAlmostEqual(spec['placement'][a]['spin'], -45.0, places=6)
+        self.assertEqual(spec['placement'][a]['spin'], -45)
         np.testing.assert_allclose(_as_placed(spec, a), before, atol=1e-3)
 
     def test_group_turn(self):
@@ -103,13 +102,14 @@ class LayoutSpinRing(unittest.TestCase):
         self.assertEqual(ring1, ring0)
         self.assertAlmostEqual(wid1, wid0, places=3)
 
-    def test_wrap_radii(self):
+    def test_legacy_wrap_radii(self):
         OV = __import__(PACKAGE + '.overlay', fromlist=['overlay'])
         spec, a = _placed()
         spec['guides'] = {'arm_L': {'o': [0.0, 0.0, 0.0], 'r': 50.0}}
         spec['placement'][a]['guide'] = 'arm_L'
         r0 = OV.wrap_radii(spec, {a: S.Outline(D.piece(spec, a))})
-        D.move_piece(spec, a, deg=90.0)
+        D.transform_piece(spec, a, deg=90.0)
+        spec['placement'][a]['spin'] = 90.0  # an already saved pre-contract placement
         r1 = OV.wrap_radii(spec, {a: S.Outline(D.piece(spec, a))})
         self.assertAlmostEqual(r1[a], r0[a], places=3)
 

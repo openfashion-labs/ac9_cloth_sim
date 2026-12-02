@@ -11,6 +11,7 @@ name, kind, values, target, tilt, Mirror, Delete). The pick is kept as one strin
 The Tape Around tool shows the ring under the cursor before the click (the line only; the length in the header), and
 Ctrl+wheel tilts it forward / back (Shift: by 1 deg).
 """
+from . import messages as MSG
 import math
 from .i18n import CTX, rpt, tx
 from . import units as U
@@ -283,7 +284,7 @@ def delete_selected(context, report=None):
         held = [a for a in (spec or {}).get('attach', []) if a.get('tape') == name]
         bpy.ops.ac9_cloth_sim.measure_tape_remove(name=name)
         if held and report and not AT.ON_HOLD:
-            report({'WARNING'}, rpt("{0} line(s) were held to {1}: they are held to nothing now", len(held), name))
+            report({'WARNING'}, MSG.message("{0} line(s) were held to {1}: they are held to nothing now", len(held), name))
         select(context, '')
     elif kind == 'pattern':
         bpy.ops.ac9_cloth_sim.measure_pattern_remove(name=name)
@@ -370,10 +371,10 @@ class AC9_OT_MeasureMirror(bpy.types.Operator):
             nm, k = f"{base}{side} {k}", k + 1
         u['name'] = nm
         if not MT.store_tape(ob, cache, u, data):
-            self.report({'WARNING'}, "The mirror position is off the body")
+            self.report({'WARNING'}, MSG.message("The mirror position is off the body"))
             return {'CANCELLED'}
         select(context, 'tape:' + nm)
-        self.report({'INFO'}, rpt("{0}: {1}", nm, MT._len(tape_value(u))))
+        self.report({'INFO'}, MSG.message("{0}: {1}", nm, MT._len(tape_value(u))))
         return {'FINISHED'}
 
 

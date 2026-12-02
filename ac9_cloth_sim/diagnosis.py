@@ -5,6 +5,7 @@ The record belongs to a scene and spec Text. Rendering reads this snapshot; a
 timer validates its complete geometry fingerprint, never from Panel.draw/poll.
 Operation and solver records remain separate from this current-shape snapshot.
 """
+from . import messages as MSG
 import hashlib
 import os
 import time
@@ -93,14 +94,14 @@ def sources(context, spec, outlines):
         world = np.asarray(world, float)[ids].copy()
         local = inverse.reshape(-1, 3)
         if not len(local) or not np.isfinite(world).all():
-            raise ValueError(tx("The displayed cloth cannot be read"))
+            raise MSG.error(ValueError, "The displayed cloth cannot be read")
         flat_ok = flat_ok and bool(np.isfinite(flat).all())
         if not flat_ok:
             flat[:] = 0.
         source = state[name]['source']
         ob = garment if source == 'result' else obs.get(name)
         if ob is None or context.scene.objects.get(ob.name) != ob:
-            raise ValueError(tx("The displayed cloth cannot be read"))
+            raise MSG.error(ValueError, "The displayed cloth cannot be read")
         out[name] = dict(V=flat, T=local, Y=world * 1000.0, W=world, ids=ids,
                          owner=ob, source=source, turned=turned, flat_checked=flat_ok)
     return out
@@ -505,8 +506,10 @@ def draw_display(layout, context):
     row = col.row(align=True)
     row.prop_enum(props, 'diagnosis_display', 'SIDE', text=tx("Face Side"))
     row.prop_enum(props, 'diagnosis_display', 'NONE', text=tx("None"))
-    if not props.show_overlays:
-        layout.prop(props, 'show_overlays')
+    from .core import overlay_policy as OP
+    for d in ('WORLD', 'PATTERN'):          # the eyes it draws under (problem areas: both; stretch, face side: 3D)
+        if not getattr(props, OP.master_key(d)):
+            layout.prop(props, OP.master_key(d), text=tx(OP.MASTER) + " (" + tx(OP.DOMAINS[d]) + ")")
 
 
 def draw_result(layout, context, spec, details=False):

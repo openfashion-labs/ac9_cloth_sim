@@ -193,6 +193,9 @@ class FoldHand(unittest.TestCase):
             def __init__(self, out):
                 self.out, self.enabled, self.use_property_split, self.use_property_decorate = out, True, False, False
 
+            def panel(self, *_a, **_k):
+                return self, self
+
             def __getattr__(self, name):           # column / row / box / split / grid_flow ...
                 return lambda *a, **k: self
 
@@ -244,6 +247,8 @@ class FoldHand(unittest.TestCase):
                 return self.enabled and (self.parent is None or self.parent.on())
 
             def __getattr__(self, name):           # column / row / box / split / grid_flow ...
+                if name == 'panel':
+                    return lambda *a, **k: (Lay(self.out, self), Lay(self.out, self))
                 return lambda *a, **k: Lay(self.out, self)
 
             def label(self, text='', **_k):

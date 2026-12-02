@@ -29,6 +29,7 @@ of another line (core/fold_hand.py, 2026-11-19: A on a mirror pair is the same s
 pulls both sides to the angle). The Tool tab is the only way in (user 2026-10-24, no Fold button): its Fold Angle,
 Direction and Moves fold the adjusted shape at once, the first time too; A and B are shown on the pattern and on the
 adjusted shape, and a line it cannot fold shows why with Local Sim to see it."""
+from . import messages as MSG
 from . import prepare_build as PB
 import json
 
@@ -310,8 +311,9 @@ def seam_sides(context, spec, sm, piece, *, preparation=None):
     if ob.get(PLV.TWIN_PROP) == other:
         return None, tx("{0} joins a pair's two pieces: not folded when placed, its angle works while simulating",
                         sm['id'])
-    if PLV.has_edits(ob):
-        return None, tx("{0}'s adjusted shape was edited vertex by vertex: Back to Placed Shape first", piece)
+    from . import shape_sync
+    try:shape_sync.require_fold_source(ob)
+    except shape_sync.SyncError as exc:return None, str(exc)
     if ob.get(PLV.LAID_PROP):
         return None, tx("{0} was laid on its edge (Band on Edge): Back to Placed Shape first", piece)
     try:
@@ -325,8 +327,8 @@ def seam_sides(context, spec, sm, piece, *, preparation=None):
         return None, tx("{0} is not placed", other if piece in names else piece)
     i, j = names.index(piece), names.index(other)
     V = np.asarray(pat[f"V{i}"], float)
-    if not PLV.layout_matches(ob, V):
-        PLV.remesh(ob, V, tris[i])
+    try:shape_sync.refresh(context, spec, [piece, other], prepared=res, preparation=preparation, sync_folds=False)
+    except shape_sync.SyncError as exc:return None, str(exc)
     st = np.asarray(pat['stitch'])
     mine = (st[:, 0] == i) & (st[:, 2] == j), (st[:, 2] == i) & (st[:, 0] == j)
     run = S.seam_run(spec, sm)          # with the seams continuing it in line (the yoke's two halves)
@@ -432,8 +434,9 @@ def sides(context, spec, piece, line, prepared=None, *, preparation=None):
         if twin is not None:
             return None, tx("{0} follows {1} (a pair): fold {1}'s line, both fold", piece, twin[PLV.PROP])
         return None, tx("{0} has no adjusted shape: Place it first", piece)
-    if PLV.has_edits(ob):
-        return None, tx("{0}'s adjusted shape was edited vertex by vertex: Back to Placed Shape first", piece)
+    from . import shape_sync
+    try:shape_sync.require_fold_source(ob)
+    except shape_sync.SyncError as exc:return None, str(exc)
     if ob.get(PLV.LAID_PROP):
         return None, tx("{0} was laid on its edge (Band on Edge): Back to Placed Shape first", piece)
     try:
@@ -450,10 +453,9 @@ def sides(context, spec, piece, line, prepared=None, *, preparation=None):
         return None, tx("{0} is not a fold line of {1}", line, piece)
     V = np.asarray(pat[f"V{i}"], float)
     n = len(ob.data.vertices)
-    if not PLV.layout_matches(ob, V):
-        # the pattern re-meshed since (a fold line drawn): the adjusted shape carried onto the new mesh
-        PLV.remesh(ob, V, tris[i])
-        n = len(ob.data.vertices)
+    try:shape_sync.refresh(context, spec, [piece], prepared=res, preparation=preparation, sync_folds=False)
+    except shape_sync.SyncError as exc:return None, str(exc)
+    n = len(ob.data.vertices)
     co = np.empty(n * 3)
     ob.data.vertices.foreach_get('co', co)
     org = PLV.origin_mm(ob)
@@ -752,7 +754,7 @@ def _flat_hinge(info, fall, stay, deg):
     X = np.asarray(info['Xid'], float).copy()
     ft = _feet(info, fall)
     if ft is None:
-        raise ValueError(tx("{0} does not divide {1}", '', info['piece']))
+        raise MSG.error(ValueError, "{0} does not divide {1}", '', info['piece'])
     foot, tau, _, _, _, roll, j, t = ft
     T = np.asarray(info['tris'][info['i']], int)
     fixed = np.zeros(len(X), bool)
@@ -765,7 +767,7 @@ def _flat_hinge(info, fall, stay, deg):
     N = normal[roll]
     good = np.linalg.norm(N, axis=1) > 1e-10
     if not good.any():
-        raise ValueError(tx("{0} does not divide {1}", '', info['piece']))
+        raise MSG.error(ValueError, "{0} does not divide {1}", '', info['piece'])
     ids = np.flatnonzero(good)
     nearest = ids[np.abs(np.arange(len(roll))[:, None] - ids[None]).argmin(1)]
     N = N[nearest]
@@ -866,7 +868,7 @@ def mirror_raw_side(context, spec, src, line, dst, dline, k, M=None):
     js = FS.job_spec(context, spec)
     a, b = _mesh_sides(context, js, src, line), _mesh_sides(context, js, dst, dline)
     if a is None or b is None or not all(len(s) for s in a[1] + b[1]):
-        raise ValueError(tx("AC9 cannot match the saved fold to the other half: {0}", line))
+        raise MSG.error(ValueError, "AC9 cannot match the saved fold to the other half: {0}", line)
     M = M or DR.mirror_fn(DR.piece(spec, src), DR.piece(spec, dst))
     c = np.asarray(M(a[0][a[1][int(k)]].mean(0)), float).reshape(-1)
     d = [np.linalg.norm(b[0][s].mean(0) - c) for s in b[1]]
@@ -929,9 +931,9 @@ def _physical_targets(spec, piece, line, context=None):
         ob = obs.get(p)
         if ob is not None:
             if any(str(d.get('line', '')).startswith(FR.PREFIX) for d in folded(ob)):
-                raise ValueError(tx('AC9 cannot match the saved fold to the other half: {0}', l))
+                raise MSG.error(ValueError, 'AC9 cannot match the saved fold to the other half: {0}', l)
             if ob.get(PLV.TWIN_PROP) and DR.twin_line(effective, p, l) is None:
-                raise ValueError(tx('AC9 cannot match the saved fold to the other half: {0}', l))
+                raise MSG.error(ValueError, 'AC9 cannot match the saved fold to the other half: {0}', l)
             if ob.get(PLV.TWIN_PROP):
                 from .core import internal_sync as IS
                 other = IS.partner(effective, p)
@@ -940,7 +942,7 @@ def _physical_targets(spec, piece, line, context=None):
                     # independently of the old turn setting here, then prepare the new shared recipe.
                     geometry = dict(effective, folds=[], elastic=[])
                     if other is None or not IS.compatible(geometry, p, other):
-                        raise ValueError(tx('AC9 cannot match the saved fold to the other half: {0}', l))
+                        raise MSG.error(ValueError, 'AC9 cannot match the saved fold to the other half: {0}', l)
         owner = ob.get(PLV.PROP) if ob is not None else p
         actual = FR.physical_line(effective, p, l, owner)
         if actual is not None and (owner, actual) not in targets:
@@ -971,13 +973,13 @@ def set_turn_side(context, piece, line, deg, side, *, preparation=None):
                 if k is None:
                     continue
                 if PLV.has_edits(ob):
-                    raise ValueError(tx("Cannot change Turns: the adjusted shape has vertex edits; its settings and shape were kept"))
+                    raise MSG.error(ValueError, "Cannot change Turns: the adjusted shape has vertex edits; its settings and shape were kept")
                 batch = {ll for pp, ll in todo if pp == p}
                 if any(d.get('line') not in batch for d in done[k + 1:]):
-                    raise ValueError(tx("Cannot change Turns: later folds depend on this turn; its settings and shape were kept"))
+                    raise MSG.error(ValueError, "Cannot change Turns: later folds depend on this turn; its settings and shape were kept")
                 attr = ob.data.attributes.get(f"{BEFORE_ATTR}{k}")
                 if attr is None or len(attr.data) != len(ob.data.vertices):
-                    raise ValueError(tx("Cannot change Turns: the saved shape before this turn is missing; its settings and shape were kept"))
+                    raise MSG.error(ValueError, "Cannot change Turns: the saved shape before this turn is missing; its settings and shape were kept")
         # an old collar line turned when placed (no Turns): once Turns is written, placing no longer turns it, so the
         # piece is made again without that turn and folded here (else it would be folded twice)
         was_legacy = legacy_collar(spec, piece, line)
@@ -1011,30 +1013,26 @@ def set_turn_side(context, piece, line, deg, side, *, preparation=None):
 
 @PB.prepared_consumer
 def refold_pair(context, piece, line, deg, strict=False, *, preparation=None):
-    """refold() for the line and its twin's: on each piece that holds its own adjusted shape (a linked pair's object
-    folds the twin's half with it; a follower alone is refused, so it is folded through its leader's line)."""
-    from .core import draft as DR
+    """The required physical targets are one accepted fold operation, including their material sync."""
     spec = store.get(context)[0]
-    if spec is not None and abs(deg) >= 1e-6 and spec_side(spec, piece, line) != 'NONE':
-        # the pair's objects made first when the piece has none, so the one that leads is known
-        spec = _with_placed(context, spec, piece, preparation=preparation) or store.get(context)[0]
-    todo = _physical_targets(spec, piece, line) if spec else []
-    own = [(p, l) for p, l in todo if _object(spec, p) is not None]
-    res = None
-    accepted = False
-    for p, l in own or todo[:1]:
-        with preparation.attempt() as child:
-            r = refold(context, p, l, deg, preparation=preparation)
-            if strict and r is not None and not r[0]:
-                raise ValueError(r[1])
-            if r is not None and r[0]:
-                child.accept()
-                accepted = True
-        res = r if (p, l) == (piece, line) or res is None else res
-    for p, l in todo:
-        if (p, l) not in own and own:
-            _why.pop((p, str(l)), None)            # folded through its pair's object
-    if not accepted and res is not None and not res[0]:PB.refuse(preparation, res[1])
+    res = None; failure = None
+    with preparation.attempt() as batch:
+        if spec is not None and abs(deg) >= 1e-6 and spec_side(spec, piece, line) != 'NONE':
+            spec = _with_placed(context, spec, piece, preparation=preparation) or store.get(context)[0]
+        todo = _physical_targets(spec, piece, line) if spec else []
+        own = [(p,l) for p,l in todo if _object(spec,p) is not None]
+        for p,l in own or todo[:1]:
+            r = refold(context,p,l,deg,preparation=preparation)
+            res = r if (p,l)==(piece,line) or res is None else res
+            if r is not None and not r[0]:
+                failure = r[1];break
+        if failure is None:
+            batch.accept()
+            for p,l in todo:
+                if (p,l) not in own and own:_why.pop((p,str(l)),None)
+    if failure is not None:
+        if strict:raise ValueError(failure)
+        return PB.refuse(preparation,failure)
     return res
 
 
@@ -1108,6 +1106,15 @@ def refold(context, piece, line, deg, prepared=None, *, preparation=None):
     if spec is None:
         return _note(piece, line, None)
     ob = _object(spec, piece)
+    if spec_side(spec, piece, line) == 'NONE' and (ob is None or not any(d.get('line')==line for d in folded(ob))):
+        return _note(piece,line,None)  # A valid simulation-only angle does not consume pending geometry.
+    if ob is not None and (abs(deg) >= 1e-6 or context.scene.ac9_cloth_sim.sync_pending):
+        from . import shape_sync
+        try:
+            synced = shape_sync.refresh(context, spec, [piece], prepared=prepared, preparation=preparation, sync_folds=False)
+            prepared = synced.prepared
+        except shape_sync.SyncError as exc:
+            return _note(piece, line, PB.refuse(preparation, str(exc)))
     if abs(deg) >= 1e-6:
         info = None
         if prepared is not None and not str(line).startswith(SEAM_KEY):

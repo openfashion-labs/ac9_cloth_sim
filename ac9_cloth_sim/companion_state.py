@@ -72,9 +72,15 @@ def preparation(context, spec):
 
 
 def _extended(context, spec, internal, names):
+    from .core import spec as S
     from . import store, placement, placed_view as PLV, pattern_view as PV, dress, dart_ui
     props = context.scene.ac9_cloth_sim
     placements = spec.get('placement', {}) if spec else {}
+    relations = S.pair_relations(spec, any_state=True) if spec else []
+    shape_pairs = {frozenset(p) for p in S.twins(dict(spec, symmetry='place'), any_state=True)} if spec else set()
+    pair_links = [{'pieces': [_text(a), _text(b)], 'pattern_linked': frozenset((a,b)) in shape_pairs,
+                   'placement_linked': not S.pair_unlinked(spec,a,b), 'paused': spec.get('symmetry')=='off'}
+                  for a,b in relations[:12]] if spec else []
     def belongs(ob):
         return PLV.PROP not in ob or (spec is not None and ob.get(PLV.GARMENT_PROP) == PLV.garment(spec))
     from . import selection as SEL
@@ -138,6 +144,8 @@ def _extended(context, spec, internal, names):
                           'guides_present': bool((spec or {}).get('guides')),
                           'placed_count': len(placements), 'placed_object_count': len(placed),
                           'pairs': [[_text(n) for n in pair[:2]] for pair in (spec or {}).get('pairs', [])[:12]],
+                          'pair_links': pair_links,
+                          'pair_link_count': len(relations),
                           'geometry_edits_checked': False},
             'execution': execution,
             'operation_targets': {'add_dart': 'cursor_outline_not_selected_edges',
@@ -181,6 +189,9 @@ def snapshot(context):
     truncated = []
     while len(json.dumps(result, ensure_ascii=False, allow_nan=False)) > 7400:
         lists = [(k, v) for k, v in result.items() if isinstance(v, list) and v and k != 'recommended_documents']
+        links = result.get('placement', {}).get('pair_links', [])
+        if links:
+            lists.append(('placement.pair_links', links))
         if not lists:
             raise ValueError('Runtime details exceed the read-only response budget')
         key, value = max(lists, key=lambda kv: len(json.dumps(kv[1], ensure_ascii=False)))

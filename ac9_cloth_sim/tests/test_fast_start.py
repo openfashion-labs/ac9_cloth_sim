@@ -5,6 +5,8 @@ import importlib
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
+from message_fixture import load_messages
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT.parent))
@@ -39,7 +41,18 @@ class FastStartTests(unittest.TestCase):
         text = (ROOT / 'dress.py').read_text(encoding='utf-8')
         self.assertEqual(text.count('"' + name + '"'), 1)       # written once, read by the preference and messages
         self.assertIn('name=FAST_START_NAME', text)
-        self.assertIn('tx(FAST_START_NAME)', text)              # the out-of-memory message names it
+        # Execute the real OOM expression: it carries the same setting source
+        # through the final display, independently of tx/Message spelling.
+        call = next(n for n in ast.walk(tree) if isinstance(n, ast.Call)
+                    and isinstance(n.func, ast.Attribute) and n.func.attr == 'message' and n.args
+                    and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str)
+                    and n.args[0].value.startswith('The GPU ran out of memory.'))
+        messages = load_messages(ROOT)
+        env = {'MSG':messages, 'FAST_START_NAME':name, 'os':__import__('os'), 'sd':'probe'}
+        value = eval(compile(ast.Expression(call), 'actual_oom_message', 'eval'), env)
+        self.assertIn(name, messages.render(value))
+        with patch.object(messages.i18n, 'tx', side_effect=lambda key,*args: messages.i18n.JA.get(key,key).format(*args)):
+            self.assertIn('シミュレーション高速起動', messages.render(value))
         ja = ast.unparse(ast.parse((ROOT / 'i18n_ja.py').read_text(encoding='utf-8')))
         self.assertIn("'Fast Simulation Start': 'シミュレーション高速起動'", ja)
 

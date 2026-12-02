@@ -106,13 +106,66 @@ class FloorHit(unittest.TestCase):
 
     def test_visible_support_in_front_of_pattern_is_used(self):
         self.quad('pattern',-.3,-.3,.3,.3,pattern=True)
-        self.quad('support',-.4,-.4,.4,.4,z=.5)
+        sup=self.quad('support',-.4,-.4,.4,.4,z=.5);sup[TB.COLLIDER_PROP]=True
         hit=self.hit();self.assertIsNotNone(hit);self.assertEqual(hit[2],'support')
         self.assertAlmostEqual(hit[1]['o'][2],502,places=3)
+
+    def test_only_registered_surfaces_take_pieces(self):
+        # the Body, a Collision object and a dressed garment; anything else is passed through (user 2026-11-30)
+        loose=self.quad('loose',-.4,-.4,.4,.4,z=.9)
+        self.floor()
+        body=self.quad('body',-.4,-.4,.4,.4,z=.5);bpy.context.scene.ac9_cloth_sim.body=body
+        try:
+            hit=self.hit();self.assertEqual(hit[2],'body');self.assertAlmostEqual(hit[1]['o'][2],502,places=3)
+            garment=self.quad(TB.GARMENT_PREFIX+'G',-.4,-.4,.4,.4,z=.7)
+            self.assertEqual(self.hit()[2],garment.name)
+            garment.hide_set(True);bpy.context.view_layer.update()
+            self.assertEqual(self.hit()[2],'body')              # a hidden surface takes nothing
+            loose[TB.COLLIDER_PROP]=True
+            self.assertEqual(self.hit()[2],'loose')
+        finally:
+            bpy.context.scene.ac9_cloth_sim.body=None
+
+    def test_many_loose_objects_in_front_are_cheap(self):
+        # hair-like layers in front of the body: none is stepped through, one cast per surface
+        for i in range(80):self.quad('layer%d'%i,-.4,-.4,.4,.4,z=1.0+i*.001)
+        body=self.quad('body',-.4,-.4,.4,.4,z=.5);bpy.context.scene.ac9_cloth_sim.body=body
+        try:
+            t=[]
+            for _ in range(20):
+                a=time.perf_counter();hit=self.hit();t.append((time.perf_counter()-a)*1000)
+            self.assertEqual(hit[2],'body');t.sort()
+            print('flat_hit with 80 loose layers in front: median %.2f ms'%t[10])
+            self.assertLess(t[10],20.0)
+        finally:
+            bpy.context.scene.ac9_cloth_sim.body=None
 
     def test_placed_object_is_transparent_to_floor_hit(self):
         self.quad('placed',-.3,-.3,.3,.3,z=.5,placed=True)
         self.floor()
+
+    def test_no_floor_while_the_avatar_guides_are_shown(self):
+        # user 2026-11-30: with an avatar shown, a drag begun on the floor stuck the pieces to it; the floor takes
+        # pieces again once the body is hidden or removed, and pieces already laid flat keep it
+        body=self.quad('body',5,5,6,6)
+        spec=dict(self.spec,guides={'torso':dict(o=[5500,5500,0],R=np.eye(3).tolist(),r=100,h0=0,h1=500)})
+        ST.text(bpy.context).from_string(S.dumps(spec));ST.invalidate()
+        bpy.context.scene.ac9_cloth_sim.body=body
+        try:
+            self.assertFalse(PL.ground_allowed(bpy.context))
+            self.assertIsNone(self.hit())
+            o=Vector((0,0,2));d=Vector((0,0,-1))
+            with patch.object(PL,'region_2d_to_origin_3d',return_value=o),patch.object(PL,'region_2d_to_vector_3d',return_value=d):
+                self.assertEqual(PL.flat_hit(bpy.context,0,0,ground=True)[2],PL.GROUND)
+            # the body itself still takes pieces
+            self.assertEqual(self.hit((5.5,5.5))[2],'body')
+            body.hide_set(True);bpy.context.view_layer.update()
+            self.assertTrue(PL.ground_allowed(bpy.context));self.floor()
+            body.hide_set(False);bpy.context.view_layer.update();self.assertIsNone(self.hit())
+            bpy.context.scene.ac9_cloth_sim.body=None
+            self.assertTrue(PL.ground_allowed(bpy.context));self.floor()
+        finally:
+            bpy.context.scene.ac9_cloth_sim.body=None
 
     def test_guide_hover_and_gesture_share_body_visibility(self):
         body=self.quad('body',5,5,6,6)

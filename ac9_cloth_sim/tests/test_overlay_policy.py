@@ -38,13 +38,14 @@ class DisplayPolicy(unittest.TestCase):
     def test_every_stored_control_and_action_is_classified_once(self):
         self.assertEqual(len(P.ENTRIES), len(P.BY_KEY))
         old = {'show_overlay', 'show_pattern_seams_always', 'show_lengths', 'show_notches',
-               'show_piece_colors', 'show_fabric_colors', 'show_names', 'show_internal_3d',
+               'show_piece_colors', 'show_fabric_colors', 'show_names', 'show_pattern_grid', 'show_internal_3d',
                'diagnosis_display', 'show_guides', 'show', 'show_body', 'show_silhouette_avatar',
-               'show_silhouette_collisions', 'silhouette_position', 'show_thickness', 'thickness_side'}
+               'show_silhouette_collisions', 'silhouette_position', 'show_thickness', 'thickness_side',
+               'show_garment_3d', 'show_body_3d', 'show_others_3d', 'show_garment_wire'}
         self.assertEqual(set(P.BY_KEY), old)
-        self.assertEqual(len(P.GROUPS), 6)
+        self.assertEqual(len(P.GROUPS), 5)
         for e in P.ENTRIES:
-            self.assertIn(e['group'], dict(P.GROUPS))
+            self.assertIn(e['group'], set(dict(P.GROUPS)) | {P.SHOW})
             if e['parent']:
                 self.assertIn(e['parent'], P.BY_KEY)
 
@@ -88,7 +89,22 @@ class DisplayPolicy(unittest.TestCase):
         self.assertEqual(P.destination('show'), 'Pattern & 3D')
         self.assertEqual(P.destination('show_body'), '3D')
         self.assertEqual(P.destination('show_notches'), 'Pattern')
-        self.assertEqual(P.BY_KEY['show_thickness']['group'], 'garment')
+        self.assertEqual(P.BY_KEY['show_thickness']['group'], P.SHOW)
+
+    def test_3d_show_is_not_overlays_and_names_line_up(self):
+        # user 2026-11-29: the garments / body / wireframe and the thickness are the 3D header's own switches, never
+        # under the Overlays eye; every overlay row has two icon slots so a name never moves right
+        show = [e for e in P.ENTRIES if e['group'] == P.SHOW]
+        self.assertEqual([e['key'] for e in show], ['show_garment_3d', 'show_body_3d', 'show_others_3d',
+                                                    'show_garment_wire',
+                                                    'show_thickness', 'thickness_side'])
+        for e in show:
+            self.assertEqual(e['domain'], 'WORLD')
+            self.assertNotIn('ui.AC9_PT_SimOverlays', e['entrances'])
+        self.assertTrue(all(len(v) == 2 for v in P.DOMAIN_ICONS.values()))
+        for e in P.ENTRIES:
+            for mode in P.DIAGNOSIS_DOMAINS:
+                self.assertEqual(len(P.icons(e['key'], mode)), 2)
 
     def test_generated_reference_and_translations_match(self):
         self.assertEqual((ROOT.parent/'docs/overlay_display.md').read_text(encoding='utf-8'), G.reference())
@@ -118,17 +134,41 @@ class DisplayPolicy(unittest.TestCase):
             tree = ast.parse((ROOT/(module+'.py')).read_text(encoding='utf-8'))
             self.assertTrue(any(getattr(n,'name',None)==name for n in tree.body), entrance)
 
-    def test_sidebar_uses_shared_presenter_and_menu_never_filters_by_open_view(self):
+    def test_sidebar_uses_shared_presenter_and_the_view_picks_its_rows(self):
         measure = ast.parse((ROOT/'measure_tool.py').read_text(encoding='utf-8'))
         cls = next(n for n in measure.body if isinstance(n,ast.ClassDef) and n.name=='AC9_PT_SimMeasure')
         self.assertIn('draw_measure_visibility(layout, context)', ast.unparse(cls))
         display = ast.parse((ROOT/'display_settings.py').read_text(encoding='utf-8'))
         fn = next(n for n in display.body if isinstance(n,ast.FunctionDef) and n.name=='draw')
-        # View checks are only allowed to explain where the position operation runs.
+        src = ast.unparse(fn)
+        # The rows come from the one policy filter, keyed by the Work Screen view (user 2026-11-29).
+        self.assertIn('OP.visible_in(view)', src)  # display_settings imports the policy as OP
+        self.assertIn('TB._work_view(context)', src)
         checks = [n for n in ast.walk(fn) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute)
                   and n.func.attr=='pattern_view']
         self.assertEqual(len(checks),1)
-        self.assertIn('row.enabled = False', ast.unparse(fn))
+        self.assertIn('row.enabled = False', src)
+
+    def test_each_view_lists_its_rows_and_those_for_both(self):
+        every = {e['key'] for e in P.visible_in(None)}
+        pattern = {e['key'] for e in P.visible_in('PATTERN')}
+        world = {e['key'] for e in P.visible_in('WORLD')}
+        self.assertEqual(pattern | world, every)          # every row reachable from a view
+        for e in P.visible_in(None):
+            where = {'PATTERN': (True, False), 'WORLD': (False, True)}.get(e['domain'], (True, True))
+            self.assertEqual((e['key'] in pattern, e['key'] in world), where, e['key'])
+
+    def test_one_eye_per_destination_read_in_one_place(self):
+        self.assertEqual(set(P.MASTER_KEYS), {'PATTERN', 'WORLD'})
+        self.assertEqual(P.MASTER_KEYS['WORLD'], 'show_overlays')     # kept for old files
+        # The eyes are read only by overlay.master; the switches and load_post write them.
+        allowed = {'overlay.py', 'properties.py', 'ui.py', 'display_settings.py'}
+        for path in ROOT.rglob('*.py'):
+            if 'tests' in path.parts or path.name in allowed:
+                continue
+            for key in P.MASTER_KEYS.values():
+                self.assertNotIn('.'+key, path.read_text(encoding='utf-8').replace('.'+key+'_', ''),
+                                 f'{path.name} reads {key}: use overlay.master')
 
 
 if __name__ == '__main__':

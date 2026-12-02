@@ -41,7 +41,8 @@ class _L:
     def prop(self, _data, prop, **_k):
         self.out.append(prop)
 
-    def operator(self, *_a, **_k):
+    def operator(self, op, *_a, **_k):
+        self.out.append(op)
         return types.SimpleNamespace()
 
     def panel(self, *_a, **_k):
@@ -92,10 +93,12 @@ class EndsPanel(unittest.TestCase):
         return out, time.perf_counter() - t
 
     def test_rows_by_ends(self):
-        want = {None: {'piece_ends'}, 'open': {'piece_ends'}, 'closed': {'piece_ends', 'piece_ring'},
+        # Fit to Pattern sits beside Wrap, Bottom (user 2026-11-30: no "Same" toggle there)
+        wrap = {'piece_wrap', 'piece_wrap_b', 'ac9_cloth_sim.fit_wrap'}
+        want = {None: {'piece_ends'} | wrap, 'open': {'piece_ends'} | wrap, 'closed': {'piece_ends', 'piece_ring'},
                 'left': {'piece_ends', 'piece_overlap', 'piece_overlap_auto', 'piece_ring'},
                 'right': {'piece_ends', 'piece_overlap', 'piece_overlap_auto', 'piece_ring'}}
-        rows = ('piece_ends', 'piece_overlap', 'piece_overlap_auto', 'piece_ring')
+        rows = ('piece_ends', 'piece_overlap', 'piece_overlap_auto', 'piece_ring') + tuple(sorted(wrap))
         self.times = []
         for ends, w in want.items():
             out, dt = self.drawn(ends)
@@ -130,6 +133,29 @@ class EndsPanel(unittest.TestCase):
         self.assertNotIn('ring', p)
         self.assertGreater(rebuild.call_count, 0)
         self.assertTrue(all(call.kwargs.get('preparation') is not None for call in rebuild.call_args_list))
+
+    @patch('ac9_cloth_sim.placement.rebuild_placement', return_value=[])
+    def test_wrap_fields_write_the_placement(self, _rebuild):
+        # Wrap / Wrap, Bottom (user 2026-11-30): shares in the placement, 100 % and the same below drop the keys
+        props = bpy.context.scene.ac9_cloth_sim
+        self.drawn('open')
+        self.assertAlmostEqual(props.piece_wrap, 100.0)
+        props.piece_wrap = 60.0
+        p = ST.get(bpy.context)[0]['placement']['A']
+        self.assertNotIn('wrap_b', p)                    # not set: the bottom follows the top
+        self.assertAlmostEqual(props.piece_wrap_b, 60.0)
+        props.piece_wrap_b = 30.0
+        p = ST.get(bpy.context)[0]['placement']['A']
+        self.assertEqual((p['wrap'], p['wrap_b']), (0.6, 0.3))
+        props.piece_wrap_b = 60.0                        # typed back as the top
+        props.piece_wrap = 100.0                         # as the files before
+        p = ST.get(bpy.context)[0]['placement']['A']
+        self.assertNotIn('wrap', p)
+        props.piece_wrap_b = 40.0
+        props.piece_ends = 'closed'                      # closed drops Wrap
+        p = ST.get(bpy.context)[0]['placement']['A']
+        self.assertNotIn('wrap', p)
+        self.assertNotIn('wrap_b', p)
 
 
 if __name__ == '__main__':

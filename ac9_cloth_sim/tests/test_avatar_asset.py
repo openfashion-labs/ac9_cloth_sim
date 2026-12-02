@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from types import SimpleNamespace
 import bpy
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -55,10 +56,20 @@ class AvatarAsset(unittest.TestCase):
         self.assertTrue(any(m.type=='ARMATURE' for m in self.body.modifiers))
         self.assertFalse(M.read(self.body).get('items'))
 
-    def test_second_add_keeps_body_and_material(self):
-        self.assertEqual(bpy.ops.ac9_cloth_sim.add_avatar(),{'FINISHED'})
+    def test_second_add_is_refused(self):
+        # a second avatar stood in the first: refused with one line, the scene unchanged
+        n=len(bpy.data.objects)
+        self.assertFalse(bpy.ops.ac9_cloth_sim.add_avatar.poll())    # grayed out, the reason in the tooltip
+        from ac9_cloth_sim import work_screen as WS
+        self.assertEqual(WS.AC9_OT_SimAddAvatar.execute(SimpleNamespace(report=lambda k,t:None),bpy.context),{'CANCELLED'})
+        self.assertEqual(len(bpy.data.objects),n)
+        # emptied (its meshes deleted): adding works again -- no dead end
+        hidden=[o for o in self.collection.all_objects]
+        for o in hidden:self.collection.objects.unlink(o) if o.name in self.collection.objects else None
+        self.assertIsNone(WS.added_avatar(bpy.context))
+        for o in hidden:self.collection.objects.link(o)
         self.assertEqual(bpy.context.scene.ac9_cloth_sim.body,self.body)
-        check_material(self,bpy.context.active_object)
+        self.assertTrue(self.collection.get('ac9_avatar'))
 
 run=unittest.main(argv=['avatar'],exit=False)
 if '--' in sys.argv:

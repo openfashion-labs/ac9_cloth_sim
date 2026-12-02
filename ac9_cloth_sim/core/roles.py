@@ -108,9 +108,14 @@ def set_start(spec, piece, start, by='user'):
 def _with_family(spec, piece):
     pc = S.piece_index(spec)[piece]
     names = [piece]
+    if pc.get('pair_detached'):
+        return names
+    counterpart = next((b if a == piece else a for a,b in S.pair_relations(spec) if piece in (a,b)), None)
+    if counterpart:
+        return names + [counterpart]
     fam = (pc.get('bom') or {}).get('family') or pc.get('family')
     if fam:
-        names += [p['name'] for p in spec['pieces'] if p['name'] != piece and p.get('enabled', True)
+        names += [p['name'] for p in spec['pieces'] if p['name'] != piece and p.get('enabled', True) and not p.get('pair_detached')
                   and ((p.get('bom') or {}).get('family') or p.get('family')) == fam]
     return names
 
@@ -154,7 +159,7 @@ def facts(spec):
                 'xm': float(0.5 * (B[:, 0].min() + B[:, 0].max())), 'sewn': {}, 'self_len': 0.0, 'self_pairs': [],
                 'line_self': 0, 'double': '', 'closed': '', 'darts': 0, 'sides': {}, 'side_by_side': {}, 'across': {},
                 'arrangement': (p.get('bom') or {}).get('arrangement', ''), 'name': n, 'fabric': p.get('fabric', ''),
-                'family': (p.get('bom') or {}).get('family') or p.get('family') or '', 'twin': ''}
+                'family': (p.get('family') or (p.get('bom') or {}).get('family') or '') if not p.get('pair_detached') else '', 'twin': ''}
     for sm in spec.get('seams', []):
         if not sm.get('enabled', True):
             continue

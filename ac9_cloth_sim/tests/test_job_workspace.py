@@ -364,6 +364,18 @@ class JobWorkspace(unittest.TestCase):
                 W.archive_finished(self.source, self.target)
         self.assertFalse(self.target.exists())
 
+    def test_saved_generation_rejects_non_mapping_receipt_and_seal(self):
+        token=W.seal_finished(self.source,self.lease())
+        W.archive_finished(self.source,self.target)
+        originals={name:(self.target/name).read_bytes() for name in (W.RECEIPT,W.SEAL)}
+        for name in originals:
+            for invalid in ('null','[]','0','"invalid"'):
+                with self.subTest(file=name,value=invalid):
+                    (self.target/name).write_text(invalid,encoding='utf8')
+                    self.assertFalse(W.saved_generation(self.target,token))
+                    (self.target/name).write_bytes(originals[name])
+        self.assertTrue(W.saved_generation(self.target,token))
+
     def test_durable_recovery_survives_working_directory_removal(self):
         import shutil
         token = W.seal_finished(self.source, self.lease())

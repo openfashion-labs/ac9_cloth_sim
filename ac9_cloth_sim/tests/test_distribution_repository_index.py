@@ -5,6 +5,8 @@ from pathlib import Path
 import sys
 import types
 import unittest
+from message_fixture import load_messages
+MSG = load_messages()
 from unittest.mock import patch
 
 
@@ -12,7 +14,7 @@ class RepositoryIndex(unittest.TestCase):
     def setUp(self):
         tree=ast.parse((Path(__file__).resolve().parents[1]/'distribution.py').read_text(encoding='utf8'))
         function=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='own_runtime')
-        namespace={'__package__':'bl_ext.owned.ac9_cloth_sim','RUNTIME_ID':'ac9_cloth_sim_runtime'}
+        namespace={'__package__':'bl_ext.owned.ac9_cloth_sim','RUNTIME_ID':'ac9_cloth_sim_runtime','MSG':MSG}
         exec(compile(ast.Module(body=[function],type_ignores=[]),'distribution.py','exec'),namespace)
         self.resolve=namespace['own_runtime']
 

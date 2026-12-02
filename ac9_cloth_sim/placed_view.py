@@ -18,6 +18,7 @@ the object only.
 A mirrored pair (S.linked_twins) is one object: the piece on +x (as Dress chooses it) with a Mirror modifier
 about the center plane (CENTER_NAME, an Empty at the torso guide's axis x), so moving or editing it moves its pair too.
 """
+from . import messages as MSG
 from . import prepare_build as PB
 import json
 import hashlib
@@ -26,7 +27,7 @@ import bpy
 from . import garment_owner as GO
 import numpy as np
 from mathutils import Matrix, Vector
-from .i18n import tx
+from .i18n import tx, rpt
 
 COLL_NAME = "AC9_ClothSim_Placed"
 CENTER_NAME = "AC9_ClothSim_Center"
@@ -325,12 +326,19 @@ def _protected_mesh(mesh):
     return any(mesh in scope._shared_meshes.values() for scope in _backup_scopes)
 
 
+def private_material_copy(mesh: bpy.types.Mesh):
+    """Copy material/retained-input data, never a live or archive's storage membership."""
+    clone=mesh.copy()
+    clone.use_fake_user=False
+    clone.pop(KEEP_PROP,None);clone.pop(BEFORE_SEAM_PROP,None)
+    return clone
+
+
 def writable_mesh(ob):
     """A mesh write belongs to this placed object, never to its other Blender users."""
     mesh = ob.data
     if mesh.users - int(mesh.use_fake_user) > 1 or _protected_mesh(mesh):
-        ob.data = mesh.copy()
-        ob.data.use_fake_user = False
+        ob.data = private_material_copy(mesh)
     return ob.data
 
 
@@ -382,30 +390,56 @@ def put_shape(ob, me, record):
     invalidate_shown()
 
 
-def before_seam(spec, *, owner=GO.CURRENT):
-    """Prepared meshes owned by this garment; read only at explicit operations, never draw/poll."""
-    out = {}
+def _archive_sources(spec, prop, *, owner=GO.CURRENT):
+    records=[]
     for me in bpy.data.meshes:
-        if me.get(BEFORE_SEAM_PROP):
-            d = json.loads(me[BEFORE_SEAM_PROP])
-            if GO.owns(me, GO.PLACED, spec, owner=owner, legacy_name=d.get('garment')):
-                out[d['piece']] = me
+        if me.get(prop):
+            d=json.loads(me[prop])
+            if GO.owns(me,GO.PLACED,spec,owner=owner,legacy_name=d.get('garment')):
+                records.append((d['piece'],me))
+    return records
+
+
+def _archive_map(spec, prop, *, owner=GO.CURRENT, names=None):
+    out = {}
+    for name,me in _archive_sources(spec,prop,owner=owner):
+        if names is not None and name not in names:
+            continue
+        old=out.get(name)
+        if old is not None and (json.loads(old[prop])!=json.loads(me[prop]) or _mesh_unchanged(old,me)!='SAME'):
+            raise MSG.error(ValueError,'{0}: retained shapes conflict; previous shapes kept. Use Back to Placed Shape to discard them and place this piece again',name)
+        out[name]=me
     return out
+
+
+def before_seam(spec, *, owner=GO.CURRENT, names=None):
+    """Prepared meshes owned by this garment; read only at explicit operations, never draw/poll."""
+    return _archive_map(spec,BEFORE_SEAM_PROP,owner=owner,names=names)
 
 
 def _retire_archive(mesh, prop):
     """Consume this archive record without deleting live users or a retained input."""
     mesh.pop(prop, None)
+    if any(role in mesh for role in (KEEP_PROP,BEFORE_SEAM_PROP)):
+        # Older files may put both legitimate archive roles on one Mesh.
+        # Consuming one role must not collect the other retained shape.
+        mesh.use_fake_user=True
+        return
     if not _protected_mesh(mesh):
         mesh.use_fake_user = False
         if mesh.users == 0:
             bpy.data.meshes.remove(mesh)
 
 
+def _retire_archive_aliases(spec,prop,names,*,keep=None,owner=GO.CURRENT):
+    """Consume only the replaced role, including identical old aliases of it."""
+    for name,me in _archive_sources(spec,prop,owner=owner):
+        if (names is None or name in names) and me!=keep:
+            _retire_archive(me,prop)
+
+
 def forget_before_seam(spec, names, *, owner=GO.CURRENT):
-    for n, me in before_seam(spec, owner=owner).items():
-        if n in names:
-            _retire_archive(me, BEFORE_SEAM_PROP)
+    _retire_archive_aliases(spec,BEFORE_SEAM_PROP,names,owner=owner)
 
 
 def save_before_seam(ob, spec):
@@ -413,7 +447,7 @@ def save_before_seam(ob, spec):
     n = ob[PROP]
     if n in before_seam(spec):
         return
-    me = ob.data.copy()
+    me = private_material_copy(ob.data)
     me.name = "AC9_BeforeSeam_" + garment(spec) + '_' + n
     d = dict(shape_record(ob), garment=garment(spec), twin=ob.get(TWIN_PROP, ''),
              pattern=before_seam_pattern(spec, n))
@@ -452,13 +486,13 @@ def check_before_seam(spec, names):
             if ob is None and d.get('twin'):
                 pair_changed = {lead, d['twin']} not in [set(p) for p in S.placement_pairs(spec)]
             if pair_changed:
-                raise ValueError(tx("{0}: its pair changed after Part to Seam; undo the pair change or place it again", n))
+                raise MSG.error(ValueError, "{0}: its pair changed after Part to Seam; undo the pair change or place it again", n)
             if d.get('invalid') or d.get('pattern') != before_seam_pattern(spec, lead):
-                raise ValueError(tx("{0}: the pattern mesh changed after Part to Seam; its prepared shape was kept "
-                                    "but cannot be restored. Undo the pattern change or place the piece again", n))
+                raise MSG.error(ValueError, "{0}: the pattern mesh changed after Part to Seam; its prepared shape was kept "
+                                    "but cannot be restored. Undo the pattern change or place the piece again", n)
         elif props.get(SEAM_PROP):
-            raise ValueError(tx("{0}: this file has no shape saved before Part to Seam. Undo that move or use "
-                                "Back to Placed Shape to place it again (hand moves are lost)", n))
+            raise MSG.error(ValueError, "{0}: this file has no shape saved before Part to Seam. Undo that move or use "
+                                "Back to Placed Shape to place it again (hand moves are lost)", n)
 
 
 def restore_before_seam(spec, names, consume=True):
@@ -471,20 +505,17 @@ def restore_before_seam(spec, names, consume=True):
         d = json.loads(me[BEFORE_SEAM_PROP])
         if not ({n, d.get('twin')} & names):
             continue
-        restored = me.copy()
-        restored.use_fake_user = False
-        del restored[BEFORE_SEAM_PROP]
+        restored = private_material_copy(me)
         ob = obs.get(n)
         if ob is not None:
             put_shape(ob, restored, d)
         else:
-            if n in archived:
-                _retire_archive(archived[n], KEEP_PROP)
             restored[KEEP_PROP] = json.dumps({k: d[k] for k in ('piece', 'garment', 'matrix', 'props')})
             restored.use_fake_user = True
             restored.name = KEEP_PREFIX + garment(spec) + '_' + n
+            _retire_archive_aliases(spec,KEEP_PROP,{n},keep=restored)
         if consume:
-            _retire_archive(me, BEFORE_SEAM_PROP)
+            _retire_archive_aliases(spec,BEFORE_SEAM_PROP,{n})
         done.append(n)
     return done
 
@@ -526,7 +557,9 @@ def _mesh_unchanged(cur, kept, weights=True):
             if hasattr(value, 'to_list'):
                 return [plain(item) for item in value.to_list()]
             return value
-        return {key: plain(value) for key, value in data.items()}
+        # Archive membership belongs to its dedicated owner, not to the live
+        # shape snapshot or a temporary writable copy of that same geometry.
+        return {key: plain(value) for key, value in data.items() if key not in (KEEP_PROP,BEFORE_SEAM_PROP)}
     if properties(cur) != properties(kept):
         return ''
     if any(len(getattr(cur, k)) != len(getattr(kept, k)) for k in ('vertices', 'edges', 'loops', 'polygons')):
@@ -560,8 +593,16 @@ def _mesh_unchanged(cur, kept, weights=True):
 class PreparedResetBackup:
     """Operation-local rollback. Private copies are excluded from generated-object readers."""
 
-    def __init__(self, context, spec):
+    def __init__(self, context, spec, *, allow_archive_conflicts=False):
         from . import store, dress as D
+        # Pure preflight must precede auxiliary/live snapshot allocation. A
+        # conflicting old archive is a normal refusal, not a partially owned scope.
+        # Explicit Back to Placed Shape discards records only after taking a
+        # rollback snapshot of every raw record, including conflicting aliases.
+        archives = ([(prop, [me for _, me in _archive_sources(spec, prop)])
+                     for prop in (KEEP_PROP, BEFORE_SEAM_PROP)] if allow_archive_conflicts else
+                    [(KEEP_PROP, list(_kept(spec).values())),
+                     (BEFORE_SEAM_PROP, list(before_seam(spec).values()))])
         self._private_owner, self._owned_objects = object(), {}
         self.context, self.spec = context, spec
         self.scene = context.scene
@@ -593,8 +634,7 @@ class PreparedResetBackup:
                 self._remember_shared(ob.data)
                 self._shared_meshes[ob.name] = ob.data
             backup = self._copy_object(ob)
-            backup.data = ob.data.copy()
-            backup.data.use_fake_user = False
+            backup.data = private_material_copy(ob.data)
             self.live.append((ob.name, backup, ob.hide_get()))
             self.original_objects[ob.name] = int(ob.session_uid)
             self.selected[ob.name] = ob.select_get(view_layer=context.view_layer)
@@ -603,12 +643,10 @@ class PreparedResetBackup:
                                      if hasattr(c, 'target') and c.target is not None]
             self.mirror_targets[ob.name] = [(m.name, int(m.mirror_object.session_uid)) for m in ob.modifiers
                                             if m.type == 'MIRROR' and m.mirror_object is not None]
-        for prop, meshes in ((KEEP_PROP, _kept(spec)), (BEFORE_SEAM_PROP, before_seam(spec))):
-            for me in meshes.values():
-                backup = me.copy()
-                value = backup[prop]
-                del backup[prop]
-                backup.use_fake_user = False
+        for prop, meshes in archives:
+            for me in meshes:
+                value = me[prop]
+                backup = private_material_copy(me)
                 self.meshes.append((prop, value, backup))
         self.g = D.garment(spec)
         self.gmesh = self.g.data.copy() if self.g is not None else None
@@ -633,7 +671,13 @@ class PreparedResetBackup:
 
     def _rollback_mesh(self, name, saved):
         """Shared inputs are protected by write-time isolation; other inputs restore their full snapshot."""
-        return self._shared_meshes.get(name, saved)
+        if name in self._shared_meshes:
+            return self._shared_meshes[name]
+        uid = self.original_objects.get(name)
+        current = next((o for o in bpy.data.objects if int(o.session_uid) == uid), None)
+        if current is not None and _mesh_unchanged(current.data, saved, bool(current.vertex_groups)) == 'SAME':
+            return current.data  # A preflight refusal did not change this datablock.
+        return saved
 
     def isolate_shared_meshes(self, names=None):
         """Keep shared input meshes untouched until this operation commits.
@@ -654,8 +698,7 @@ class PreparedResetBackup:
                 self._shared_meshes.setdefault(ob.name, me)
             targets = [ob for ob in obs if ob in affected]
             if targets:
-                private = me.copy()
-                private.use_fake_user = False
+                private = private_material_copy(me)
                 for ob in targets:
                     ob.data = private
 
@@ -752,7 +795,7 @@ class PreparedResetBackup:
         if active is None or self.context.view_layer.objects.get(active.name) == active:
             self.context.view_layer.objects.active = active
         forget(self.spec)
-        forget_before_seam(self.spec, set(before_seam(self.spec)))
+        forget_before_seam(self.spec, {n for n, _ in _archive_sources(self.spec, BEFORE_SEAM_PROP)})
         for prop, value, me in self.meshes:
             me[prop] = value
             me.use_fake_user = True
@@ -848,30 +891,21 @@ class PreparedResetBackup:
         self._closed = True
 
 
-def _kept(spec, *, owner=GO.CURRENT):
+def _kept(spec, *, owner=GO.CURRENT, names=None):
     """{piece: mesh} kept at a Dress (keep) for the garment of spec."""
-    out = {}
-    gname = garment(spec)
-    for me in bpy.data.meshes:
-        k = me.get(KEEP_PROP)
-        if k:
-            d = json.loads(k)
-            if GO.owns(me, GO.PLACED, spec, owner=owner, legacy_name=d.get('garment')):
-                out[d['piece']] = me
-    return out
+    return _archive_map(spec,KEEP_PROP,owner=owner,names=names)
 
 
 def forget(spec, names=None, *, owner=GO.CURRENT):
     """The adjusted shapes kept for these pieces (all the garment's if None) dropped: they are made from the numbers."""
-    for n, me in _kept(spec, owner=owner).items():
-        if names is None or n in names:
-            _retire_archive(me, KEEP_PROP)
+    _retire_archive_aliases(spec,KEEP_PROP,names,owner=owner)
 
 
 def keep(ob, spec, *, owner=GO.CURRENT):
     """At a Dress: a moved object's mesh kept as it is (a fake user, out of the scene) with its matrix and the props
     of its shape, so the next build of its piece gives it back -- folded, moved to its seams, laid, edited (user
     2026-10-22: Back to Adjusted Shape after a Simulate kept the hand moves but lost a placket's Fold)."""
+    _kept(spec,owner=owner)  # Replacing a retained shape is not an explicit discard of conflicting history.
     forget(spec, [ob[PROP]], owner=owner)
     if ob.mode == 'EDIT':
         ob.update_from_editmode()
@@ -890,8 +924,13 @@ def keep_shape(spec, piece, flat, tris, X_mm):
     given back when the piece is made again, under the object's own matrix (its pose kept). A piece switched Off
     keeps its last simulated shape this way when a run leaves it out (user 2026-11-03: switched On again it is
     where it was simulated, not where it was placed)."""
-    forget(spec, [piece])
+    _kept(spec)
     me = _mesh(KEEP_PREFIX + garment(spec) + "_" + piece, flat, tris, X_mm, np.zeros(3))
+    forget(spec, [piece])
+    from .core import material_frame as MF
+    pc = next((p for p in spec['pieces'] if p['name'] == piece), None)
+    if pc is not None:
+        me['ac9_material_frame'] = json.dumps(pc.get(MF.KEY), sort_keys=True)
     me[GO.PLACED] = GO.text()
     me[KEEP_PROP] = json.dumps({'piece': piece, 'garment': garment(spec), 'world': True,
                                 'props': {SIM_PROP: True, NV_PROP: len(flat), KEY_PROP: layout_key(flat)}})
@@ -901,11 +940,11 @@ def keep_shape(spec, piece, flat, tris, X_mm):
 def _give_back(ob, me):
     """A kept mesh back on the object build just made for its piece (the made mesh dropped)."""
     d = json.loads(me[KEEP_PROP])
-    if me.users - int(me.use_fake_user) > 0 or _protected_mesh(me):
+    if me.users - int(me.use_fake_user) > 0 or _protected_mesh(me) or BEFORE_SEAM_PROP in me:
         original = me
-        me = original.copy()
+        me = private_material_copy(original)
         _retire_archive(original, KEEP_PROP)
-    del me[KEEP_PROP]
+    me.pop(KEEP_PROP,None)
     me.use_fake_user = False
     made = ob.data
     ob.data = me
@@ -920,6 +959,8 @@ def _give_back(ob, me):
         ob.pop(ORIGIN_SHIFT_PROP, None)
     for p, v in d['props'].items():
         ob[p] = v
+    _retire_archive_aliases({'name':d['garment']},KEEP_PROP,{d['piece']},keep=ob.data,
+                            owner=ob.get(GO.PLACED,GO.CURRENT))
 
 
 def remove(names, spec=None, forget_kept=True, *, owner=GO.CURRENT):
@@ -994,7 +1035,7 @@ def write_local_result(ob, world_m):
     sync_edit(ob)
     if not from_sim(ob):
         baseline = ob.data
-        me = baseline.copy()
+        me = private_material_copy(baseline)
         me[LOCAL_INPUT] = baseline
         me[LOCAL_RECORD] = json.dumps(shape_record(ob))
         ob.data = me
@@ -1015,7 +1056,7 @@ def restore_local_inputs(spec, names):
         me = ob.data if ob is not None else archived.get(n)
         if me is None or me.get(LOCAL_INPUT) is None:
             continue
-        baseline = me[LOCAL_INPUT].copy()  # backups and other result owners can still refer to the saved input
+        baseline = private_material_copy(me[LOCAL_INPUT])  # Other owners still refer to the saved input.
         rec = json.loads(me[LOCAL_RECORD])
         if ob is not None:
             put_shape(ob, baseline, rec)
@@ -1023,7 +1064,7 @@ def restore_local_inputs(spec, names):
             baseline[GO.PLACED] = GO.text()
             baseline[KEEP_PROP] = json.dumps(dict(rec, garment=garment(spec)))
             baseline.use_fake_user = True
-            _retire_archive(me, KEEP_PROP)
+            _retire_archive_aliases(spec,KEEP_PROP,{n},keep=baseline)
         restored.add(n)
     return restored
 
@@ -1078,6 +1119,26 @@ def hand_shape(ob):
     T = np.empty(len(me.loop_triangles) * 3, np.int64)
     me.loop_triangles.foreach_get('vertices', T)
     return F.reshape(-1, 2), T.reshape(-1, 3), W
+
+
+def require_layout_generations(spec, names=None):
+    """Reject stale flat frames before either an update or solver-input preparation."""
+    from .core import material_frame as MF, spec as S
+    pcs = S.piece_index(spec)
+    checked = set()
+    for n, ob in objects(spec).items():
+        if n not in pcs or names is not None and n not in names:
+            continue
+        # A selected mirror half can read the other piece's Mesh. Validate that read dependency,
+        # without adding its owner to the Local simulation targets.
+        owner = ob.get(PROP)
+        if owner not in pcs:
+            raise MSG.error(MF.MaterialReferenceError, '{0}: invalid pattern-to-cloth correspondence', n)
+        if ob.session_uid in checked:
+            continue
+        saved = json.loads(ob.data.get('ac9_material_frame', 'null'))
+        MF.require_layout_generation(saved, pcs[owner])
+        checked.add(ob.session_uid)
 
 
 def shape_snapshot(ob, *, only_moved=False):
@@ -1206,6 +1267,10 @@ def _tag(ob, spec, piece, V):
     ob[GARMENT_PROP] = garment(spec)
     ob[KEY_PROP] = layout_key(V)
     ob[NV_PROP] = len(ob.data.vertices)
+    from .core import material_frame as MF
+    pc = next((p for p in spec['pieces'] if p['name'] == piece), None)
+    if pc is not None:
+        ob.data['ac9_material_frame'] = json.dumps(pc.get(MF.KEY), sort_keys=True)
 
 
 def activate_side(context, spec, name, *, preparation=None):
@@ -1268,8 +1333,22 @@ def _stage_control_side(context, spec, name, *, preparation=None):
     names = [str(n) for n in prepared['pat']['names']]
     canonical = np.asarray(prepared['pat'][f"V{names.index(name)}"], float) if name in names else None
     pending = []
+    published = False
 
-    def converted(me, record):
+    def converted(me, record, ancestors=()):
+        from . import shape_sync as SS
+        from .core import material_frame as MF
+        if me.session_uid in ancestors:
+            raise ValueError('AC9 cannot switch control: cyclic retained material input')
+        ancestors = (*ancestors, me.session_uid)
+        _, source_triangles, _ = SS.require_input(me, source, expected_vertices=record.get('props', {}).get(NV_PROP),
+                                               matrix=record.get('matrix'),spec=spec,prepared=prepared,twin=name,
+                                               linked=any(m.type=='MIRROR' for m in ob.modifiers))
+        saved_frame = json.loads(me.get('ac9_material_frame', 'null'))
+        source_pc = S.piece_index(spec)[source]
+        MF.require_layout_generation(saved_frame, source_pc)
+        if MF.region_path(source, saved_frame) != MF.region_path(source, source_pc.get(MF.KEY)):
+            raise ValueError('AC9 cannot switch control: retained material region is not current')
         if me.has_custom_normals:
             raise ValueError('AC9 cannot switch control of a shape with custom normals')
         props = dict(record.get('props', {}))
@@ -1306,8 +1385,15 @@ def _stage_control_side(context, spec, name, *, preparation=None):
             if q.get('invalid') or q['pattern'] != before_seam_pattern(spec, source):
                 raise ValueError('AC9 cannot switch control: the saved prepared pattern is incompatible')
             q['pattern'] = before_seam_pattern(spec, name)
-        M = Matrix([q['matrix'][i:i + 4] for i in range(0, 16, 4)])
-        q['matrix'] = [float(v) for row in (T @ F @ M @ F) for v in row]
+        world = bool(q.get('world'))
+        reflection = T @ F
+        local_change = reflection if world else F
+        if not world:
+            M = Matrix([q['matrix'][i:i + 4] for i in range(0, 16, 4)])
+            q['matrix'] = [float(v) for row in (reflection @ M @ F) for v in row]
+        if GEN_FRAME_PROP in props:
+            G = Matrix(np.asarray(props[GEN_FRAME_PROP]).reshape(4, 4).tolist())
+            props[GEN_FRAME_PROP] = [float(v) for row in (reflection @ G @ local_change.inverted()) for v in row]
         if ORG_PROP in props:
             org = list(props[ORG_PROP])
             org[k] = 2.0 * cx / MM - org[k]
@@ -1318,9 +1404,9 @@ def _stage_control_side(context, spec, name, *, preparation=None):
             props[ORIGIN_SHIFT_PROP] = shift
         props[KEY_PROP], props[KK_PROP] = layout_key(V), bool(canonical_match)
         q['props'] = props
-        clone = me.copy()
+        clone = private_material_copy(me)
         pending.append(clone)
-        clone.transform(F, shape_keys=True)
+        clone.transform(local_change, shape_keys=True)
         clone.flip_normals()
         clone.attributes[FLAT_ATTR].data.foreach_set('vector', V.astype(np.float32).ravel())
         for attr in clone.attributes:
@@ -1330,9 +1416,20 @@ def _stage_control_side(context, spec, name, *, preparation=None):
                 co = np.empty(len(attr.data) * 3)
                 attr.data.foreach_get('vector', co)
                 co = co.reshape(-1, 3)
-                co[:, k] = (2.0 * cx - co[:, k]) if attr.name == GEN_ATTR else -co[:, k]
+                co[:, k] = (2.0 * cx - co[:, k]) if attr.name == GEN_ATTR or world else -co[:, k]
                 attr.data.foreach_set('vector', co.astype(np.float32).ravel())
+        baseline = me.get(LOCAL_INPUT)
+        if baseline is not None:
+            local_record = json.loads(me[LOCAL_RECORD])
+            if local_record.get('piece') != source:
+                raise ValueError('AC9 cannot switch control: retained input belongs to another piece')
+            saved_input, saved_record = converted(baseline, local_record, ancestors)
+            saved_input.use_fake_user = False
+            clone[LOCAL_INPUT] = saved_input
+            clone[LOCAL_RECORD] = json.dumps(saved_record)
+        clone['ac9_material_frame'] = json.dumps(S.piece_index(spec)[name].get(MF.KEY), sort_keys=True)
         clone.update()
+        SS.stamp_mesh(clone, source_triangles[:, ::-1], len(me.vertices))
         return clone, q
 
     try:
@@ -1349,6 +1446,7 @@ def _stage_control_side(context, spec, name, *, preparation=None):
             clone.use_fake_user = True
             archives.append((prop, me, clone))
         def commit():
+            nonlocal published
             put_shape(ob, live, record)
             pending.remove(live)
             ob[PROP], ob[TWIN_PROP] = name, source
@@ -1357,11 +1455,15 @@ def _stage_control_side(context, spec, name, *, preparation=None):
             ob.data.name = PREFIX + name
             for prop, old, clone in archives:
                 clone.name = old.name.rsplit('_' + source, 1)[0] + '_' + name
-                _retire_archive(old, prop)
+                _retire_archive_aliases(spec,prop,{source})
                 pending.remove(clone)
+            published = True
         def cleanup():
             for me in pending:
-                bpy.data.meshes.remove(me)
+                # A published root can retain its newly transformed local input.
+                # On failure the parent is retired first, then that private input.
+                if not published or me.users == 0:
+                    bpy.data.meshes.remove(me)
             pending.clear()
         return commit, cleanup
     except Exception:
@@ -1381,6 +1483,11 @@ def split_pair(context, spec, outlines, a, b, keep_shape=False):
     if ob is None or not ob.get(TWIN_PROP):
         return
     twin, src_name = ob[TWIN_PROP], ob[PROP]
+    from . import shape_sync as SS
+    # This also runs during a depsgraph projection: do not evaluate matrix_world
+    # before the pair has been detached, which would reenter that same projection.
+    sync_edit(ob)
+    SS.require_write_source(ob,spec=spec)
     if not keep_shape and not is_moved(ob):
         remove([a, b], spec)
         return
@@ -1410,6 +1517,7 @@ def split_pair(context, spec, outlines, a, b, keep_shape=False):
     me.shade_smooth()
     me.attributes.new(FLAT_ATTR, 'FLOAT2', 'POINT').data.foreach_set('vector', fl_t.astype(np.float32).ravel())
     me.attributes.new(GEN_ATTR, 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', g.astype(np.float32).ravel())
+    SS.stamp_mesh(me, T.reshape(-1, 3)[:, [0, 2, 1]], n)
     nob = bpy.data.objects.new(PREFIX + twin, me)
     nob.matrix_world = _mirror_T(plane, cx) @ F @ ob.matrix_world @ F
     org = list(origin_mm(ob))
@@ -1505,6 +1613,8 @@ def center_control_origins(context, spec, obs):
     staged = []
     pending = []
     def centered(me, record):
+        if record.get('world'):
+            return None  # World-coordinate archives have no local origin to recenter.
         if not me.vertices:
             return None
         co = np.empty(len(me.vertices) * 3)
@@ -1530,7 +1640,7 @@ def center_control_origins(context, spec, obs):
             frame = np.asarray(q['props'][GEN_FRAME_PROP]).reshape(4, 4)
             q['props'][GEN_FRAME_PROP] = (frame @ np.asarray(Matrix.Translation(shift.tolist()))).ravel().tolist()
         q['matrix'] = [float(v) for row in (M @ Matrix.Translation(shift.tolist())) for v in row]
-        clone = me.copy()
+        clone = private_material_copy(me)
         pending.append(clone)
         clone.transform(Matrix.Translation((-shift).tolist()), shape_keys=True)
         for attr in clone.attributes:
@@ -1542,7 +1652,8 @@ def center_control_origins(context, spec, obs):
         return clone, q
     obs_all = objects(spec)
     try:
-        saved, kept = before_seam(spec), _kept(spec)
+        scope = {ob[PROP] for ob in obs}
+        saved, kept = before_seam(spec,names=scope), _kept(spec,names=scope)
         for ob in set(obs):
             sync_edit(ob)
             item = centered(ob.data, shape_record(ob))
@@ -1573,7 +1684,7 @@ def center_control_origins(context, spec, obs):
                 name = old.name
                 clone[prop] = json.dumps(record)
                 clone.use_fake_user = True
-                _retire_archive(old, prop)
+                _retire_archive_aliases(spec,prop,{record['piece']},keep=clone)
                 clone.name = name
             pending.remove(clone)
         if followers:
@@ -1624,61 +1735,69 @@ def _bary_extend(Q, Vr, T, Xr):
     return W[:, 0:1] * Xr[T[t, 0]] + W[:, 1:2] * Xr[T[t, 1]] + W[:, 2:3] * Xr[T[t, 2]]
 
 
-def remesh(ob, V, T, extend=False):
-    """Give a placed object the pattern's new mesh (flat V, triangles T), its shape carried over through its layout
-    points: its vertices and where they were made, so a move as a whole, a Part to Seam or a fold stays (user
-    2026-10-22: a fold line drawn on a placket after Part to Seam, then Fold said the pattern changed). Not for an
-    object edited vertex by vertex (has_edits). extend: the pattern itself was edited (draft_tool.refresh_placed): a
-    part outside the old outline is carried by the nearest triangle's plane, not clamped onto the old outline."""
+def remesh_candidate(ob, V, T, extend=False, *, material_target=None):
+    """Build a private material mesh; do not change a live object or seam backup."""
     from . import dress as D
-    me = ob.data
-    n = len(me.vertices)
-    fl, gen = me.attributes.get(FLAT_ATTR), me.attributes.get(GEN_ATTR)
-    Fp, co, G = np.empty(n * 2), np.empty(n * 3), np.empty(n * 3)
-    fl.data.foreach_get('vector', Fp)
+    from .core import shape_source as SH
+    from . import shape_sync as SS
+    SS.require_write_source(ob,material_target=material_target)
+    me = ob.data; n = len(me.vertices)
+    Fp, co, G = np.empty(n*2), np.empty(n*3), np.empty(n*3)
+    me.attributes[FLAT_ATTR].data.foreach_get('vector', Fp)
     me.vertices.foreach_get('co', co)
-    gen.data.foreach_get('vector', G)
-    To = np.array([p.vertices[:] for p in me.polygons if len(p.vertices) == 3], np.int64)
-    Fp = Fp.reshape(-1, 2)
-    V = np.asarray(V, float)
-    changed = (Fp.shape != V.shape or not np.allclose(Fp, V, atol=1e-6, rtol=0)
-               or not np.array_equal(To, np.asarray(T)))
-    if changed:
-        # Preserve the backup, but never install old topology as the edited pattern.
-        for saved in bpy.data.meshes:
-            if saved.get(BEFORE_SEAM_PROP):
-                d = json.loads(saved[BEFORE_SEAM_PROP])
-                from . import store
-                if (d['piece'] == ob.get(PROP) and d['garment'] == ob.get(GARMENT_PROP)
-                        and GO.owns(saved, GO.PLACED, store.get(bpy.context)[0],
-                                    owner=ob.get(GO.PLACED, GO.CURRENT), legacy_name=d['garment'])):
-                    d['invalid'] = True
-                    saved[BEFORE_SEAM_PROP] = json.dumps(d)
+    me.attributes[GEN_ATTR].data.foreach_get('vector', G)
+    Fp = Fp.reshape(-1, 2); V = np.asarray(V, float)
+    To = np.array([p.vertices[:] for p in me.polygons], np.int64)
     bm = _bary_extend if extend else D._bary_map
-    co2 = bm(V, Fp, To, co.reshape(-1, 3))
-    G2 = bm(V, Fp, To, G.reshape(-1, 3))
-    new = bpy.data.meshes.new(me.name)
-    new.from_pydata(co2.tolist(), [], np.asarray(T, np.int64).tolist())
-    new.validate()
-    new.shade_smooth()
-    new.attributes.new(FLAT_ATTR, 'FLOAT2', 'POINT').data.foreach_set('vector', V.astype(np.float32).ravel())
-    new.attributes.new(GEN_ATTR, 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', G2.astype(np.float32).ravel())
-    for a in list(me.attributes):        # a fold's shape before it (place_fold.BEFORE_ATTR) carried too
-        if a.name.startswith("ac9_fold_before_") and a.data_type == 'FLOAT_VECTOR' and a.domain == 'POINT':
-            B = np.empty(n * 3)
-            a.data.foreach_get('vector', B)
-            B2 = bm(V, Fp, To, B.reshape(-1, 3))
-            new.attributes.new(a.name, 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', B2.astype(np.float32).ravel())
-    for m in me.materials:
-        new.materials.append(m)
-    from . import look_apply as LA
-    LA.ensure_uv_placed(new)
+    co2 = SH.carry(V, Fp, To, co.reshape(-1, 3), bm)[0]
+    G2 = SH.carry(V, Fp, To, G.reshape(-1, 3), bm)[0]
+    from .shape_sync import material_candidate
+    with material_candidate(me.name) as new:
+        new.from_pydata(co2.tolist(), [], np.asarray(T, np.int64).tolist())
+        new.validate()
+        new.shade_smooth()
+        new.attributes.new(FLAT_ATTR, 'FLOAT2', 'POINT').data.foreach_set('vector', V.astype(np.float32).ravel())
+        new.attributes.new(GEN_ATTR, 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', G2.astype(np.float32).ravel())
+        from .core import material_frame as MF
+        for key in ('ac9_material_frame',):
+            if key in me:
+                new[key] = me[key]
+        for a in list(me.attributes):        # a fold's shape before it (place_fold.BEFORE_ATTR) carried too
+            if a.name.startswith("ac9_fold_before_") and a.data_type == 'FLOAT_VECTOR' and a.domain == 'POINT':
+                B = np.empty(n * 3)
+                a.data.foreach_get('vector', B)
+                B2 = SH.carry(V, Fp, To, B.reshape(-1, 3), bm)[0]
+                new.attributes.new(a.name, 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', B2.astype(np.float32).ravel())
+        for m in me.materials:
+            new.materials.append(m)
+        from . import look_apply as LA
+        LA.ensure_uv_placed(new)
+        SS.stamp_mesh(new, T, len(V))
+        return new
+
+
+def publish_remesh(ob, new, V, T):
+    """Publish one checked candidate; the operation owner protects all affected sources."""
+    from . import store
+    me = ob.data
+    for saved in bpy.data.meshes:
+        if saved.get(BEFORE_SEAM_PROP):
+            d = json.loads(saved[BEFORE_SEAM_PROP])
+            if (d['piece'] == ob.get(PROP) and d['garment'] == ob.get(GARMENT_PROP)
+                    and GO.owns(saved, GO.PLACED, store.get(bpy.context)[0],
+                                owner=ob.get(GO.PLACED, GO.CURRENT), legacy_name=d['garment'])):
+                d['invalid'] = True
+                saved[BEFORE_SEAM_PROP] = json.dumps(d)
     ob.data = new
-    if me.users == 0:
-        bpy.data.meshes.remove(me)
+    if me.users == 0 and not _protected_mesh(me):bpy.data.meshes.remove(me)
     ob[KEY_PROP] = layout_key(V)
     ob[NV_PROP] = len(new.vertices)
     invalidate_shown()
+
+
+def remesh(ob, V, T, extend=False):
+    """Give the object a new material mesh; pattern growth uses extend=True."""
+    publish_remesh(ob, remesh_candidate(ob, V, T, extend), V, T)
 
 
 def has_edits(ob):
@@ -1745,18 +1864,21 @@ def sync_pose(context, spec):
 
 
 def _mesh(name, flat, tris, X_mm, origin_mm):
-    me = bpy.data.meshes.new(name)
-    V = (np.asarray(X_mm, float) - origin_mm) * MM
-    me.from_pydata(V.tolist(), [], np.asarray(tris, np.int64).tolist())
-    me.validate()
-    me.shade_smooth()           # drawn smooth like the dressed garment (user 2026-10-15)
-    a = me.attributes.new(FLAT_ATTR, 'FLOAT2', 'POINT')
-    a.data.foreach_set('vector', np.asarray(flat, np.float32).ravel())
-    g = me.attributes.new(GEN_ATTR, 'FLOAT_VECTOR', 'POINT')
-    g.data.foreach_set('vector', (np.asarray(X_mm, float) * MM).astype(np.float32).ravel())
-    from . import look_apply as LA                # the UV as the garment's: a look's texture in the same place
-    LA.ensure_uv_placed(me)
-    return me
+    from .shape_sync import material_candidate
+    with material_candidate(name) as me:
+        V = (np.asarray(X_mm, float) - origin_mm) * MM
+        me.from_pydata(V.tolist(), [], np.asarray(tris, np.int64).tolist())
+        me.validate()
+        me.shade_smooth()           # drawn smooth like the dressed garment (user 2026-10-15)
+        a = me.attributes.new(FLAT_ATTR, 'FLOAT2', 'POINT')
+        a.data.foreach_set('vector', np.asarray(flat, np.float32).ravel())
+        g = me.attributes.new(GEN_ATTR, 'FLOAT_VECTOR', 'POINT')
+        g.data.foreach_set('vector', (np.asarray(X_mm, float) * MM).astype(np.float32).ravel())
+        from . import look_apply as LA                # the UV as the garment's: a look's texture in the same place
+        LA.ensure_uv_placed(me)
+        from .shape_sync import stamp_mesh
+        stamp_mesh(me, tris, len(flat))
+        return me
 
 
 def build(context, spec, pat, tris, X, pairs, keep_moved=True, only=None, *, link=True):
@@ -1771,22 +1893,22 @@ def build(context, spec, pat, tris, X, pairs, keep_moved=True, only=None, *, lin
     names = [str(n) for n in pat['names']]
     poses = placement_poses(spec)
     old = objects(spec)
-    back = _kept(spec)
+    if only is not None:
+        only = set(only)
+        only |= {names[t_] for s_, t_ in pairs if names[s_] in only} | {names[s_] for s_, t_ in pairs if names[t_] in only}
+        old = {n: ob for n, ob in old.items() if n in only}
+    back = _kept(spec,names=only)
     independent = {n for n, ob in old.items() if from_sim(ob)}
     independent.update(n for n, me in back.items() if from_sim(json.loads(me[KEEP_PROP])['props']))
     if independent:
         detach_result_pairs(context, spec, independent)
         old = objects(spec)
         pairs = [(a, b) for a, b in pairs if names[a] not in independent and names[b] not in independent]
-    if only is not None:
-        only = set(only)
-        only |= {names[t_] for s_, t_ in pairs if names[s_] in only} | {names[s_] for s_, t_ in pairs if names[t_] in only}
-        old = {n: ob for n, ob in old.items() if n in only}
     kept = set()
     for n, ob in old.items():
         if keep_moved and is_moved(ob):
             kept.add(n)
-    back = _kept(spec)                          # remove() above may have retired obsolete archives
+    back = _kept(spec,names=only)                # scoped reads leave other pieces' conflicts untouched
     remove([n for n in old if n not in kept], spec)
     tgt_of = {}
     for s_, t_ in pairs:
@@ -2085,8 +2207,18 @@ def detach_legacy_results(context, spec):
     """Older Local results may still have the modifier or constraint which drives both sides."""
     coupled = {n for n, ob in objects(spec).items() if from_sim(ob) and ob.is_editable and
                (ob.get(TWIN_PROP) or ob.get(LEAD_PROP) or ob.get(FOLLOWER_PROP))}
-    if coupled:
-        detach_result_pairs(context, spec, coupled)
+    from .core import material_frame as MF
+    ready = set()
+    for n in coupled:
+        try:
+            require_layout_generations(spec, {n})
+        except MF.MaterialReferenceError:
+            # Selection must remain possible for explicit recovery. Do not promote
+            # an unresolved shared shape into a freshly tagged independent piece.
+            continue
+        ready.add(n)
+    if ready:
+        detach_result_pairs(context, spec, ready)
 
 
 def placement_poses(spec):
@@ -2104,7 +2236,7 @@ def placement_poses(spec):
     return poses
 
 
-def link_pairs(context, spec):
+def link_pairs(context, spec, *, prefer=None):
     """Every linked pair shown as two objects made one: the second follows the first mirrored (the side with a pose
     leads, else the primary). A pair Unlinked is two independent objects."""
     from .core import spec as S
@@ -2120,7 +2252,8 @@ def link_pairs(context, spec):
         if any(f.get(LEAD_PROP) == l_.get(PROP) and f.constraints.get('AC9_Pair')
                and f.constraints['AC9_Pair'].target is l_ for l_, f in ((oa, ob_), (ob_, oa))):
             continue
-        lead, fol = (ob_, oa) if pl.get(b, {}).get('pose') and not pl.get(a, {}).get('pose') else (oa, ob_)
+        lead, fol = ((ob_, oa) if prefer == b else (oa, ob_)) if prefer in (a, b) else (
+            (ob_, oa) if pl.get(b, {}).get('pose') and not pl.get(a, {}).get('pose') else (oa, ob_))
         unlink(lead)
         unlink(fol)
         context.view_layer.update()
@@ -2167,34 +2300,96 @@ def _connectivity_key(me):
     return (len(me.vertices), hash(loops.tobytes()), hash(sizes.tobytes())), bool((sizes > 3).any())
 
 
-def follow_layout(spec, rigid):
+def _layout_mesh(source, matrix, spec, old_spec, n, R, t, *, _created=None):
+    """Copy layout references only; all 3D coordinates and retained histories stay exact."""
+    from .core import material_frame as MF
+    previous = {p['name']: p for p in old_spec['pieces']} if old_spec else {}
+    current = {p['name']: p for p in spec['pieces']}
+    if n in previous:
+        saved = json.loads(source.get('ac9_material_frame', 'null'))
+        MF.require_layout_generation(saved, previous[n])
+    flat = np.empty((len(source.vertices), 2))
+    source.attributes[FLAT_ATTR].data.foreach_get('vector', flat.ravel())
+    created = [] if _created is None else _created
+    me = private_material_copy(source)
+    created.append(me)
+    try:
+        me.attributes[FLAT_ATTR].data.foreach_set('vector', (flat @ R.T + t).astype(np.float32).ravel())
+        baseline = source.get(LOCAL_INPUT)
+        if baseline is not None:
+            rec = json.loads(source[LOCAL_RECORD])
+            me[LOCAL_INPUT] = _layout_mesh(baseline, np.asarray(rec['matrix']).reshape(4, 4),
+                                          spec, old_spec, n, R, t, _created=created)
+        frame = current[n].get(MF.KEY)
+        if frame and 'regions' in frame:
+            # Reorganizing the layout changes the coordinate frame, not the cut material still on this mesh.
+            frame = dict(frame)
+            previous_regions = (json.loads(source.get('ac9_material_frame', 'null')) or {}).get('regions')
+            if previous_regions:
+                frame['regions'] = previous_regions
+            else:
+                frame.pop('regions')
+        me['ac9_material_frame'] = json.dumps(frame, sort_keys=True)
+        # Older releases may carry this obsolete plane. It is neither read nor required.
+        me.pop('ac9_material_axes', None)
+        me.update()
+        return me
+    except Exception:
+        if _created is None:
+            for made in created:
+                if made.users == 0:
+                    _retire_archive(made, KEEP_PROP)
+        raise
+
+
+def follow_layout(spec, rigid, *, old_spec=None):
     """Pieces moved whole in the layout (Whole Pieces' G / R): the layout points their placed objects hold
-    (FLAT_ATTR) moved alike, the 3D shape left as it is. They kept the old points: the point clicked on a placed
+    (FLAT_ATTR) moved alike; both G and R keep every current 3D point unchanged. They kept the old points: the point clicked on a placed
     piece was shown where the piece had been in 2D, and a Dress mapped a hand-moved shape through the old layout.
     rigid: {piece: (R, t)}, new = R @ old + t; a map new -> old (a dart's turned part) is not invertible here and is
     skipped (the cloth outside a dart does not move). Returns the pieces whose objects were updated."""
-    done = []
-    obs = objects(spec)
-    for n, r in (rigid or {}).items():
-        ob = obs.get(n)
-        if ob is None or ob.get(PROP) != n or callable(r) or ob.type != 'MESH':
-            continue                     # a pair's mirrored half reads its points from the source's, mirrored
-        R, t = (np.asarray(x, float) for x in r)
-        if np.allclose(R, np.eye(2)) and np.allclose(t, 0.0):
-            continue
-        a = ob.data.attributes.get(FLAT_ATTR)
-        nv = len(ob.data.vertices)
-        if a is None or nv == 0 or len(a.data) != nv:
-            continue
-        F = np.empty(nv * 2)
-        a.data.foreach_get('vector', F)
-        F = F.reshape(-1, 2) @ R.T + t
-        a = writable_mesh(ob).attributes[FLAT_ATTR]
-        a.data.foreach_set('vector', F.astype(np.float32).ravel())
-        ob.data.update()
-        _ev.pop(ob.name, None)
-        done.append(n)
-    return done
+    obs, kept, before = objects(spec), _kept(spec), before_seam(spec)
+    staged, done, created = [], [], []
+    try:
+        for n, r in (rigid or {}).items():
+            if callable(r):
+                continue
+            R, t = (np.asarray(x, float) for x in r)
+            if np.allclose(R, np.eye(2)) and np.allclose(t, 0.):
+                continue
+            ob = obs.get(n)
+            if ob is not None and ob.get(PROP) == n and ob.type == 'MESH':
+                sync_edit(ob)
+                if len(ob.data.vertices) and ob.data.attributes.get(FLAT_ATTR):
+                    made = _layout_mesh(ob.data, ob.matrix_world, spec, old_spec, n, R, t, _created=created)
+                    made.pop(KEEP_PROP, None); made.pop(BEFORE_SEAM_PROP, None)
+                    staged.append((ob, ob.data, made, None))
+                    done.append(n)
+            for archive, prop in ((kept, KEEP_PROP), (before, BEFORE_SEAM_PROP)):
+                source = archive.get(n)
+                if source is None or not source.attributes.get(FLAT_ATTR):
+                    continue
+                rec = json.loads(source[prop])
+                matrix = np.eye(4) if rec.get('world') else np.asarray(rec['matrix']).reshape(4, 4)
+                made = _layout_mesh(source, matrix, spec, old_spec, n, R, t, _created=created)
+                if prop == BEFORE_SEAM_PROP and old_spec is not None and rec.get('pattern') == before_seam_pattern(old_spec, n):
+                    rec['pattern'] = before_seam_pattern(spec, n)
+                made[prop] = json.dumps(rec)
+                staged.append((None, source, made, prop))
+        # Nothing published until every target, retained input and archive was built.
+        for ob, source, made, prop in staged:
+            if ob is not None:
+                put_shape(ob, made, shape_record(ob))
+                _ev.pop(ob.name, None)
+            else:
+                made.use_fake_user = True
+                _retire_archive_aliases(spec,prop,{json.loads(made[prop])['piece']},keep=made)
+        return done
+    except Exception:
+        for made in created:
+            if made.users == 0:
+                _retire_archive(made, KEEP_PROP)
+        raise
 
 
 def mirror_flat(F, B_src, B_twin, plane='x'):

@@ -13,7 +13,7 @@ class ProcessTreeTests(unittest.TestCase):
   child="import os,json,sys;from pathlib import Path;t=Path(sys.argv[1]+'.tmp');t.write_text(json.dumps(dict(pid=os.getpid(),ppid=os.getppid())));os.replace(t,sys.argv[1]);sys.stdin.readline()"
   self.script.write_text("import sys,subprocess\nsys.path.insert(0,"+repr(str(solver))+")\nfrom process_tree import join_owned_job\njoin_owned_job()\np=subprocess.Popen([sys.executable,'-c',"+repr(child)+",sys.argv[1]])\nraise SystemExit(p.wait())\n",encoding='utf8')
   self.p=OwnedProcess([sys.executable,str(self.script),str(self.status)],stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
-  until=time.monotonic()+5
+  until=time.monotonic()+60   # the child's start: a wait, not a speed claim
   while not self.status.exists():
    self.assertIsNone(self.p.poll());self.assertLess(time.monotonic(),until);time.sleep(.01)
   self.child=json.loads(self.status.read_text());self.assertNotEqual(self.child['pid'],self.p.pid)

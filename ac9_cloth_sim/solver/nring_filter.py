@@ -233,3 +233,37 @@ collision surfaces. Incident primitives remain excluded by Newton itself.
         setattr(detector, off_attr, wp.array(off, dtype=wp.int32, device=detector.device))
         report[kind + '_restored'] = int(len(values) - len(flat))
     return report
+
+
+def symmetrize_edge_filter(detector):
+    """Make the detector's final edge-edge filter symmetric: if g is in e's row, e goes into g's row (2026-12-02).
+
+Newton's n-ring edge filter takes out of edge e's row every edge that has an endpoint of e in ANY of its four slots,
+opposite vertices too, so an edge g whose opposite vertex is e's endpoint is missing from e's row while e stays in
+g's. The detector records (e, g) from e's thread only and the force goes to e's two points only (the reaction relies
+on (g, e) being listed too), so such a pair pushed one side with nothing pushing back: a dress's plackets climbed
+162 mm after gravity, the cloth-cloth forces summed to 3.4x the garment's weight (experiments/op_waist_gather_2026-12-02,
+Fable docs/reviews/REVIEW_fable_edge_filter_symmetry_2026-12-02.md). The pairs are spoke and rim of one vertex's fan,
+~5 mm apart at rest, the near neighbors the vertex-triangle filter already leaves out: both sides now skip them.
+Runs on the final table (after restore_fold_contacts), so every path that reads it (Native 3, colors, Accurate) and
+every filter builder (fast or Newton's) gets it. Returns {'added', 'entries', 's'} for the run log; added = the
+one-sided entries found (0 when the table was symmetric)."""
+    import time
+    import warp as wp
+    t = time.perf_counter()
+    vals_a, offs_a = detector.edge_filtering_list, detector.edge_filtering_list_offsets
+    if vals_a is None or offs_a is None:
+        return {'added': 0, 'entries': 0, 's': 0.0}
+    vals = vals_a.numpy().astype(np.int64)
+    offs = offs_a.numpy().astype(np.int64)
+    n = len(offs) - 1
+    rows = np.repeat(np.arange(n, dtype=np.int64), np.diff(offs))
+    key = np.sort(np.r_[rows * n + vals, vals * n + rows])
+    key = key[np.r_[True, key[1:] != key[:-1]]] if len(key) else key
+    added = int(len(key) - len(vals))
+    if added:
+        out = np.zeros(n + 1, np.int32)
+        np.cumsum(np.bincount(key // n, minlength=n), out=out[1:])
+        detector.edge_filtering_list = wp.array((key % n).astype(np.int32), dtype=wp.int32, device=detector.device)
+        detector.edge_filtering_list_offsets = wp.array(out, dtype=wp.int32, device=detector.device)
+    return {'added': added, 'entries': int(len(key)), 's': round(time.perf_counter() - t, 4)}

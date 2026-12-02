@@ -67,7 +67,7 @@ After installation, continue to [Before you start](before-start.md).`,
   };
   for (const lang of ['ja', 'en']) {
     const target = path.join(root, 'docs', lang, 'installation.md');
-    const label = lang === 'ja' ? 'インストール用リンク' : 'Installation Links';
+    const label = lang === 'ja' ? 'インストール用リンク' : 'Installation links';
     const text = `---\ntitle: ${label}\nsidebar_label: ${label}\nsidebar_position: 2.2\n---\n\n# AC9 Cloth Sim ${main.version}\n\n${content[lang]}\n`;
     fs.writeFileSync(target, text, 'utf8');
   }

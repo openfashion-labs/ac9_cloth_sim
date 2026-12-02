@@ -40,7 +40,7 @@ def resolve(spec, panel, *, environ=None, local=None):
     pl_ = effective.get('placement', {})
     if panel.body is None and any(p_.get('enabled', True) and p_['name'] in pl_ and not S.is_flat(pl_[p_['name']])
                                   for p_ in effective['pieces']):
-        raise ValueError('Pick the body object (Placement panel)')
+        raise ValueError('Pick the body in the Body panel')
     guides = effective.get('guides') or {}
     if any(not S.is_flat(p) and p.get('guide') not in guides for p in effective.get('placement', {}).values()):
         raise ValueError('Detect Guides first')

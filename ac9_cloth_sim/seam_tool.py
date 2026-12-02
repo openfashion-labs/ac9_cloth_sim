@@ -9,6 +9,7 @@ shorter way round from the start; F runs it the other way. Points snap to the co
 The Tool Header selects One Edge or Two Points, shared with Add Seam M:N.
 Ctrl temporarily inverts the magnet; it never changes the selection mode.
 """
+from . import messages as MSG
 import bpy
 import gpu
 import numpy as np
@@ -404,7 +405,7 @@ class _AddSeamBase:
         props = context.scene.ac9_cloth_sim
         props.seam_index = len(props.seams) - 1 - len(mirrored)
         overlay.invalidate()
-        self.report({'INFO'}, rpt("Added seam U{0}", k) + (rpt(" and its mirror image {0}", ', '.join(mirrored))
+        self.report({'INFO'}, MSG.message("Added seam U{0}", k) + (MSG.message(" and its mirror image {0}", MSG.join(', ', mirrored))
                                                          if mirrored else ""))
         return self._finish(context, False)
 
@@ -591,8 +592,8 @@ class AC9_OT_SimAddSeamMN(_AddSeamBase, bpy.types.Operator):
         props = context.scene.ac9_cloth_sim
         props.seam_index = len(props.seams) - 1 - len(mirrored)
         overlay.invalidate()
-        self.report({'INFO'}, (rpt("Added an M:N seam: {0}", ', '.join(ids)) if group else rpt("Added seam {0}", ids[0]))
-                    + (rpt(" and its mirror image {0}", ', '.join(mirrored)) if mirrored else ""))
+        self.report({'INFO'}, (MSG.message("Added an M:N seam: {0}", MSG.join(', ', ids)) if group else MSG.message("Added seam {0}", ids[0]))
+                    + (MSG.message(" and its mirror image {0}", MSG.join(', ', mirrored)) if mirrored else ""))
         return self._finish(context, False)
 
     def modal(self, context, event):

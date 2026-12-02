@@ -367,6 +367,7 @@ class Resident:
                 for key in ('vfilter', 'efilter'):
                     S['stitch_filters'][key] = {k: set(v) for k, v in g[key].items()}
                 S['stitch_filter_log'] = copy.deepcopy(g['log'].get('stitch_edge_filter'))
+                S['stitch_group_log'] = copy.deepcopy(g['log'].get('stitch_group_filter'))
             if pre_sd is not None: S['heavy_solver'][i] = {k: v for k, v in vars(g['solver']).items() if k not in pre_sd or pre_sd[k] is not v}
             if pre_hlog is not None: S['heavy_log'][i] = {k: copy.deepcopy(v) for k, v in g['log'].items() if k not in pre_hlog or pre_hlog[k] is not v}
             if pre_g is not None: S['heavy_globals'][i] = {k: v for k, v in g.items() if k not in pre_g or pre_g[k] is not v}
@@ -479,3 +480,5 @@ class Resident:
                 g[key] = {k: set(v) for k, v in snapshot['stitch_filters'][key].items()}
         if snapshot['stitch_filter_log'] is not None:
             g['log']['stitch_edge_filter'] = copy.deepcopy(snapshot['stitch_filter_log'])
+        if snapshot.get('stitch_group_log') is not None:
+            g['log']['stitch_group_filter'] = copy.deepcopy(snapshot['stitch_group_log'])

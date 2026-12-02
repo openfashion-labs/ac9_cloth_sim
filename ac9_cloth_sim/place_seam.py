@@ -22,6 +22,7 @@ the seams it had just reached. A shirt's collar stand on 5 partners was left 10-
 The vertices and their made-at positions (GEN_ATTR) are rewritten and it gets SEAM_PROP, as Fold does. A shared
 Mirror's other half moves with it; its old position is not an obstacle. Not followed: a partner moved after (move
 this piece again; the message names it)."""
+from . import messages as MSG
 from . import prepare_build as PB
 from . import units as U
 import json
@@ -362,7 +363,7 @@ def move(context, spec, piece, got=None, bvh=None, targets=None, *, preparation=
         PB.cancel(preparation)
         return PB.refuse(preparation, str(exc))
     PLV.sync_edit(ob)
-    backup, record = ob.data.copy(), PLV.shape_record(ob)
+    backup, record = PLV.private_material_copy(ob.data), PLV.shape_record(ob)
     old_spec = S.loads(S.dumps(store.get(context)[0]))
     had_saved = piece in PLV.before_seam(spec)
     ok = False
@@ -584,7 +585,7 @@ class AC9_OT_SimMoveToSeam(bpy.types.Operator):
         from . import piece_move as PM
         from .view_state import VisibilityBackup
         if context.mode != 'OBJECT':
-            self.report({'WARNING'}, tx("Return to Object Mode before correcting the current shapes"))
+            self.report({'WARNING'}, MSG.message("Return to Object Mode before correcting the current shapes"))
             return {'CANCELLED'}
         spec, _ = store.get(context)
         controls = PM.ControlSelectionBackup(context)
@@ -650,7 +651,7 @@ class AC9_OT_SimMoveToSeam(bpy.types.Operator):
         except (ValueError, RuntimeError) as exc:
             PB.cancel(preparation)
             rollback()
-            self.report({'WARNING'}, tx("Part to Seam canceled: {0}. Original shapes kept", tx(str(exc))))
+            self.report({'WARNING'}, MSG.message("Part to Seam canceled: {0}. Original shapes kept", MSG.exception_message(exc)))
             return {'CANCELLED'}
         except Exception:
             rollback()
@@ -669,8 +670,8 @@ class AC9_OT_SimMoveToSeam(bpy.types.Operator):
                  if n in spec['placement'] or sewn_to_placed(spec, n)]
         worn = on_garment(spec, names)
         if worn:
-            self.report({'WARNING'}, tx("{0} is part of the dressed garment: Back to Adjusted Shape it first (Placement)",
-                                        ", ".join(worn)))
+            self.report({'WARNING'}, MSG.message("{0} is part of the dressed garment: Back to Adjusted Shape it first (Placement)",
+                                        MSG.join(', ', worn)))
             names = [n for n in names if n not in worn]
         lines0 = []
         for n in [n for n in names if n not in spec['placement']]:

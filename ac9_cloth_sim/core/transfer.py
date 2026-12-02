@@ -594,6 +594,48 @@ def back_map(r, P):
 
 
 def carry(old_spec, new_spec, old_pat, old_idx, X_old, new_pat, new_tris, rigid=None, reset=(), sources=None):
+    """Transfer the current shape through material correspondence; layout G/R never move it.
+
+    Layout organization is never an edit to the cloth's material. All callers,
+    including a reopened document without volatile editor hints, use this path.
+    """
+    from . import material_frame as MF
+    target, pat, maps = MF.normalized_target(old_spec, new_spec, new_pat, sources)
+    hints = dict(rigid or {})
+    for n, mapping in maps.items():
+        hint = hints.get(n)
+        if hint is not None and not callable(hint):
+            hints.pop(n)
+        elif callable(hint):
+            r, t, _ = mapping
+            hints[n] = lambda q, hint=hint, r=r, t=t: hint((np.asarray(q) - t) @ r)
+    out, report = _carry_material(old_spec, target, old_pat, old_idx, X_old,
+                                  pat, new_tris, hints, reset, sources)
+    previous = {p['name']: p for p in old_spec['pieces']}
+    current = {p['name']: p for p in target['pieces']}
+    onames = list(map(str, old_pat['names']))
+    report['material_points'] = {}
+    for i, n in enumerate(map(str, new_pat['names'])):
+        if n not in out or n not in maps or n in set(reset):
+            continue
+        src = n if n in onames else (sources or {}).get(n)
+        j = onames.index(src)
+        ends = list(old_idx['offs']) + [len(old_idx['flat'])]
+        a, b = int(ends[j]), int(ends[j + 1])
+        V, T, W = old_idx['flat'][a:b], old_idx['F'][old_idx['fp'] == j] - a, X_old[a:b]
+        # Only unchanged material geometry has a rigid landmark expectation.
+        # Local edits and sewn followers keep their existing deformation contract.
+        if MF.legacy_translation(previous[src], current[n]) is not None:
+            expected = W
+            check = MF.landmarks(V, expected, pat[f'V{i}'], out[n])
+            report['material_points'][n] = check
+            if check['count'] and check['max_mm'] > 0.01:
+                raise MF.MaterialReferenceError(rpt('{0}: material points changed by {1} mm during layout transfer',
+                                     n, round(check['max_mm'], 4)))
+    return out, report
+
+
+def _carry_material(old_spec, new_spec, old_pat, old_idx, X_old, new_pat, new_tris, rigid=None, reset=(), sources=None):
     """Positions (mm) of the edited pattern's mesh on the last result. old_pat / old_idx: the last result's
     pattern.npz / scene.idx.npz (flat layout, triangles), X_old: its last frame (mm); new_pat / new_tris: the edited
     spec meshed (pattern_build + triangulate). Returns ({piece: (n, 3)}, report). Pieces the last result did not have

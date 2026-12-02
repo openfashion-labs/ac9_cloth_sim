@@ -43,8 +43,10 @@ def _allocation_root(root):
     return canonical
 
 
-def prepared_consumer(function):
+def prepared_consumer(function=None, *, discard_archive_conflicts=False):
     """A standalone consumer owns a scope; a child receives the caller's explicit preparation owner."""
+    if function is None:
+        return functools.partial(prepared_consumer, discard_archive_conflicts=discard_archive_conflicts)
     context_index = list(inspect.signature(function).parameters).index('context')
     @functools.wraps(function)
     def call(*args, **kwargs):
@@ -52,7 +54,7 @@ def prepared_consumer(function):
             return function(*args, **kwargs)
         context = kwargs.get('context', args[context_index] if len(args) > context_index else None)
         from . import dress
-        with dress.preparation(context) as owner:
+        with dress.preparation(context, discard_archive_conflicts=discard_archive_conflicts) as owner:
             result = function(*args, **dict(kwargs, preparation=owner))
             if args:
                 import bpy
@@ -109,11 +111,8 @@ class ObstacleBackup:
         self.modifiers = [(index, modifier_values(m)) for index, m in enumerate(plan.object.modifiers)
                           if m.type == 'MESH_CACHE']
         self.active_modifier = next((m.name for m in plan.object.modifiers if m.is_active), None)
-        self.mesh = plan.object.data.copy()
-        self.mesh.use_fake_user = False
         from . import placed_view
-        for key in (placed_view.KEEP_PROP, placed_view.BEFORE_SEAM_PROP):
-            self.mesh.pop(key, None)
+        self.mesh = placed_view.private_material_copy(plan.object.data)
 
     def rollback(self):
         import bpy
@@ -264,7 +263,7 @@ class PreparationBuild:
         return self.migration if self.migration is not None else self.source
 
     def finish(self, result):
-        from . import store, dress
+        from . import store, dress, messages as MSG
         accepted = os.path.normcase(os.path.abspath(result[0]['dir'])) if isinstance(result, tuple) else None
         for directory in self.directories:
             if accepted == os.path.normcase(os.path.abspath(directory)) and not directory.matches():
@@ -295,7 +294,7 @@ class PreparationBuild:
             dress._RESULT_CACHE.clear()
             dress._RESULT_CACHE.update(result_cache)
             if rollback_errors:
-                raise RuntimeError('Preparation failed; obstacle restoration failed: ' + '; '.join(rollback_errors)) from original
+                raise MSG.error(RuntimeError, 'Preparation failed; obstacle restoration failed: {0}', '; '.join(rollback_errors)) from original
             raise
         finally:
             for backup in backups:
@@ -310,10 +309,10 @@ class PreparationBuild:
             else:
                 self._remove(directory)
         if self.cleanup_errors:
-            note = 'Prepared; temporary resource cleanup failed: ' + '; '.join(self.cleanup_errors)
+            note = MSG.message('Prepared; temporary resource cleanup failed: {0}', '; '.join(self.cleanup_errors))
             info = result[0] if isinstance(result, tuple) else result
-            info.setdefault('report' if isinstance(result, tuple) else 'rep', []).append(note)
-            try:self.context.scene.ac9_cloth_sim.dress_status = note
+            info.setdefault('report' if isinstance(result, tuple) else 'rep', []).append(MSG.render(note))
+            try:MSG.set_status(self.context.scene.ac9_cloth_sim, note)
             except Exception:pass  # The returned result still carries the cleanup diagnosis.
         return result
 

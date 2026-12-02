@@ -17,7 +17,9 @@ import bpy
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 sys.path.insert(0, ARGS[0])
 import ac9_cloth_sim
-from ac9_cloth_sim import support_info as S
+from ac9_cloth_sim import support_info as S, messages as MSG
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from message_fixture import report_sink
 
 C = S.AC9_OT_SimCopyDiagnostics
 INVOKE, EXECUTE, DRAW, CANCEL = C.invoke, C.execute, C.draw, C.cancel
@@ -63,11 +65,14 @@ class Layout:
 
 def operator():
     reports = []
-    return SimpleNamespace(report=lambda *args: reports.append(args), reports=reports,
+    return SimpleNamespace(report=report_sink(MSG, reports), reports=reports,
                            layout=Layout())
 
 
 class TestSupportIntegration(unittest.TestCase):
+    def test_no_public_operator_before_private_opt_in(self):
+        self.assertFalse(RESULT['public_entry_before_opt_in'])
+
     def test_confirmed_snapshot_only_once(self):
         wm, op = Clipboard(), operator()
         ctx = SimpleNamespace(window_manager=wm)
@@ -146,6 +151,7 @@ class TestSupportIntegration(unittest.TestCase):
 
 if __name__ == '__main__':
     ac9_cloth_sim.register()
+    RESULT['public_entry_before_opt_in'] = hasattr(bpy.types, C.__name__)
     # Kept implementation: opt in only for these private integration tests, not public registration.
     S.register()
     # The report must not change even if unrelated scene metadata contains private-looking strings.

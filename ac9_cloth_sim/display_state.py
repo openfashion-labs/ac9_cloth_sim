@@ -10,8 +10,10 @@ from . import garment_owner as GO
 import json
 import os
 from .core import spec as S
+from .core import material_frame as MF
+from functools import lru_cache
 
-OFF = frozenset(('off_pattern', 'off_all'))
+OFF = frozenset(('off_all',))
 HIDDEN = 'ac9_display_hidden'
 WAS_HIDDEN = 'ac9_display_was_hidden'
 _applying = False
@@ -46,6 +48,39 @@ def result_names(g):
         return hit
     except (ValueError, TypeError):
         return frozenset()
+
+
+@lru_cache(maxsize=8)
+def _result_regions(raw):
+    try:
+        return {n: MF.region_id(n, frame) for n, frame in json.loads(raw).items()}
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+@lru_cache(maxsize=64)
+def _placed_region(n, raw):
+    try:
+        return MF.region_id(n, json.loads(raw))
+    except (ValueError, TypeError):
+        return False    # unreadable is neither a verified region nor a pre-split surface (None)
+
+
+def split_owners(spec, g, placed):
+    """Resolve each missing child against the actual garment and adjusted mesh generations."""
+    result = result_names(g)
+    split = [pc['name'] for pc in spec['pieces'] if (pc.get(MF.KEY) or {}).get('regions')]
+    if not split:
+        return {}, {}
+    garment_owners, placed_owners = {}, {}
+    if result and any(n not in result for n in split):
+        regions = _result_regions(g.data.get('ac9_material_frames', '{}'))
+        if regions is not None:
+            garment_owners = MF.split_sources(spec, {n: regions.get(n) for n in result})
+    if placed and any(n not in placed for n in split):
+        regions = {n: _placed_region(n, ob.data.get('ac9_material_frame', 'null')) for n, ob in placed.items()}
+        placed_owners = MF.split_sources(spec, regions)
+    return garment_owners, placed_owners
 
 
 def plan(spec, result=(), placed=(), reset=(), hidden=()):
@@ -88,8 +123,16 @@ def snapshot(spec, g=None, *, owner=GO.CURRENT):
     bs = CB.basis(g)
     reset = set(reset) | {n for n in placed if bs.get(n) != CB.RESULT}
     values = plan(spec, result_names(g), placed, reset, PH.names(bpy.context.scene, spec, owner=owner))
+    garment_owners, placed_owners = split_owners(spec, g, placed)
+    for owners, storage in ((garment_owners, 'result'), (placed_owners, 'placed')):
+        for n, parent in owners.items():
+            if values[n]['source'] in ('proxy', 'none') and values.get(parent, {}).get('source') == storage:
+                values[n].update(source='none', missing=False, can_materialize=False, covered_by=parent)
     for n, v in values.items():
         v['basis'] = CB.placed_basis(placed[n]) if v['source'] == 'placed' else bs.get(n, CB.PLACED)
+    for v in values.values():
+        if 'covered_by' in v:
+            v['basis'] = values[v['covered_by']]['basis']
     return values
 
 
@@ -230,6 +273,8 @@ def apply(context, spec, create_missing=False, allow_split=False, only=None, *, 
 
 
 def invalidate():
+    _result_regions.cache_clear()
+    _placed_region.cache_clear()
     _jobs.clear()
     _masks.clear()
     _members.clear()

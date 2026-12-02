@@ -4,7 +4,7 @@
 
 The Tool tab draws the 3D view sidebar's "Tool" category (Blender's WorkSpaceButtonsPanel), so these panels are
 VIEW_3D / UI / 'Tool' and show only where the area is the Properties editor (Fable review 2026-10-13 §1). No
-bl_context: they stay in every mode (Fix by Hand goes to Sculpt or Edit Mode)."""
+bl_context: they stay in every mode (Fix This Frame goes to Sculpt or Edit Mode)."""
 import bpy
 from bpy.app.handlers import persistent
 from .i18n import CTX, fabric_name, tx, wrap
@@ -34,6 +34,8 @@ def _tools_changed():
     _tag_properties()
     from . import work_screen
     work_screen.apply_gizmo(bpy.context)
+    from . import view_show            # a tool that clicks the body shows a hidden body again (b-3)
+    view_show.tool_changed(bpy.context, _tool(bpy.context))
 
 
 def _subscribe_tools():
@@ -152,9 +154,13 @@ def publish(context, kind, item=None, origin='click'):
         return
     SEL.view_layer_key(context, create=True)
     spec = store.get(context)[0]
-    # Whole Pieces may transform internal lines, but its attribute editor edits pieces.
-    if _tool(context) == 'ac9_cloth_sim.transform_pattern_tool' and kind in ('INTERNAL', 'EDGES'):
+    # Whole Pieces edits pieces, not their edges; an internal line picked there shows the line (user 2026-11-29: a
+    # closed shape picked whole showed only the garment, without its Hole / Clone / Delete)
+    if _tool(context) == 'ac9_cloth_sim.transform_pattern_tool' and kind == 'EDGES':
         kind = 'PIECE'
+    if (_tool(context) == 'ac9_cloth_sim.transform_pattern_tool' and kind == 'INTERNAL'
+            and _target(context, spec, 'PIECE') is not None):
+        kind = 'PIECE'                          # pieces and lines boxed together: the pieces' attributes
     if kind not in ('FABRIC', 'BOND'):
         item = _target(context, spec, kind)
     if item is None:
@@ -171,6 +177,15 @@ def publish(context, kind, item=None, origin='click'):
     from . import properties as P
     P.sync_looks(context)
     _tag_properties()
+    _tag_views()                # the seam shown here is drawn on the pattern in every tool
+
+
+def _tag_views():
+    wm = bpy.context.window_manager
+    for win in wm.windows if wm else []:
+        for area in win.screen.areas:
+            if area.type == 'VIEW_3D':
+                area.tag_redraw()
 
 
 def release(context, kind):
@@ -393,43 +408,87 @@ class AC9_PT_ToolGarment(_ToolTab, bpy.types.Panel):
         return _base_poll(context) and resolve(context, store.get(context)[0]) == 'GARMENT'
 
     def draw(self, context):
+        # laid out as AC9 Piece (user 2026-11-29): which garment and its pieces' counts always shown, then headings
+        # with a summary on the right, folded: fabric and material, simulation, the result
         from .core import spec as S
+        from . import dress as D
         layout = self.layout
         props = context.scene.ac9_cloth_sim
         spec, _ = store.get(context)
         L = U.live_running()          # nothing of the garment is taken by a running Simulate
         draw_whole_garment_hint(layout, context)
-        r = layout.row()
+        top = layout.column()
+        top.use_property_split = True
+        top.use_property_decorate = False
+        r = top.row()
         r.enabled = not L
         r.prop(props, "spec_text", text="Garment")
         c = {s: 0 for s in S.PIECE_STATES}
         for pc in spec['pieces']:
             c[S.piece_state(pc)] += 1
-        layout.label(text=tx("{0}: {1} on, {2} freeze, {3} off", spec['name'], c['active'], c['freeze'], c['off_pattern'] + c['off_all']), icon='MESH_GRID')
-        layout.separator()
-        fc = layout.column()
-        fc.enabled = not L
-        U.draw_fabric(fc, context, spec)
-        # which end is on top where a piece closes over itself is the piece's Ends (AC9 Piece > Placement, user
-        # 2026-11-22); the garment's Front Over of an older file is still read while a piece has no Ends
-        sp = layout.row().split(factor=0.4)          # the pieces' default look, under the default fabric
-        r = sp.row()
-        r.alignment = 'RIGHT'
-        r.label(text_ctxt=CTX, text="Default Material")
-        sp.template_ID(props, "garment_look", new="material.new")
-        from . import base_color
-        base_color.draw(layout, context, spec)
-        # the obstacles are listed and added in Lists > Obstacles (Fable UI review 2026-10-21, b-3): their count here
-        from . import dress as D
+        info = layout.column(align=True)
+        info.label(text=tx("{0} on, {1} freeze, {2} off", c['active'], c['freeze'], c['off_all']),
+                   icon='MESH_GRID')
+        # pieces hidden in 3D are still simulated: said with the counts, Show All beside it (it was under the run's
+        # buttons, user 2026-11-29: not the place)
+        U.draw_hidden_note(info, context, spec)
+        layout.separator(type='LINE')
+        # ---- fabric and material: the pieces' defaults
+        try:
+            fab = bpy.types.UILayout.enum_item_name(props, "garment_fabric", props.garment_fabric)
+        except Exception:
+            fab = ''
+        body = fold(layout, "ac9_cloth_sim_garment_fabric", "Fabric & Material", fab)
+        if body is not None:
+            fc = body.column()
+            fc.enabled = not L
+            fc.use_property_split = True
+            fc.use_property_decorate = False
+            fc.prop(props, "garment_fabric")
+            # which end is on top where a piece closes over itself is the piece's Ends (AC9 Piece > Placement, user
+            # 2026-11-22); the garment's Front Over of an older file is still read while a piece has no Ends
+            sp = fc.split(factor=0.4)          # the pieces' default look, under the default fabric
+            r = sp.row()
+            r.alignment = 'RIGHT'
+            r.label(text_ctxt=CTX, text="Default Material")
+            sp.template_ID(props, "garment_look", new="material.new")
+            from . import base_color
+            base_color.draw(fc, context, spec)
+        # ---- simulation: the particle distance (each piece may have its own), the obstacles' count
         cols = D.collider_objects(context)
-        if cols:
-            layout.label(text=tx("Collision: {0}", len(cols)), icon='MOD_PHYSICS')
+        body = fold(layout, "ac9_cloth_sim_garment_sim", "Simulation", f"{props.mesh_size:g} mm")
+        if body is not None:
+            sc = body.column()
+            sc.enabled = not L
+            U.draw_fabric(sc, context, spec, fabric=False)
+            # the obstacles are listed and added in Lists > Obstacles (Fable UI review 2026-10-21, b-3)
+            r = sc.row()
+            r.active = False
+            r.label(text=tx("Collision: {0}", len(cols)), icon='MOD_PHYSICS')
+        # ---- the result
         if D.AC9_OT_SimDress.running() is None:
-            head, body = layout.panel("ac9_cloth_sim_tool_result", default_closed=False)
-            head.label(text_ctxt=CTX, text="Result")
+            ri = D.result_info(D.garment(spec))
+            body = fold(layout, "ac9_cloth_sim_tool_result", "Result", ri['when'] if ri and ri.get('when') else
+                        tx("None"), default_closed=False)
             if body is not None and not U.draw_result(body, spec):
                 body.label(text_ctxt=CTX, text="No result yet", icon='INFO')
 
+
+def fold(layout, idname, label, summary='', icon='NONE', alert=False, default_closed=True):
+    """A heading that folds, its summary on the right (as AC9 Piece's sections). Returns its body, None when folded."""
+    head, body = layout.panel(idname, default_closed=default_closed)
+    if icon.startswith("ac9."):              # the add-on's own (icons.py)
+        from . import icons as IC_
+        head.label(text=tx(label), icon_value=IC_.value(icon))
+    else:
+        head.label(text=tx(label), icon=icon)
+    if summary:
+        sub = head.row()
+        sub.alignment = 'RIGHT'
+        sub.active = alert
+        sub.alert = alert
+        sub.label(text=summary, translate=False)
+    return body
 
 _sizec = {}
 
@@ -477,16 +536,17 @@ class AC9_PT_ToolPiece(_ToolTab, bpy.types.Panel):
         # the name is a field at the top, as an object's name is in the Properties editor (user OK 2026-10-25,
         # REVIEW_fable_piece_rename_ui_2026-10-25); the id the seams and results hold stays under it
         layout.prop(context.scene, "ac9_piece_name", text="", icon='MESH_DATA')
-        if len(sel) > 1:
-            layout.label(text=tx("Name and size: {0}", name), icon='INFO')
+        # what is picked, read only: gray lines under the name (user 2026-11-29: the panel read as one long list)
+        info = layout.column(align=True)
+        info.active = False
         if pc.get('label'):
-            layout.label(text=tx("id: {0}", name))
-        layout.label(text=_piece_size(context, spec, pc))
+            info.label(text=tx("id: {0}", name))
+        info.label(text=_piece_size(context, spec, pc))
         gname = next((g['name'] for g in spec.get('garments', []) if g['id'] == pc.get('garment')), None)
         if gname:                                    # its garment (user 2026-10-25, picked from the Simulation panel)
-            layout.label(text=tx("Garment: {0}", gname), icon='STICKY_UVS_LOC')
+            info.label(text=tx("Garment: {0}", gname), icon='STICKY_UVS_LOC')
         if len(sel) > 1:
-            layout.label(text=tx("{0} pieces selected: a change sets all", len(sel)), icon='INFO')
+            info.label(text=tx("{0} pieces selected: a change sets all", len(sel)), icon='INFO')
         # while Live / Local Sim runs it takes Active / Freeze, Strengthen and Elastic at once; the rest of the piece
         # (its pattern, pair, fabric, mesh, placement) is read when a run starts, so it is grayed (user 2026-11-16)
         L = U.live_running()
@@ -494,19 +554,27 @@ class AC9_PT_ToolPiece(_ToolTab, bpy.types.Panel):
         # first -- the state and display, always shown -- then folding sections: fabric and look, the simulation's
         # values (those a running Simulate takes on top), the pair, the piece's own symmetry, where it is placed
         row = layout.row()
-        row.label(text_ctxt=CTX, text="State:")
+        row.label(text_ctxt=CTX, text="State")      # headings without a colon, as Actions (user 2026-11-29)
         row.operator("ac9_cloth_sim.invert_piece_selection", icon='ARROW_LEFTRIGHT')    # user 2026-10-25
         U.draw_selected_states(layout, current=S.piece_state(pc), title=None,
                                states={S.piece_state(pcs[n]) for n in names}, piece=reference)
-        layout.label(text_ctxt=CTX, text="Display:")               # its own row: hiding is not a state (user 2026-11-15)
-        U.draw_hide_buttons(layout, piece=reference)
+        layout.label(text_ctxt=CTX, text="Display")               # its own row: hiding is not a state (user 2026-11-15)
+        U.draw_hide_buttons(layout, piece=reference if len(sel) <= 1 else None, context=context)
+        layout.separator(type='LINE')
+        # the pattern's actions and the 3D placement's apart (user 2026-11-29: Duplicate next to Back to Flat mixed
+        # what changes the pattern with what moves the placed piece)
+        hits = _piece_hits(spec, name)
+        from . import icons as IC_
+        draw_actions(layout, context, spec, hits[:1], enabled=not U.live_running(), title="Actions (Pattern)")
+        draw_actions(layout, context, spec, hits[1:], enabled=not U.live_running(), title="Actions (3D Placement)",
+                     icon_value=IC_.value(IC_.PLACEMENT))
         # several pieces selected: each field shows this (the active) piece's value, its label says "mixed" in red
         # when the selected differ, a change sets them all (user 2026-10-20; the label, not a label beside the field,
         # so the field keeps its width: Fable UI review 2026-10-21)
         props = context.scene.ac9_cloth_sim
 
         def section(idname, label):                   # label: the English (a helper translates what it draws)
-            head, body = layout.panel(idname, default_closed=False)
+            head, body = layout.panel(idname, default_closed=True)
             head.label(text=tx(label))
             if body is None:
                 return None
@@ -582,44 +650,7 @@ class AC9_PT_ToolPiece(_ToolTab, bpy.types.Panel):
         # ---- the simulation's values: those a running Simulate takes first
         col = section("ac9_cloth_sim_piece_sim", "Simulation")
         if col is not None:
-            field("piece_strengthen", tx("Strengthen"), lambda n: bool(pcs[n].get('strengthen')), live=True)
-            field("piece_strengthen_factor", tx("Strength Factor"), lambda n: S.piece_strengthen_factor(pcs[n]),
-                  live=True)
-            field("piece_elastic", "Elastic", lambda n: EL.piece_ratio(spec, n), live=True)
-            # Role and Start Shape under Experimental Features (user 2026-11-22, DECISIONS
-            # cloth-sim-roles-auto-dressing-2026-11-22): a role is a label for filling fields and for the automation to
-            # come, not a setting a Simulate run reads; kept, out of the default screen
-            from . import dress as _D
-            if _D.experimental(context):
-                col.separator()
-                from .core import roles as RO
-                if names:
-                    row = col.row()
-                    row.enabled = not L and all(pcs[n].get('enabled', True) for n in names)
-                    row.alert = len({RO.role_of(pcs[n]) for n in names}) > 1
-                    sp = row.split(factor=0.4)
-                    r = sp.row()
-                    r.alignment = 'RIGHT'
-                    r.label(text_ctxt=CTX, text="Role (mixed)" if row.alert else "Role")
-                    sp.operator_menu_enum("ac9_cloth_sim.set_role", "role", text=tx(RO.EN.get(RO.role_of(pc), "Other")))
-                    # how it starts against its partners (user 2026-11-02): its own field, under the role
-                    row = col.row()
-                    row.enabled = not L and all(pcs[n].get('enabled', True) for n in names)
-                    row.alert = len({RO.start_of(pcs[n]) for n in names}) > 1
-                    sp = row.split(factor=0.4)
-                    r = sp.row()
-                    r.alignment = 'RIGHT'
-                    r.label(text_ctxt=CTX, text="Start Shape (mixed)" if row.alert else "Start Shape")
-                    st_ = RO.start_of(pc)
-                    sp.operator_menu_enum("ac9_cloth_sim.set_start", "start", text=tx(RO.START_EN[st_]))
-                    note = {'edge': ("Simulate pulls it from this ring onto the sewn edge by its seams.",
-                                     "Band on Edge lays it there now."),}.get(st_)
-                    for ln in note or ():
-                        for w_ in wrap(tx(ln), U._wrap_width(context)):
-                            col.label(text=w_)
-                else:
-                    col.label(text_ctxt=CTX, text="Role: (the piece is off)")
-
+            # the mesh first: it changes the whole piece; then the stretch and the stiffening (user 2026-11-29)
             def back(row):                            # its own distance: the arrow gives it back the garment's
                 if pc.get('mesh_mm'):
                     sub = row.row(align=True)
@@ -630,22 +661,41 @@ class AC9_PT_ToolPiece(_ToolTab, bpy.types.Panel):
 
             field("piece_distance", "Particle Distance (mm)",
                   lambda n: pcs[n].get('mesh_mm') or props.mesh_size, back)
-            # the layer (user 2026-10-25): higher = kept outside the lower while they differ; a person sets
-            # them back to 0 (the arrow: every piece's). Under Experimental Features (user 2026-11-12); still drawn
-            # while a piece of the garment has one, so a layer kept in an older file can be seen and set back
+            field("piece_elastic", "Elastic", lambda n: EL.piece_ratio(spec, n), live=True)
+
+            def factor(row):                          # its factor beside it, meaningless while it is off
+                sub = row.row(align=True)
+                sub.active = bool(pc.get('strengthen'))
+                sub.prop(props, "piece_strengthen_factor", text="")
+            field("piece_strengthen", tx("Strengthen"), lambda n: bool(pcs[n].get('strengthen')), factor, live=True)
             from . import dress as _D
-            if _D.experimental(context) or any(S.piece_layer(x) for x in spec.get('pieces', [])):
+            # a layer kept in an older file is shown here while Experimental Features are off, so it can be set back
+            if not _D.experimental(context) and any(S.piece_layer(x) for x in spec.get('pieces', [])):
                 field("piece_layer", "Layer", lambda n: S.piece_layer(pcs[n]),
                       lambda row: row.operator("ac9_cloth_sim.layers_to_zero", text="", icon='LOOP_BACK'))
-            if pc.get('enabled', True):
-                from . import button_ui as BU   # the piece it buttons onto (user 2026-10-22, by hand)
-                bc = col.column()
-                bc.enabled = not L
-                BU.draw_closes_onto(bc, context, spec, name)
+
+        # the sections below start folded, a summary to the right of each heading (user 2026-11-29); what a person
+        # opens stays open (Blender keeps it per heading). New idnames so the folding starts from these defaults
+        def folded(idname, label, summary='', icon='NONE', alert=False):
+            head, body = layout.panel(idname, default_closed=True)
+            if icon.startswith("ac9."):              # the add-on's own (icons.py)
+                from . import icons as IC_
+                head.label(text=tx(label), icon_value=IC_.value(icon))
+            else:
+                head.label(text=tx(label), icon=icon)
+            if summary:
+                sub = head.row()
+                sub.alignment = 'RIGHT'
+                sub.active = alert
+                sub.alert = alert
+                sub.label(text=summary, translate=False)
+            return body
 
         # ---- the pair
-        head, body = layout.panel("ac9_cloth_sim_piece_pair", default_closed=False)
-        head.label(text_ctxt=CTX, text="Pair", icon='MOD_MIRROR')
+        twin_ = next((b if a == name else a for a, b in S.twins(spec) if name in (a, b)), None)
+        mate_ = next((b if a == name else a for a, b in S.pair_relations(spec) if name in (a, b)), None)
+        body = folded("ac9_cloth_sim_piece_pair2", "Pair", tx("With {0}", mate_) if mate_ else tx("None"),
+                      "ac9.pair")       # two pieces moving together, not a mirror about a line (user 2026-11-29)
         if body is not None:
             pb = body.column()
             pb.enabled = not L
@@ -655,15 +705,15 @@ class AC9_PT_ToolPiece(_ToolTab, bpy.types.Panel):
 
         # ---- the piece's own symmetry: edited symmetrically about its center line (a piece's setting, user
         # 2026-10-21; not a pair setting, so its own section, 2026-11-17). Switched on but no longer symmetric: red
-        head, body = layout.panel("ac9_cloth_sim_piece_symmetry", default_closed=False)
-        head.label(text_ctxt=CTX, text="This Piece's Symmetry")
+        from .core import draft as DR
+        on = bool(pc.get('mirror_edit'))
+        broken = on and DR.self_mirror_map(pc) is None
+        body = folded("ac9_cloth_sim_piece_symmetry2", "Symmetric About Center Line",
+                      tx("Broken") if broken else tx("On") if on else tx("Off"), 'MOD_MIRROR', alert=broken)
         if body is not None:
-            from .core import draft as DR
-            on = bool(pc.get('mirror_edit'))
             smix = len({bool(pcs[n].get('mirror_edit')) for n in sel if n in pcs}) > 1
             r = body.row()
             r.enabled = not L
-            broken = on and DR.self_mirror_map(pc) is None
             sub = r.row()
             sub.alert = smix or broken
             # a button that stays pressed while on (user 2026-10-27: not a checkbox; as Fold of a dart)
@@ -672,63 +722,120 @@ class AC9_PT_ToolPiece(_ToolTab, bpy.types.Panel):
             # make it symmetric again: which half stays chosen from the button's list (user 2026-11-17, not F9)
             r.operator_menu_enum("ac9_cloth_sim.symmetrize", "keep", text=tx("Symmetrize"))
 
-        # ---- where it is placed: read when a run starts
-        head, body = layout.panel("ac9_cloth_sim_piece_placed", default_closed=False)
-        head.label(text_ctxt=CTX, text="Placement")
-        if body is None:
-            return
+        # ---- where it is placed in 3D: read when a run starts
+        placements = spec.get('placement', {})
+        placed = name in placements
+        n_placed = sum(n in placements for n in names)
+        summary = (tx("{0} / {1} placed", n_placed, len(names)) if len(names) > 1
+                   else tx("Placed") if placed else tx("Not placed yet"))
+        body = folded("ac9_cloth_sim_piece_placed2", "3D Placement", summary, "ac9.place_3d", alert=not n_placed)
+        if body is not None:
+            AC9_PT_ToolPiece._draw_placement(context, body, spec, pc, name, names, field, L)
+
+        # (no Buttons section: a button's hole is the button's own, set with the Add Buttons / Edit Buttons tools,
+        # not a field of the piece -- user 2026-11-29, DECISIONS cloth-sim-buttons-tools-2026-11-29)
+
+        # ---- the experimental settings of the piece, one heading last (user 2026-11-29: they read as ordinary)
+        from . import dress as _D
+        if _D.experimental(context):
+            body = folded("ac9_cloth_sim_piece_experimental", "Experimental", "", 'EXPERIMENTAL')
+            if body is not None:
+                col = body.column()
+                col.use_property_split = True
+                col.use_property_decorate = False
+                AC9_PT_ToolPiece._draw_experimental(context, col, spec, pc, pcs, names, field, L)
+
+    @staticmethod
+    def _draw_experimental(context, col, spec, pc, pcs, names, field, L):
+        """Role, Start Shape (user 2026-11-22: labels for filling fields and the automation to come, not read by a
+        Simulate run) and Layer (user 2026-11-12) under Experimental Features."""
+        from .core import spec as S
+        from .core import roles as RO
+        if names:
+            row = col.row()
+            row.enabled = not L and all(pcs[n].get('enabled', True) for n in names)
+            row.alert = len({RO.role_of(pcs[n]) for n in names}) > 1
+            sp = row.split(factor=0.4)
+            r = sp.row()
+            r.alignment = 'RIGHT'
+            r.label(text_ctxt=CTX, text="Role (mixed)" if row.alert else "Role")
+            sp.operator_menu_enum("ac9_cloth_sim.set_role", "role", text=tx(RO.EN.get(RO.role_of(pc), "Other")))
+            # how it starts against its partners (user 2026-11-02): its own field, under the role
+            row = col.row()
+            row.enabled = not L and all(pcs[n].get('enabled', True) for n in names)
+            row.alert = len({RO.start_of(pcs[n]) for n in names}) > 1
+            sp = row.split(factor=0.4)
+            r = sp.row()
+            r.alignment = 'RIGHT'
+            r.label(text_ctxt=CTX, text="Start Shape (mixed)" if row.alert else "Start Shape")
+            st_ = RO.start_of(pc)
+            sp.operator_menu_enum("ac9_cloth_sim.set_start", "start", text=tx(RO.START_EN[st_]))
+            note = {'edge': ("Simulate pulls it from this ring onto the sewn edge by its seams.",
+                             "Band on Edge lays it there now."),}.get(st_)
+            for ln in note or ():
+                for w_ in wrap(tx(ln), U._wrap_width(context)):
+                    col.label(text=w_)
+        else:
+            col.label(text_ctxt=CTX, text="Role: (the piece is off)")
+        # the layer (user 2026-10-25): higher = kept outside the lower while they differ; the arrow: every piece's 0
+        field("piece_layer", "Layer", lambda n: S.piece_layer(pcs[n]),
+              lambda row: row.operator("ac9_cloth_sim.layers_to_zero", text="", icon='LOOP_BACK'), container=col)
+
+    @staticmethod
+    def _draw_placement(context, body, spec, pc, name, names, field, L):
+        from .core import spec as S
+        props = context.scene.ac9_cloth_sim
         placements = spec.get('placement', {})
         placed = name in placements
         all_placed = all(n in placements for n in names)
         flats = {S.is_flat(placements.get(n, {})) for n in names}
         styles = {'flat' if S.is_flat(placements.get(n, {})) else 'curved' if n in placements else 'missing'
                   for n in names}
-        if len(names) > 1:
-            body.label(text=tx("{0} / {1} placed", sum(n in placements for n in names), len(names)),
-                       icon='CHECKMARK' if all_placed else 'INFO')
-        else:
-            body.label(text_ctxt=CTX, text="Placed" if placed else "Not placed yet (Place in the sidebar)",
-                       icon='CHECKMARK' if placed else 'ERROR')
+        if not placed and len(names) == 1:
+            body.label(text_ctxt=CTX, text="Not placed yet (Place in the sidebar)", icon='ERROR')
         layout = body.column()
         layout.enabled = not L
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+
+        def with_button(prop, label, value, op, eligible):
+            # the field and its button on one row (the button had a row of its own above the field)
+            field(prop, label, value, container=layout, eligible=eligible,
+                  extra=lambda row: row.operator(op, text="", icon='FILE_REFRESH'))
+
         if 'flat' in styles:
-            # laid flat (user 2026-11-10): no guide to go round or along. Its turn on the face it lies on takes the
-            # seat Around / Height / Tilt have for a guide's piece (user 2026-11-11, REVIEW_fable_flat_turn_snap_mirror_ui
-            # §1: one field, never shown beside those); the folded transform below stays the hand move
-            pcol = layout.column()
-            pcol.use_property_split = True
-            pcol.use_property_decorate = False
-            row = pcol.row(align=True)
+            # laid flat (user 2026-11-10): its turn on the face it lies on takes the seat Around / Height / Tilt have
+            # for a guide's piece (user 2026-11-11: one field, never shown beside those)
             from .core import body_axes as BA
-            field("piece_turn", "Orientation (deg)",
-                  lambda n: BA.flat_turn(placements[n]['flat']) if S.is_flat(placements.get(n, {})) else None,
-                  container=pcol, eligible=all_placed and flats == {True})
-            row.operator("ac9_cloth_sim.turn_flat_90", text="", icon='FILE_REFRESH')
+            with_button("piece_turn", "Orientation (deg)",
+                        lambda n: BA.flat_turn(placements[n]['flat']) if S.is_flat(placements.get(n, {})) else None,
+                        "ac9_cloth_sim.turn_flat_90", all_placed and flats == {True})
         if 'curved' in styles:
-            # where it is on its guide, set without dragging, and turned over (user 2026-11-01: the angle changed
-            # alone, the collar's outer edge to the neck; a press of Place always slides)
-            pcol = layout.column()
-            pcol.use_property_split = True
-            pcol.use_property_decorate = False
+            # where it is on its guide, set without dragging, and turned over (user 2026-11-01)
             eligible = all_placed and flats == {False}
             field("piece_around", "Around (deg)", lambda n: placements.get(n, {}).get('theta', 0.),
-                  container=pcol, eligible=eligible)
+                  container=layout, eligible=eligible)
             field("piece_height", "Height", lambda n: placements.get(n, {}).get('h', 0.),
-                  container=pcol, eligible=eligible)
-            row = pcol.row(align=True)
-            field("piece_tilt", "Tilt (deg)", lambda n: placements.get(n, {}).get('tilt', 0.),
-                  container=pcol, eligible=eligible)
-            row.operator("ac9_cloth_sim.flip_up_down", text="", icon='FILE_REFRESH')
-            # the adjusted shape's location and rotation, folded (user 2026-11-10: the sidebar's Item tab is far from
-            # here). The placed object's own transform: typing in it is a hand move, as G / R are
-        if placed:
-            draw_transform(layout, spec, name)
+                  container=layout, eligible=eligible)
+            with_button("piece_tilt", "Tilt (deg)", lambda n: placements.get(n, {}).get('tilt', 0.),
+                        "ac9_cloth_sim.flip_up_down", eligible)
         # how it goes round (user 2026-11-22): Ends on every placed piece; Overlap only when one end is over the
         # other, Stretch only when closed. Roles do not decide it
         from . import properties as P
         eligible = all_placed and flats == {False}
         ends = {P._ends_of(n, spec) for n in names}
         field("piece_ends", "Ends", lambda n: P._ends_of(n, spec), container=layout, eligible=eligible)
+        if ends == {'open'}:
+            # how far it bends round its guide, the bottom maybe less (user 2026-11-30: a long skirt's hem went
+            # round its other panels)
+            field("piece_wrap", "Wrap", lambda n: round(P._wrap_of(n, spec)[0] * 100.0, 1),
+                  container=layout, eligible=eligible)
+            # beside it, Wrap, Bottom from the pattern, pressed only (a fan-shaped panel rolled into a cone, top
+            # level). User 2026-11-30: a "Same" toggle was not needed there, typing the top's value is easy
+            field("piece_wrap_b", "Wrap, Bottom",
+                  lambda n: round((lambda w: (w[0] if w[1] is None else w[1]) * 100.0)(P._wrap_of(n, spec)), 1),
+                  extra=lambda row: row.operator("ac9_cloth_sim.fit_wrap", icon='MESH_CONE'),
+                  container=layout, eligible=eligible)
         if ends <= set(CL_.LAPPED):
             field("piece_overlap", "Overlap", lambda n: round(P._overlap_of(n, spec)[0], 1),
                   extra=lambda row: row.prop(props, "piece_overlap_auto", toggle=True),
@@ -736,58 +843,121 @@ class AC9_PT_ToolPiece(_ToolTab, bpy.types.Panel):
         if 'open' not in ends:
             field("piece_ring", "Stretch (x)", lambda n: P._ring_of(n, spec)[0],
                   container=layout, eligible=eligible)
-        # the fold lines are set on the line itself now: click it (AC9 Internal Line, user 2026-10-21)
-        n_lines = sum(1 for x in pc.get('internals', []) if x.get('kind') != 'baseline')
-        if n_lines:
-            layout.label(text=tx("{0} internal line(s): use Edit Pieces", n_lines), icon='INFO')
+        # the placed object's own transform, folded (user 2026-11-10: the sidebar's Item tab is far from here)
+        if placed:
+            draw_transform(body, spec, name)
 
 
-def _caption(layout, text):
-    """A section's gray caption inside the Pair box (no box in a box)."""
-    r = layout.row()
+def _piece_hits(spec, name):
+    """The piece as the right-click menus see it: flat, and placed or on the dressed garment."""
+    from . import dress as D
+    g = D.garment(spec)
+    if g is not None and D.has_result(g) and name in D.garment_pieces(g):
+        return [('piece', name), ('garment', name)]
+    if name in spec.get('placement', {}):
+        return [('piece', name), ('placed', name, None)]
+    return [('piece', name)]
+
+
+def draw_actions(layout, context, spec, hits, enabled=True, title="Actions", icon_value=0):
+    """The Actions of the selected thing: the right-click menu's rows that need no cursor (draft_tool.panel_rows, one
+    table). Never folded (user 2026-11-29: wherever a piece, line or seam is picked, its Actions are open)."""
+    from . import draft_tool as DT
+    rows = DT.panel_rows(spec, [h for h in hits if h]) if spec is not None else []
+    if not rows:
+        return
+    col = layout.column()
+    col.enabled = enabled
+    if icon_value:
+        col.label(text_ctxt=CTX, text=title, icon_value=icon_value)
+    else:
+        col.label(text_ctxt=CTX, text=title, icon='TOOL_SETTINGS')
+    col.operator_context = 'INVOKE_DEFAULT'
+    for group in _groups(rows):
+        g = col.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
+        for label, op, action, props in group:
+            o = g.operator(op, text=tx(label))
+            for k, v in list(DT.action_kwargs(action).items()) + [(k, v) for k, v in props.items() if k != '_invoke']:
+                setattr(o, k, v)
+    layout.separator(type='LINE')
+
+
+def _groups(rows):
+    out, cur = [], []
+    for r in rows:
+        if r is None:
+            if cur:
+                out.append(cur)
+            cur = []
+        else:
+            cur.append(r)
+    if cur:
+        out.append(cur)
+    return out
+
+
+def _axis_row(layout, label):
+    """One row of the Pair table: the axis's name in gray on the left, its content on the right."""
+    sp = layout.split(factor=0.3, align=True)
+    r = sp.row()
     r.active = False
-    r.label(text=tx(text))
+    r.label(text=tx(label))
+    return sp.column(align=True)
 
 
 def draw_pair_box(layout, context, spec, name):
-    """The Pair box (user 2026-11-11, REVIEW_fable_pair_ui_2026-11-11 b-1; in three parts 2026-11-17): which piece it
-    pairs with; the pattern (shapes linked or drawn apart); the placement in 3D (the mirror plane, the mirror center,
-    the pair buttons); the simulated result (Mirror 3D to Pair). The right-click menus keep their buttons. Symmetric
+    """The Pair section as a table, one row per axis (user 2026-11-29; the pair's buttons in one place, user
+    2026-11-11): the pattern's shapes (linked or drawn apart; Symmetrize keeping one side), its 3D placement (linked,
+    the mirror plane and center, Swap Sides, Mirror Placement) and the dressed shape (copied to the other side). Symmetric
     Edit (one piece's own halves) is not a pair setting: its own section."""
     from .core import spec as S
-    from .core import mirror_result as MR_
+    pl = spec.get('placement', {})
+    twin = next((b if a == name else a for a, b in S.twins(dict(spec, symmetry='place')) if name in (a, b)), None)
+    paired = next((b if a == name else a for a, b in S.pair_relations(spec) if name in (a, b)), None)
+    if twin is None and paired is None:
+        from . import icons as IC_
+        layout.operator("ac9_cloth_sim.pair", text="Pair", icon_value=IC_.value(IC_.PAIR))
+        return
     from . import dress as DR_
     from . import placement as PLC
     from . import placed_view as PLV_
-    pl = spec.get('placement', {})
-    twin = next((b if a == name else a for a, b in S.twins(spec) if name in (a, b)), None)
-    paired = next((p[1] if p[0] == name else p[0] for p in spec.get('pairs', []) if name in p), None)
-    box = layout.box()
-    if twin is None and paired is None:
-        box.label(text_ctxt=CTX, text="No pair (Mirror Copy, or select two pieces and Pair)")
-        box.operator("ac9_cloth_sim.pair", text="Pair", icon='MOD_MIRROR')
-        return
     other = twin or paired
     apart = twin is not None and any(name in p for p in U.twins_apart(spec))
-    unlinked = twin is not None and S.pair_unlinked(spec, name, twin)
-    r = box.row()
-    r.alert = apart
-    r.label(text_ctxt=CTX, text=tx("With {0}", other) + (tx(" (no longer mirrored)") if apart else ""),
-            icon='ERROR' if apart else 'ARROW_LEFTRIGHT')
-    # -- the pattern
-    _caption(box, "Pattern")
-    box.label(text_ctxt=CTX, text="Shapes linked: editing one edits the other" if twin
-              else "Shapes drawn apart: only placed as a pair", icon='BLANK1')
-    # -- the placement in 3D
-    _caption(box, "3D Placement")
-    if twin:
-        r = box.row()
-        r.active = not unlinked
-        r.label(text_ctxt=CTX, text=tx("Unlinked: each side moves on its own") if unlinked
-                else tx("Linked: moves as its mirror image"), icon='UNLINKED' if unlinked else 'LINKED')
+    unlinked = S.pair_unlinked(spec, name, other)
+    if apart:
+        r = layout.row()
+        r.alert = True
+        r.label(text=tx("No longer mirrored"), icon='ERROR')
+    # -- the pattern's shapes
+    links_enabled = spec.get('symmetry') != 'off'
+    if not links_enabled:
+        layout.label(text=tx('Pair links are paused by the garment symmetry setting'), icon='INFO')
+    c = _axis_row(layout, "Pattern Shape")
+    c.enabled = links_enabled
+    op = c.operator('ac9_cloth_sim.pattern_pair_link', text=tx('Linked' if twin else 'Unlinked'),
+                    icon='LINKED' if twin else 'UNLINKED', depress=bool(twin))
+    op.source, op.other = name, other
+    row = c.row(align=True)
+    for source, target in ((name, other), (other, name)):
+        op = row.operator('ac9_cloth_sim.restore_pair', text=tx('Keep {0}', source))
+        op.source, op.other = source, target
+    layout.separator()
+    # -- its placement in 3D
+    c = _axis_row(layout, "3D Placement")
+    c.enabled = links_enabled
+    row = c.row(align=True)
+    op = row.operator("ac9_cloth_sim.unlink_pair", text=tx("Linked") if not unlinked else tx("Unlinked"),
+                      icon='LINKED' if not unlinked else 'UNLINKED', depress=not unlinked)
+    op.source = name
     plane = S.plane_of(S.piece_index(spec)[name])
-    row = box.row(align=True)
-    row.label(text_ctxt=CTX, text="Mirror Plane")
+    c_axis = c
+    if unlinked:
+        # unlinked, the plane and the center no longer tie the two: they are only where Mirror Placement mirrors
+        # once, so dimmed (still set here) with why (user 2026-11-29: the highlighted side looked meaningless)
+        c = c.column(align=True)
+        c.active = False
+        c.label(text_ctxt=CTX, text="Used by Mirror Placement only", icon='INFO')
+    row = c.row(align=True)
     for v, t, _d in PLC.PLANE_ITEMS:
         row.operator("ac9_cloth_sim.pair_plane", text=t, depress=plane == v).plane = v
     # the mirror center (user 2026-11-17): a pair laid flat mirrors about the garment's center, an empty a person
@@ -795,43 +965,47 @@ def draw_pair_box(layout, context, spec, name):
     lead = name if name in pl else other
     own = S.stored_mirror_at(spec, lead)
     flat = lead in pl and S._pair_flat(spec, lead)
-    c = S.garment_center(spec)
+    ctr = S.garment_center(spec)
     if flat and own is not None and S.plane_of(S.piece_index(spec)[lead]) == plane:
-        r = box.row()
+        r = c.row()
         r.alert = True
-        r.label(text_ctxt=CTX, text=(tx("Own plane {0} mm, the center's {1} mm", f"{own:.0f}", f"{c[S.axis_of(plane)]:.0f}")
-                      if c is not None else tx("Own plane {0} mm (no center yet)", f"{own:.0f}")), icon='ERROR')
-        box.operator("ac9_cloth_sim.center_align", icon='PIVOT_CURSOR')
-    elif flat and c is not None:
+        r.label(text_ctxt=CTX, text=(tx("Own plane {0} mm, the center's {1} mm", f"{own:.0f}", f"{ctr[S.axis_of(plane)]:.0f}")
+                      if ctr is not None else tx("Own plane {0} mm (no center yet)", f"{own:.0f}")), icon='ERROR')
+        c.operator("ac9_cloth_sim.center_align", icon='PIVOT_CURSOR')
+    elif flat and ctr is not None:
         ob = PLV_.find_garment_center(spec)
-        r = box.row(align=True)
+        r = c.row(align=True)
         r.label(text_ctxt=CTX, text=ob.name if ob is not None else tx("Mirror Center"), icon='EMPTY_AXIS')
         r.operator("ac9_cloth_sim.center_select", text="Select Center")
         if ob is not None:
-            col = box.column(align=True)
-            col.prop(ob, "location", text="")
+            c.prop(ob, "location", text="")
     else:
-        box.label(text=tx("Mirror Center: the body's center"), icon='BLANK1')
+        r = c.row()
+        r.active = False
+        r.label(text=tx("Mirror Center: the body's center"))
         if flat:                            # laid flat but no center yet (paired before it was laid flat)
-            box.operator("ac9_cloth_sim.center_align", icon='PIVOT_CURSOR')
-    row = box.row(align=True)
-    if twin:
-        row.operator("ac9_cloth_sim.unlink_pair", text=tx("Link") if unlinked else tx("Unlink"),
-                     icon='LINKED' if unlinked else 'UNLINKED')
-    else:
-        row.operator("ac9_cloth_sim.pair", text="Unpair", icon='X')
+            c.operator("ac9_cloth_sim.center_align", icon='PIVOT_CURSOR')
+    c = c_axis
+    row = c.row(align=True)
     row.operator("ac9_cloth_sim.swap_sides", text="Swap Sides", icon='ARROW_LEFTRIGHT')
-    if paired or unlinked:
-        box.operator("ac9_cloth_sim.mirror_pose", text="Mirror Placement", icon='MOD_MIRROR')
-    # -- simulated: one side's shape onto the other (the pairs Mirror 3D to Pair copies between, as its poll)
+    if unlinked:
+        row.operator("ac9_cloth_sim.mirror_pose", text="Mirror Placement", icon='MOD_MIRROR')
+    row = layout.row()
+    op = row.operator('ac9_cloth_sim.unpair', text='Unpair', icon='X')
+    op.source, op.other = name, other
+    # -- the dressed shape: one side's onto the other (the pairs it copies between, as its poll)
     g_ = DR_.garment(spec)
     have_ = (set(DR_.garment_pieces(g_)) - set(DR_.hidden_pieces(g_, spec) or ())
              - {p['name'] for p in spec['pieces'] if S.piece_state(p) == 'off_all'}
              if g_ is not None and DR_.has_result(g_) else set())
-    mate = next((b if a == name else a for a, b in MR_.pairs(spec) if name in (a, b)), None)
+    mate = None
+    if name in have_:
+        from .core import mirror_result as MR_
+        mate = next((b if a == name else a for a, b in MR_.pairs(spec) if name in (a, b)), None)
     if mate and name in have_ and mate in have_:
-        _caption(box, "Simulation Result")
-        box.operator("ac9_cloth_sim.mirror_result", text="Mirror 3D to Pair", icon='MOD_MIRROR')
+        layout.separator()
+        c = _axis_row(layout, "Dressed")
+        c.operator("ac9_cloth_sim.mirror_result", text="Copy to Pair", icon='MOD_MIRROR')
 
 
 def draw_transform(layout, spec, name):
@@ -1007,6 +1181,7 @@ class AC9_PT_ToolSeamWalk(_ToolTab, bpy.types.Panel):
     """Lengths & Notches (walk_ui.py) under the seam: the same draw as the sidebar's."""
     bl_label = "Lengths & Notches"
     bl_parent_id = "AC9_PT_ToolSeam"
+    bl_options = {'DEFAULT_CLOSED'}         # folded at first (user 2026-11-29); opened, it stays open
 
     def draw(self, context):
         from . import walk_ui
@@ -1018,6 +1193,12 @@ class AC9_PT_ToolSeamBlend(_ToolTab, bpy.types.Panel):
     bl_label = "Blend"
     bl_parent_id = "AC9_PT_ToolSeam"
     bl_options = {'DEFAULT_CLOSED'}
+
+    @classmethod
+    def poll(cls, context):
+        # a test feature: shown with Experimental Features only (user 2026-11-29)
+        from . import dress as _D
+        return _D.experimental(context)
 
     def draw(self, context):
         from . import blend_ui
@@ -1044,7 +1225,8 @@ class AC9_PT_ToolButton(_ToolTab, bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return _base_poll(context) and resolve(context, store.get(context)[0]) == 'BUTTON'
+        from . import dress as _D             # the garment buttons: Experimental Features only (user 2026-11-29)
+        return _base_poll(context) and _D.experimental(context) and resolve(context, store.get(context)[0]) == 'BUTTON'
 
     def draw(self, context):
         from . import button_ui as BU

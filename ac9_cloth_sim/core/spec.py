@@ -11,8 +11,11 @@ external tool (MCP) all read and write the same thing.
                 # (core/bom_drape.py): {"path": str (a record only: the FBX is never read again),
                 #  "pairs": {str(BOM seam gid): [[piece idx of side a, piece idx of side b]]}  ([] = not found in 3D;
                 #   a gid missing = no answer, a piece of it is not in the FBX), "on": [piece idx in the FBX],
-                #  "seams": int found, "pieces": int on it, "mm_per_uv": float}. The stored pairs decide a BOM seam's
-                #  partner and which pieces are one garment (core/bom_to_spec.py); without "drape", as before.
+                #  "seams": int found, "pieces": int on it, "mm_per_uv": float, "near": {str(gid): [[pa, pb], mm]}
+                #  (2026-11-29, optional: seams whose sides lie a few mm apart there, taken switched off)}. The stored
+                #  pairs decide a BOM seam's partner and which pieces are one garment (core/bom_to_spec.py); without
+                #  "drape", as before. "drape_note": {"why": "none" | "several" | "unmatched" | "unreadable", "n": int}
+                #  (optional, 2026-11-29): why no FBX decided the seams, shown in the BOM panel.
       "pieces": [
         {"name": str,                       # unique
          "fabric": str,                     # the source's fabric name, kept as a note: never read
@@ -37,9 +40,9 @@ external tool (MCP) all read and write the same thing.
                                                            # counterpart lines within this document's mirror pair
          "enabled": bool,
          "frozen": bool,                    # optional: stays put in the simulation (still touched, still sewn)
-         "contact": bool,                   # optional, default true; false with frozen = nothing touches it, the
-                                            # moving cloth goes through, its seams still pull. Read the four
-                                            # states with piece_state() (never store a state key, P1 #9)
+         "contact": bool,                   # no longer written (the Inactive state was removed, user 2026-11-30):
+                                            # an old file's frozen + contact false is read as Off by loads(). Read
+                                            # the three states with piece_state() (never store a state key, P1 #9)
          "role": str,                       # what the piece is: an id of core/roles.VOCAB (front, placket, stand,
                                             # cuff, waistband ...; the old "auto" = "other", "top" = "trim", an
                                             # accessory laid on last). Its unit decides the stage it is sewn in
@@ -54,6 +57,8 @@ external tool (MCP) all read and write the same thing.
          "mesh_mm": float,                  # optional (2026-10-08): this piece's own mesh size (the Piece Mesh); a
                                             # mirrored pair takes the finer of its two (core/pattern_build.py)
          "family": str, "mirrored": bool,   # optional: a drawn piece and its mirrored copy share a family (twins)
+         "pattern_unlinked": bool,         # keep family/BOM provenance, edit the two outlines independently
+         "pair_detached": bool,            # forget the counterpart without deleting family/BOM provenance
          "placement_unlinked": bool,        # optional: independent placement retained while either/both are unplaced
          "mirror_edit": bool,               # optional (2026-10-21): a piece symmetric about its center line, edited
                                             # on one side is edited on the other too (core/draft.symmetric_edit)
@@ -192,10 +197,25 @@ def dumps(spec):
 
 
 def loads(text):
+    """A saved spec. Every read of a saved spec goes through here: it upgrades old keys (an Inactive piece to Off), and
+    code that reads `enabled` / `frozen` directly (pattern_build, recipe.frozen) relies on that. The saved text keeps
+    the old keys until it is written again (piece_state() reads them as Off meanwhile)."""
     spec = json.loads(text)
     if spec.get('version') != SPEC_VERSION:
         raise ValueError(f"spec version {spec.get('version')} (expected {SPEC_VERSION})")
+    for pc in spec.get('pieces', []):
+        upgrade_inactive(pc)
     return spec
+
+
+def upgrade_inactive(pc):
+    """An old file's Inactive piece (frozen, contact false: it stayed put, nothing touched it, its seams pulled) is
+    Off now (user 2026-11-30: the state had almost no use, and a state with no button of its own does not belong on
+    the screen). Writes Off's keys; True when the piece was Inactive."""
+    if pc.get('enabled', True) and pc.get('frozen') and not pc.get('contact', True):
+        set_piece_state(pc, 'off_all')
+        return True
+    return False
 
 
 def polyline_len(P):
@@ -326,7 +346,7 @@ def in_holes(Q, hole_rings):
     return inside
 
 
-PIECE_STATES = ('active', 'freeze', 'off_pattern', 'off_all')
+PIECE_STATES = ('active', 'freeze', 'off_all')   # (an old file's 'off_pattern', Inactive, is read as Off)
 
 # A fold's direction, on an internal line and on a seam alike (one table for both fields): seen from the face of the
 # side that turns (an internal line's Side A / B, a seam's turning piece). The ids 'IN' / 'OUT' are not saved: they
@@ -344,7 +364,6 @@ FOLD_DIRECTIONS = [
 STATE_NAMES = {
     'active': ("Active", "Simulated: moves, is touched and sewn"),
     'freeze': ("Freeze", "Stays where it is; still touched and sewn"),
-    'off_pattern': ("Inactive", "Stays where it is; nothing touches it (the cloth goes through); its seams still pull"),
     'off_all': ("Off", "Stays where it is, out of the simulation with its seams (nothing touches it, its seams do "
                        "not pull)"),
 }
@@ -377,14 +396,14 @@ def run_name(key):
 
 
 def piece_state(pc):
-    """One of PIECE_STATES (four), from the keys a piece keeps: enabled false -> off_all (not meshed, its seams
-    dropped); frozen and contact false -> off_pattern (stays put, nothing touches it, its seams still pull); frozen ->
-    freeze (stays put, touched); else active. Read every time, never stored: a tool that writes only `enabled` stays
+    """One of PIECE_STATES (three), from the keys a piece keeps: enabled false -> off_all (not meshed, its seams
+    dropped); frozen -> freeze (stays put, touched); else active. An old Inactive piece (frozen, contact false) not yet
+    upgraded by loads() reads as off_all too. Read every time, never stored: a tool that writes only `enabled` stays
     consistent (Fable review 2026-10-13)."""
     if not pc.get('enabled', True):
         return 'off_all'
     if pc.get('frozen'):
-        return 'freeze' if pc.get('contact', True) else 'off_pattern'
+        return 'freeze' if pc.get('contact', True) else 'off_all'
     return 'active'
 
 
@@ -420,15 +439,12 @@ def piece_layer(pc):
 
 
 def set_piece_state(pc, state):
-    """Write one of PIECE_STATES as the three keys piece_state() reads."""
+    """Write one of PIECE_STATES as the keys piece_state() reads."""
     if state not in PIECE_STATES:
         raise ValueError(f"piece state: {state!r} is none of {PIECE_STATES}")
     pc['enabled'] = state != 'off_all'
-    pc['frozen'] = state in ('freeze', 'off_pattern')
-    if state == 'off_pattern':
-        pc['contact'] = False
-    else:
-        pc.pop('contact', None)
+    pc['frozen'] = state == 'freeze'
+    pc.pop('contact', None)
 
 
 def piece_index(spec):
@@ -555,7 +571,7 @@ MIRROR_GUIDE = {'arm_L': 'arm_R', 'arm_R': 'arm_L', 'leg_L': 'leg_R', 'leg_R': '
 UNPLACE_NAME = 'Return to Unplaced'
 
 
-def twins(spec, any_state=False):
+def twins(spec, any_state=False, *, include_unlinked=False):
     """[(primary, twin)]: a piece and its mirrored copy (the same outline mirrored in the layout, the mirrored flag on
     exactly one of them), both enabled. Linked copies that are not mirrored (a shirt's overlapping fronts) are not
     twins. spec['symmetry'] = 'off': none (the garment's halves are meshed, placed and simulated independently).
@@ -564,12 +580,13 @@ def twins(spec, any_state=False):
         return []
     fam = {}
     for pc in spec['pieces']:
-        f = pc.get('bom', {}).get('family') or pc.get('family')      # family: a drawn piece's (core/draft.py)
-        if (any_state or pc.get('enabled', True)) and f:
+        f = pc.get('family') or pc.get('bom', {}).get('family')
+        if (any_state or pc.get('enabled', True)) and f and not pc.get('pair_detached'):
             fam.setdefault(f, []).append(pc)
     out = []
     for pcs in fam.values():
-        if len(pcs) == 2 and bool(pcs[0].get('mirrored')) != bool(pcs[1].get('mirrored')):
+        if (len(pcs) == 2 and bool(pcs[0].get('mirrored')) != bool(pcs[1].get('mirrored'))
+                and (include_unlinked or not any(p.get('pattern_unlinked') for p in pcs))):
             a, b = sorted(pcs, key=lambda p: bool(p.get('mirrored')))
             out.append((a['name'], b['name']))
     return out
@@ -588,18 +605,24 @@ def linked_twins(spec):
     return [(a, b) for a, b in twins(spec) if not pair_unlinked(spec, a, b)]
 
 
+def pair_relations(spec, any_state=False):
+    """The two pieces that remember each other, independently of either link."""
+    out = list(twins(dict(spec, symmetry='place'), any_state=any_state, include_unlinked=True))
+    on = {p['name'] for p in spec['pieces'] if any_state or p.get('enabled', True)}
+    seen = {frozenset(p) for p in out}
+    for a, b in spec.get('pairs', []):
+        if a in on and b in on and a != b and frozenset((a, b)) not in seen:
+            out.append((a, b))
+            seen.add(frozenset((a, b)))
+    return out
+
+
 def placement_pairs(spec):
     """Every pair placed as mirror images: the linked twins and spec['pairs'] (Pair: two pieces of about the same
     outline mirrored, drawn or cut separately)."""
-    on = {pc['name'] for pc in spec['pieces'] if pc.get('enabled', True)}
-    out = list(linked_twins(spec))
-    seen = {frozenset(p) for p in out}
-    if spec.get('symmetry') != 'off':
-        for a, b in spec.get('pairs', []):
-            if a in on and b in on and a != b and frozenset((a, b)) not in seen:
-                out.append((a, b))
-                seen.add(frozenset((a, b)))
-    return out
+    if spec.get('symmetry') == 'off':
+        return []
+    return [(a, b) for a, b in pair_relations(spec) if not pair_unlinked(spec, a, b)]
 
 
 PLANES = ('x', 'y')    # a pair's mirror plane: 'x' left / right (x -> -x, the default), 'y' front / back (user 2026-11-11)
@@ -721,7 +744,7 @@ def _pair_flat(spec, name):
     pl = spec.get('placement', {})
     if not is_flat(pl.get(name)):
         return False
-    pairs = list(twins(spec, any_state=True)) + [tuple(p) for p in spec.get('pairs', [])]
+    pairs = pair_relations(spec, any_state=True)
     for a, b in pairs:
         o = b if a == name else a if b == name else None
         if o is not None and o in pl and not is_flat(pl[o]):
@@ -789,17 +812,15 @@ def mirror_twins(spec, sources=None):
         if n not in ol:
             ol[n] = Outline(pcs[n])
         return ol[n]
-    linked = {frozenset(p) for p in linked_twins(spec)}
     rep = []
     for a, b in placement_pairs(spec):
         if (sources and b in sources and a not in sources) or a not in pl:
             a, b = b, a
         if a not in pl:
             continue
-        # a twin's hand move is the mirror image of its pair's (one object, a Mirror modifier); a Pair's other piece
-        # keeps its own (user 2026-10-14 b-5: it follows only by Mirror Placement)
+        # Both creation routes follow the complete placement, including the hand pose.
         pl[b] = mirrored_placement(pl[a], outline(a), outline(b),
-                                   pose='mirror' if frozenset((a, b)) in linked else pl.get(b, {}).get('pose'),
+                                   pose='mirror',
                                    cx=mirror_center(spec, outline(a).plane, a))
         rep.append(f"  twin {b} <- mirror of {a}")
     return pl, rep

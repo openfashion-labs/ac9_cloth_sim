@@ -10,7 +10,10 @@ place, on this piece or another: click where it starts, F runs it the other way.
 Only seams change here; the pattern stays. On a dressed garment the edit is carried as a pattern edit is
 (draft_tool.commit): an end slid moves where the cloth is sewn, a side moved to another piece is sewn anew.
 """
+from . import messages as MSG
 import bpy
+
+from . import icons as _IC
 import gpu
 import numpy as np
 from bpy_extras.view3d_utils import region_2d_to_origin_3d, region_2d_to_vector_3d
@@ -292,7 +295,7 @@ class AC9_OT_SimSeamClick(bpy.types.Operator):
         overlay.invalidate()
         context.area.tag_redraw()
         n = len({x[1] for x in c})
-        self.report({'INFO'}, rpt("Seam {0}", pick[0]) + (rpt(" ({0} here: click again for the next)", n) if n > 1 else ""))
+        self.report({'INFO'}, MSG.message("Seam {0}", pick[0]) + (MSG.message(" ({0} here: click again for the next)", n) if n > 1 else ""))
         return {'FINISHED'}
 
     def _pick3d(self, context, spec):
@@ -306,7 +309,7 @@ class AC9_OT_SimSeamClick(bpy.types.Operator):
             return False
         overlay.invalidate()
         context.area.tag_redraw()
-        self.report({'INFO'}, rpt("Seam {0} (picked in 3D)", sid))
+        self.report({'INFO'}, MSG.message("Seam {0} (picked in 3D)", sid))
         return True
 
     # ------------------------------------------------ drag
@@ -371,7 +374,7 @@ class AC9_OT_SimSeamClick(bpy.types.Operator):
             dr = _state['drag']
             if dr['preview'] is None or abs(self.ds) < 1e-3:
                 if dr['bad']:
-                    self.report({'WARNING'}, rpt("Not moved: ") + dr['bad'])
+                    self.report({'WARNING'}, MSG.message("Not moved: ") + dr['bad'])
                 self._end(context)
                 return {'CANCELLED'}
             sp = dr['preview']
@@ -379,7 +382,7 @@ class AC9_OT_SimSeamClick(bpy.types.Operator):
                 sm = next(x for x in sp['seams'] if x['id'] == i)
                 sm['source'] = 'user'
             msg = commit_seams(context, sp, self.spec, dr['changed'])
-            self.report({'INFO'}, rpt("Moved the end {0}", U.fmt(context, self.ds, signed=True)) + (rpt("; {0}", msg) if msg else ""))
+            self.report({'INFO'}, MSG.message("Moved the end {0}", U.fmt(context, self.ds, signed=True)) + (MSG.message("; {0}", msg) if msg else ""))
             self._end(context)
             return {'FINISHED'}
         elif event.value == 'PRESS' and event.type in {'ESC', 'RIGHTMOUSE'}:
@@ -446,7 +449,7 @@ class AC9_OT_SimSeamMoveSide(bpy.types.Operator):
         self.k, self.sid = k, act['id']
         tr0 = self.trk.get(SE.track_key(act[k]))
         if tr0 is None:
-            self.report({'WARNING'}, "That side's piece is off")
+            self.report({'WARNING'}, MSG.message("That side's piece is off"))
             return {'CANCELLED'}
         _, _, d = SE.span(act[k], tr0)
         self.length, self.dir = abs(d), (1 if d >= 0 else -1)
@@ -526,13 +529,13 @@ class AC9_OT_SimSeamMoveSide(bpy.types.Operator):
             dr = _state['drag']
             if dr['preview'] is None:
                 if dr['bad']:
-                    self.report({'WARNING'}, rpt("Not moved: ") + dr['bad'])
+                    self.report({'WARNING'}, MSG.message("Not moved: ") + dr['bad'])
                 return {'RUNNING_MODAL'}
             sp = dr['preview']
             sm = next(x for x in sp['seams'] if x['id'] == self.sid)
             sm['source'], sm['check'] = 'user', ''
             msg = commit_seams(context, sp, self.spec, [self.sid])
-            self.report({'INFO'}, rpt("Moved side {0} of {1} to {2}", self.k.upper(), self.sid, piece_label(sp, sm[self.k]['piece'])) + (rpt("; {0}", msg) if msg else ""))
+            self.report({'INFO'}, MSG.message("Moved side {0} of {1} to {2}", self.k.upper(), self.sid, piece_label(sp, sm[self.k]['piece'])) + (MSG.message("; {0}", msg) if msg else ""))
             self._end(context)
             return {'FINISHED'}
         return {'RUNNING_MODAL'}
@@ -570,7 +573,7 @@ class AC9_OT_SimPieceLabel(bpy.types.Operator):
             from . import selection as SEL
             name = SEL.lead(context) or ''
         if not name or name not in S.piece_index(spec):
-            self.report({'WARNING'}, "Point at a piece (or select one)")
+            self.report({'WARNING'}, MSG.message("Point at a piece (or select one)"))
             return {'CANCELLED'}
         self.piece = name
         self.owner_scene = str(context.scene.session_uid)
@@ -586,7 +589,7 @@ class AC9_OT_SimPieceLabel(bpy.types.Operator):
         if getattr(self, 'owner_text', ''):
             if (self.owner_scene != str(context.scene.session_uid)
                     or self.owner_text != str(current.session_uid)):
-                self.report({'WARNING'}, rpt("The pattern changed during this edit; start the edit again"))
+                self.report({'WARNING'}, MSG.message("The pattern changed during this edit; start the edit again"))
                 return {'CANCELLED'}
         else:
             # Direct EXEC binds once too; redo retains the hidden owner IDs.
@@ -594,7 +597,7 @@ class AC9_OT_SimPieceLabel(bpy.types.Operator):
             self.owner_text = str(current.session_uid)
         owner = getattr(self, '_label_owner', None)
         if owner is not None and not owner.matches(context, content=True):
-            self.report({'WARNING'}, rpt("The pattern changed during this edit; start the edit again"))
+            self.report({'WARNING'}, MSG.message("The pattern changed during this edit; start the edit again"))
             return {'CANCELLED'}
         spec, _ = store.get(context)
         changed = set_label(context, spec, self.piece, self.label)
@@ -648,7 +651,7 @@ class AC9_OT_SimSeamNotch(bpy.types.Operator):
         c = sorted(c, key=lambda x: (act is None or x[1] != act['id'], x[0]))      # the selected seam first
         c = [x for x in c if 'line' not in next(s for s in spec['seams'] if s['id'] == x[1])[x[2]]]
         if not c:
-            self.report({'WARNING'}, "Point at a seam on an outline")
+            self.report({'WARNING'}, MSG.message("Point at a seam on an outline"))
             return {'CANCELLED'}
         _, sid, k = c[0]
         sm = next(s for s in spec['seams'] if s['id'] == sid)
@@ -667,12 +670,12 @@ class AC9_OT_SimSeamNotch(bpy.types.Operator):
         try:
             ch, n = D.add_notch_pair(sp, self.sid, self.k, self.u, one_side=self.one_side)
         except (ValueError, StopIteration) as exc:
-            self.report({'WARNING'}, str(exc))
+            self.report({'WARNING'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         T.commit(context, sp, ch)                      # notches move no cloth: no carry
         select_seam(context, self.sid)
         overlay.invalidate()
-        self.report({'INFO'}, rpt("Seam {0}: {1} notch(es)", self.sid, n))
+        self.report({'INFO'}, MSG.message("Seam {0}: {1} notch(es)", self.sid, n))
         return {'FINISHED'}
 
 
@@ -689,7 +692,7 @@ class AC9_WT_EditSeams(bpy.types.WorkSpaceTool):
                       "M: move the side under the cursor to another place, N: a notch here and its partner on the other "
                       "side (Ctrl+N: this side only), F2: name the piece under the cursor, Shift+click: add a seam, double-click: "
                       "select the piece")
-    bl_icon = "ops.curve.draw"
+    bl_icon = _IC.tool_icon(bl_idname)
     bl_widget = None
     bl_keymap = (
         ("ac9_cloth_sim.seam_hover", {"type": 'MOUSEMOVE', "value": 'ANY'}, None),
@@ -707,10 +710,7 @@ class AC9_WT_EditSeams(bpy.types.WorkSpaceTool):
     ) + TB.DELETE_KEYS
 
     def draw_settings(context, layout, tool):
-        TB.works_on(layout, 'EDIT_SEAMS')
-        layout.label(text_ctxt=CTX, text="click a seam (again: the next one there; Shift adds)  drag its end  Ctrl no snapping  "
-                              "M move a side  N notch pair (Ctrl+N one side)  F2 name  double-click piece  X/Del delete  "
-                              "right-click: menu")
+        TB.header_hint(layout, 'EDIT_SEAMS')
 
 
 class AC9_OT_SimEditSeamsTool(bpy.types.Operator):

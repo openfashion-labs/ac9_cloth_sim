@@ -103,6 +103,7 @@ from .core import prepare_plan as _prepare_plan
 from . import prepare_build as _prepare_build
 from . import undo_guard as _undo_guard
 from . import latency_trace as _latency_trace
+from . import notice as _notice
 from . import build_ahead as _build_ahead
 from .core import spec as _spec                     # noqa: E402
 from .core import piece_table as _piece_table       # noqa: E402
@@ -152,6 +153,7 @@ from . import overlay as _overlay                   # noqa: E402
 from . import silhouette as _silhouette             # noqa: E402
 from . import piece_look as _piece_look             # noqa: E402
 from . import diagnose as _diagnose                 # noqa: E402
+from . import view_show as _view_show               # noqa: E402
 from . import click_log as _click_log               # noqa: E402
 from . import box_pieces as _box_pieces             # noqa: E402
 from . import toolbar as _toolbar                   # noqa: E402
@@ -184,6 +186,7 @@ from .core import button_shape as _button_shape     # noqa: E402
 from . import button_view as _button_view         # noqa: E402
 from . import zipper_view as _zipper_view         # noqa: E402
 from . import button_ui as _button_ui             # noqa: E402
+from . import button_tool as _button_tool         # noqa: E402
 from . import guide_edit as _guide_edit           # noqa: E402
 from . import piece_move as _piece_move           # noqa: E402
 from . import garment_mark as _garment_mark       # noqa: E402
@@ -240,6 +243,8 @@ def register():
     # memory equals the last undo step whenever an operator ends (undo_guard): wrapped before registration
     _undo_guard.install([sys.modules[name] for name in _loaded_submodules()])
     _latency_trace.install([sys.modules[name] for name in _loaded_submodules()])
+    # a refusal reaches the person: by the cursor and, from a nested operator, the status bar too (notice.py)
+    _notice.install([sys.modules[name] for name in _loaded_submodules()])
     _undo_guard.register()
     _i18n.register()
     _look_reference.register()
@@ -270,12 +275,14 @@ def register():
     _spread_ui.register()
     _blend_ui.register()
     _button_ui.register()
+    _button_tool.register()
     _measure_tool.register()
     _measure_edit.register()
     _toolbar.register()               # after the operators its tools' keymaps call (a keymap's properties need them)
     _silhouette.register()            # background references, below the piece marks and seams
     _piece_look.register()            # before the seams' overlay: the seams are drawn on top
     _diagnose.register()              # over the piece colors, under the seams
+    _view_show.register()             # the garments' wireframe, with the face side's lift
     _overlay.register()
     _pre_click.register()
     _display_state.register()
@@ -287,6 +294,8 @@ def register():
 
 
 def unregister():
+    from . import icons as _icons      # the icons read for the sidebar and headings
+    _icons.unregister()
     _place_targets.unregister()
     _selection.unregister()
     _live_key.unregister()
@@ -297,12 +306,14 @@ def unregister():
     _pre_click.unregister()
     _silhouette.unregister()
     _overlay.unregister()
+    _view_show.unregister()
     _diagnose.unregister()
     _piece_look.unregister()
     _toolbar.unregister()
     _measure_edit.unregister()
     _measure_tool.unregister()
     _blend_ui.unregister()
+    _button_tool.unregister()
     _button_ui.unregister()
     _spread_ui.unregister()
     _dart_ui.unregister()

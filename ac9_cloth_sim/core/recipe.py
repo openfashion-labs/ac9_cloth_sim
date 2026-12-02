@@ -265,19 +265,15 @@ def frozen(spec, names):
 
 
 def hold_user_pieces(spec, stg):
-    """The pieces a person stopped (Freeze, Inactive) are held in EVERY stage they are in, the no-gravity sewing
-    stages included (the sewing stages used to hold only their own rings, so a frozen piece moved there; Fable review
-    2026-10-13), and the Inactive ones are ghosts there too (solver ghost_pieces: nothing touches them)."""
-    held = [p['name'] for p in spec['pieces'] if S.piece_state(p) in ('freeze', 'off_pattern')]
-    ghost = [p['name'] for p in spec['pieces'] if S.piece_state(p) == 'off_pattern']
+    """The pieces a person stopped (Freeze) are held in EVERY stage they are in, the no-gravity sewing stages
+    included (the sewing stages used to hold only their own rings, so a frozen piece moved there; Fable review
+    2026-10-13). (The Inactive state, written as the solver's ghost_pieces, was removed 2026-11-30.)"""
+    held = [p['name'] for p in spec['pieces'] if S.piece_state(p) == 'freeze']
     for _label, cfg in stg:
         act = cfg.get('active_pieces')
         h = [n for n in held if act is None or n in act]
         if h:
             cfg['frozen_pieces'] = list(dict.fromkeys(list(cfg.get('frozen_pieces') or []) + h))
-        g = [n for n in ghost if act is None or n in act]
-        if g:
-            cfg['ghost_pieces'] = g
     return stg
 
 

@@ -71,9 +71,13 @@ class ArchiveTasks(unittest.TestCase):
         q = W.ArchiveQueue()
         gate, order = threading.Event(), []
         q.submit_task('copy', lambda: (gate.wait(), order.append('copy'))[1])
+        # queuing never waits for the one running: a queue that waited would wait for the gate, which opens
+        # after 20 s, so 5 s tells the two apart under any load (was 0.05 s)
+        opener = threading.Timer(20, gate.set); opener.daemon = True; opener.start()
         t0 = time.perf_counter()
         q.submit_task('old_runs', lambda: order.append('clean') or 7)
-        self.assertLess(time.perf_counter() - t0, 0.05)   # queuing never waits for the one running
+        self.assertLess(time.perf_counter() - t0, 5)
+        opener.cancel()
         q.submit_task('broken', lambda: 1 / 0)
         gate.set()
         rows = []

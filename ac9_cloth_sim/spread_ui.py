@@ -2,6 +2,7 @@
 """Slash and spread on the flat pattern (core/spread.py): with the Edit Pieces tool, the right-click menu on an internal
 line drawn from outline to outline (Slash and Spread) cuts the piece along it and opens it (a dialog asks the amount, flare / gathers, the hinge end and the side
 that moves first). Cut Along Line (the same menu) cuts the piece in two along it, sewn back by a new seam (core/cut.py)."""
+from . import messages as MSG
 import bpy
 import numpy as np
 from .i18n import CTX, rpt, tx
@@ -37,22 +38,32 @@ class AC9_OT_SimSpread(bpy.types.Operator):
         ('b', "Side B", "The outline from the line's end round to its start")])
     piece: bpy.props.StringProperty(options={'HIDDEN'})
     line: bpy.props.StringProperty(options={'HIDDEN'})
+    menu_target: bpy.props.BoolProperty(options={'HIDDEN', 'SKIP_SAVE'})
 
     @classmethod
     def poll(cls, context):
         return store.get(context)[0] is not None
 
     def invoke(self, context, event):
-        if not T.AC9_OT_SimPatternDrag.poll(context):
-            self.report({'WARNING'}, "Use it on the flat pattern in a 3D view")
+        # a named line (the right-click menu, the Tool tab's Actions) needs no cursor: the Tool tab is in the
+        # Properties editor (user 2026-11-29: its buttons said "in a 3D view" and did nothing)
+        if not self.menu_target and not T.AC9_OT_SimPatternDrag.poll(context):
+            self.report({'WARNING'}, MSG.message("Use it on the flat pattern in a 3D view"))
             return {'CANCELLED'}
         spec, outlines = store.get(context)
+        if self.menu_target:
+            try:
+                T.checked_internal_target(spec, self.piece, self.line)
+            except ValueError as exc:
+                self.report({'WARNING'}, MSG.exception_message(exc))
+                return {'CANCELLED'}
+            return T.parameter_open(self, context)
         h = T.pick(context, spec, outlines, PV.layout_matrix(context), event.mouse_region_x, event.mouse_region_y)
         if h and h[0] not in ('iline', 'iend'):
             # not on a line: nothing to cut (S is Scale only since user 2026-11-11; this runs from the right-click menu)
             return {'PASS_THROUGH'}
         if not h:
-            self.report({'WARNING'}, "Point at an internal line drawn from outline to outline")
+            self.report({'WARNING'}, MSG.message("Point at an internal line drawn from outline to outline"))
             return {'CANCELLED'}
         self.piece, self.line = h[1], h[2]
         return T.parameter_open(self,context)
@@ -95,13 +106,13 @@ class AC9_OT_SimSpread(bpy.types.Operator):
         try:
             sp, _names, out = self._spread(spec)
         except (ValueError, StopIteration) as exc:
-            self.report({'WARNING'}, str(exc) or "the line is gone")
+            self.report({'WARNING'}, MSG.exception_message(exc) or MSG.message("the line is gone"))
             return {'CANCELLED'}
         msg = T.commit(context, sp, list(out), old_spec=old)     # the plain carry (core/spread.py)
         info = out[self.piece]
-        self.report({'INFO'}, rpt("Spread {0} ({1}, side {2} moved, +{3:.0f} mm2)", U.fmt(context, self.amount * 1000.0), 'flare' if self.mode == 'hinge' else 'gathers', info['side'].upper(), info['area_added'])
-                    + (rpt("; its mirror line too") if info.get('more') else "")
-                    + (rpt("; {0}", msg) if msg else ""))
+        self.report({'INFO'}, MSG.message("Spread {0} ({1}, side {2} moved, +{3:.0f} mm2)", U.fmt(context, self.amount * 1000.0), 'flare' if self.mode == 'hinge' else 'gathers', info['side'].upper(), info['area_added'])
+                    + (MSG.message("; its mirror line too") if info.get('more') else "")
+                    + (MSG.message("; {0}", msg) if msg else ""))
         return {'FINISHED'}
 
 
@@ -113,19 +124,29 @@ class AC9_OT_SimCutLine(bpy.types.Operator):
 
     piece: bpy.props.StringProperty(options={'HIDDEN'})
     line: bpy.props.StringProperty(options={'HIDDEN'})
+    menu_target: bpy.props.BoolProperty(options={'HIDDEN', 'SKIP_SAVE'})
 
     @classmethod
     def poll(cls, context):
         return store.get(context)[0] is not None
 
     def invoke(self, context, event):
-        if not T.AC9_OT_SimPatternDrag.poll(context):
-            self.report({'WARNING'}, "Use it on the flat pattern in a 3D view")
+        # a named line (the right-click menu, the Tool tab's Actions) needs no cursor: the Tool tab is in the
+        # Properties editor (user 2026-11-29: its buttons said "in a 3D view" and did nothing)
+        if not self.menu_target and not T.AC9_OT_SimPatternDrag.poll(context):
+            self.report({'WARNING'}, MSG.message("Use it on the flat pattern in a 3D view"))
             return {'CANCELLED'}
         spec, outlines = store.get(context)
+        if self.menu_target:
+            try:
+                T.checked_internal_target(spec, self.piece, self.line)
+            except ValueError as exc:
+                self.report({'WARNING'}, MSG.exception_message(exc))
+                return {'CANCELLED'}
+            return self.execute(context)
         h = T.pick(context, spec, outlines, PV.layout_matrix(context), event.mouse_region_x, event.mouse_region_y)
         if not h or h[0] not in ('iline', 'iend'):
-            self.report({'WARNING'}, "Point at an internal line drawn from outline to outline")
+            self.report({'WARNING'}, MSG.message("Point at an internal line drawn from outline to outline"))
             return {'CANCELLED'}
         self.piece, self.line = h[1], h[2]
         return self.execute(context)
@@ -139,7 +160,7 @@ class AC9_OT_SimCutLine(bpy.types.Operator):
         try:
             out = CUT.cut(sp, self.piece, self.line)
         except (ValueError, StopIteration) as exc:
-            self.report({'WARNING'}, str(exc) or "the line is gone")
+            self.report({'WARNING'}, MSG.exception_message(exc) or MSG.message("the line is gone"))
             return {'CANCELLED'}
         more = [x for v in out.values() for x in v.get('more', [])]     # its mirror line on a symmetric piece
         sources = {v['new']: n for n, v in out.items()}
@@ -147,7 +168,7 @@ class AC9_OT_SimCutLine(bpy.types.Operator):
         names = sorted(set(out) | set(sources))
         bad = D.problems(sp, names)
         if bad:
-            self.report({'WARNING'}, rpt("Not cut: ") + bad[0])
+            self.report({'WARNING'}, MSG.message("Not cut: ") + bad[0])
             return {'CANCELLED'}
         ident = (np.eye(2), np.zeros(2))                  # nothing moved: each half hangs where it was
         msg = T.commit(context, sp, names, old_spec=old, rigid={n: ident for n in names}, sources=sources)
@@ -159,12 +180,12 @@ class AC9_OT_SimCutLine(bpy.types.Operator):
             try:
                 DR.reset_to_placed(context, g, store.get(context)[0], redo, context.scene.ac9_cloth_sim.mesh_size)
             except ValueError as exc:
-                msg = (msg + tx("; ") if msg else "") + tx("placed objects not made again ({0})", exc)
+                msg = (msg + MSG.message("; ") if msg else "") + MSG.message("placed objects not made again ({0})", exc)
         info = out[self.piece]
-        self.report({'INFO'}, rpt("Cut {0}: new piece {1}, sewn by seam {2}", self.piece, info['new'], info['seam'])
-                              + "".join(rpt("; its mirror line too: new piece {0}, seam {1}", i['new'], i['seam'])
-                                        for _, i in more)
-                              + (rpt("; {0}", msg) if msg else ""))
+        self.report({'INFO'}, MSG.message("Cut {0}: new piece {1}, sewn by seam {2}", self.piece, info['new'], info['seam'])
+                              + MSG.join('', (MSG.message("; its mirror line too: new piece {0}, seam {1}", i['new'], i['seam'])
+                                        for _, i in more))
+                              + (MSG.message("; {0}", msg) if msg else ""))
         return {'FINISHED'}
 
 

@@ -5,6 +5,8 @@ import importlib.util
 import pathlib
 import sys
 import unittest
+from message_fixture import load_messages, report_sink
+MSG = load_messages()
 
 import numpy as np
 
@@ -152,12 +154,12 @@ class LiveSeamFoldWarning(unittest.TestCase):
         source = ast.parse((ROOT / 'dress.py').read_text(encoding='utf-8'))
         cls = next(n for n in source.body if isinstance(n, ast.ClassDef) and n.name == 'AC9_OT_SimDress')
         fn = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == '_seam_fold_wait')
-        ns = {'tx': lambda text, *a: text.format(*a)}
+        ns = {'tx': lambda text, *a: text.format(*a), 'MSG': MSG}
         exec(compile(ast.Module(body=[fn], type_ignores=[]), 'dress', 'exec'), ns)
         said = []
         op = type('Op', (), {'_seam_base': None, '_seam_said': None,
                               'live_seam_folds': staticmethod(lambda: frozenset({'s1'})),
-                              'report': lambda self, kind, text: said.append(text)})()
+                              'report': staticmethod(report_sink(MSG, said, text_only=True))})()
         wait = lambda p: ns['_seam_fold_wait'](op, p)
         wait({'seam_fold': {'s1': -90.0, 's3': -50.0}, 'seam_turn': {'s1': 'B'}})      # as the run starts
         wait({'seam_fold': {'s1': 45.0, 's3': -50.0}, 'seam_turn': {'s1': 'B'}})       # s1 was folded: no warning

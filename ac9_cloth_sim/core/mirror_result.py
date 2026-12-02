@@ -21,14 +21,7 @@ SAME_TOL = 0.5          # mm: two meshes are the same mirrored mesh when the mir
 def pairs(spec):
     """[(a, b)] the left / right pairs whose shape can be copied: mirrored twins and the pieces made a Pair."""
     from . import spec as S
-    out = list(S.twins(spec))
-    seen = {frozenset(p) for p in out}
-    if spec.get('symmetry') != 'off':
-        for a, b in spec.get('pairs', []):
-            if a != b and frozenset((a, b)) not in seen:
-                out.append((a, b))
-                seen.add(frozenset((a, b)))
-    return out
+    return S.pair_relations(spec) if spec.get('symmetry') != 'off' else []
 
 
 def plan(spec, selected, lead):

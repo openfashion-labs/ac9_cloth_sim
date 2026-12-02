@@ -165,7 +165,7 @@ class InstallationGeneration(unittest.TestCase):
             for language,page in zip(('ja','en'),pages):
                 self.assertIn('# AC9 Cloth Sim '+version,page)
                 self.assertIn('sidebar_position: 2.2',page)
-                self.assertIn('sidebar_label: '+('インストール用リンク' if language=='ja' else 'Installation Links'),page)
+                self.assertIn('sidebar_label: '+('インストール用リンク' if language=='ja' else 'Installation links'),page)
                 self.assertNotIn('\n1. ',page)
                 self.assertIn('install.md#extensions-install',page)
                 self.assertIn('install.md#runtime-install',page)

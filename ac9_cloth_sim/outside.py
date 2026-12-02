@@ -4,6 +4,7 @@
 No placement reconstruction or persistent parent/layer relationship is involved.
 Distances are world millimeters. Triangle winding defines a cloth's front.
 """
+from . import messages as MSG
 from . import prepare_build as PB
 import json
 import numpy as np
@@ -79,14 +80,14 @@ def front_direction(Y, surfaces):
             h = min(hits, key=lambda h: h[3])
             normals.append(np.asarray(h[1]))
     if not normals:
-        raise ValueError("No overlapping cloth surface found")
+        raise MSG.error(ValueError, "No overlapping cloth surface found")
     normals = np.asarray(normals)
     v = normals.mean(0)
     if np.linalg.norm(v) < 0.25:
-        raise ValueError(RING_REFUSALS[0])
+        raise MSG.error(ValueError, RING_REFUSALS[0])
     v /= np.linalg.norm(v)
     if np.mean(normals @ v > 0.1) < 0.9:
-        raise ValueError(RING_REFUSALS[1])
+        raise MSG.error(ValueError, RING_REFUSALS[1])
     return v
 
 
@@ -297,7 +298,7 @@ def sweep_gate(Y, T, surfaces, direction, amount, tags=None, permitted=None):
     A=(np.asarray(Y)@basis)[T]
     a_mats=np.concatenate([A[:,:,:2],np.ones((*A.shape[:2],1))],axis=2)
     if (abs(np.linalg.det(a_mats))<1e-9).any():
-        raise ValueError("The cloth front is ambiguous at a fold: move this piece with Whole Pieces")
+        raise MSG.error(ValueError, "The cloth front is ambiguous at a fold: move this piece with Whole Pieces")
     B=np.concatenate([(np.asarray(X)@basis)[F] for X,F in surfaces if len(F)])
     face_tags=[s for X,F in surfaces if len(F) for s in (tags.get(id(X),[set() for _ in F]) if tags else [set() for _ in F])]
     mats=np.concatenate([B[:,:,:2],np.ones((*B.shape[:2],1))],axis=2)
@@ -372,35 +373,101 @@ def sweep_gate(Y, T, surfaces, direction, amount, tags=None, permitted=None):
             raise ValueError(BLOCK)
 
 
+class DestinationError(ValueError):
+    """The rigid endpoint intersects cloth or the body; a farther move may clear it."""
+
+
+def support_distance(Y, surfaces, direction, gap):
+    """Distance beyond every obstacle's support plane in the given unit direction."""
+    far=max(float((np.asarray(X)@direction).max()) for X,F in surfaces if len(F))
+    return max(float(gap),far-float((np.asarray(Y)@direction).min())+float(gap))
+
+
+def projected_surfaces(Y, T, surfaces, direction):
+    """Only obstacle faces overlapping the moving cloth along this axis."""
+    ref=np.eye(3)[int(np.argmin(abs(direction)))];u=np.cross(direction,ref);u/=np.linalg.norm(u)
+    basis=np.stack([u,np.cross(direction,u)],1)
+    A=(np.asarray(Y)@basis)[T]
+    A=A[_area_many(A,np.full(len(A),3))>1e-8]
+    if not len(A):return []
+    alo,ahi=A.min(1),A.max(1)
+    out=[]
+    for X,F in surfaces:
+        B=(np.asarray(X)@basis)[F]
+        if not len(B):continue
+        pa,pb=_box_pairs(alo,ahi,B.min(1),B.max(1))
+        keep=[]
+        for start in range(0,len(pa),100000):
+            a,b=pa[start:start+100000],pb[start:start+100000]
+            poly,count=_clip_many_triangle(A[a],np.full(len(a),3),B[b])
+            keep.extend(b[_area_many(poly,count)>1e-8].tolist())
+        if keep:out.append((X,np.asarray(F)[np.unique(keep)]))
+    return out
+
+
 def correct(Y, T, others, body, gap, targets=None, direction=None, minimum=0.0, tags=None, validate=True):
-    """Resolve the local front, move rigidly, then check all cloth and body."""
-    from . import place_settle as PT
+    """Keep the shape and move beyond all projected layers, checking the endpoint.
+
+    The route may cross cloth. If a tangent face or a body intersection defeats
+    projection, one conservative support-plane move clears every obstacle in
+    the same direction, without bending, rotating or iterative nudging.
+    """
     Y,T=np.asarray(Y,float),np.asarray(T,int)
     patches=local_surfaces(Y,T,others if targets is None else targets,gap)
     front=front_direction(Y,patches)
+    face=Y[T]
+    normals=np.cross(face[:,1]-face[:,0],face[:,2]-face[:,0])
+    lengths=np.linalg.norm(normals,axis=1)
+    if np.all(abs(normals@front)<=0.1*lengths):
+        # After clearing a layer, a nearby perpendicular edge can become the
+        # nearest face. Use the piece's normal axis only when the other cloth
+        # backs its outward sign; reversing this piece's winding must not send
+        # an already cleared piece back through the garment.
+        axis=front_direction(Y,[(Y,T)])
+        aligned=[]
+        for X,F in others if targets is None else targets:
+            tri=np.asarray(X)[F]
+            normal=np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
+            keep=abs(normal@axis)>0.1*np.linalg.norm(normal,axis=1)
+            if keep.any():aligned.append((X,np.asarray(F)[keep]))
+        aligned=projected_surfaces(Y,T,aligned,axis)
+        if not aligned:
+            raise MSG.error(ValueError,RING_REFUSALS[1])
+        backing=front_direction(Y,aligned)
+        if abs(np.dot(backing,axis))<0.1:
+            raise MSG.error(ValueError,RING_REFUSALS[1])
+        front=axis if np.dot(backing,axis)>0 else -axis
     d=front if direction is None else np.asarray(direction,float)
     if np.dot(d,front)<0.1:
-        raise ValueError("The linked pieces need opposing outside directions: unlink them first")
-    constraints=local_surfaces(Y,T,others+[body],gap)
+        raise MSG.error(ValueError, "The linked pieces need opposing outside directions: unlink them first")
+    constraints=others+[body]
     W,num=translation(Y,T,constraints,d,gap)
+    if num['clearance']>=gap:
+        W=Y.copy();num['distance']=0.0
     if minimum>num['distance']:
         num['distance']=float(minimum)
         W=Y+d*minimum
-    if not validate:
-        return W,num  # A provisional amount only; callers validate the joint amount before committing.
-    num.update(validate_motion(Y,T,W,others,body,tags,targets))
+    try:
+        num.update(validate_motion(Y,T,W,others,body))
+    except DestinationError:
+        # Beyond the last obstacle's supporting plane even projection-degenerate
+        # triangles cannot intersect. This also handles a body crossing through
+        # a face whose vertices all remain outside.
+        d=np.asarray(num['direction'])
+        amount=max(num['distance'],minimum,support_distance(Y,constraints,d,gap))
+        W=Y+d*amount
+        num.update(distance=amount,clearance=min(num['clearance'],gap-1e-3),support_fallback=True)
+        num.update(validate_motion(Y,T,W,others,body))
     return W,num
 
 
 def validate_motion(Y,T,W,others,body,tags=None,targets=None):
-    """Validate the exact supplied rigid displacement, including its entire path."""
+    """Validate shape preservation and the endpoint; traversed layers are allowed."""
     from . import place_settle as PT
     Y,T,W=np.asarray(Y,float),np.asarray(T,int),np.asarray(W,float)
     shift=W-Y
     if not np.allclose(shift,shift[0],atol=1e-6,rtol=0):
         raise ValueError("The outside correction is not a rigid translation")
-    amount=float(np.linalg.norm(shift[0]))
-    d=shift[0]/amount if amount>1e-9 else np.array([0.,0.,1.])
     body_bv=PT._bvh_mm(*body)
     cloth_bv=[PT._bvh_mm(X,F) for X,F in others]
     def crossing(X):
@@ -408,38 +475,13 @@ def validate_motion(Y,T,W,others,body,tags=None,targets=None):
         return {(j,int(a),int(b)) for j,other in enumerate(cloth_bv) for a,b in bv.overlap(other)}
     before=crossing(Y);after=crossing(W)
     if after:
-        raise ValueError("The outside correction still crosses other cloth: move this piece with Whole Pieces")
+        raise MSG.error(DestinationError, "The outside correction still crosses other cloth: move this piece with Whole Pieces")
     inside=0
     for p in W:
         q,n,_,_=body_bv.find_nearest(Vector(p))
         if q is not None and (Vector(p)-q).dot(n)<-1e-4:inside+=1
-    if inside:
-        raise ValueError("The outside correction would enter the body: move this piece with Whole Pieces")
-    # A previously separate layer must not be crossed en route to the target.
-    # Test the swept triangles against each obstacle, excluding the initial contacts.
-    n=len(Y);swept=np.vstack([Y,W])
-    edges=np.unique(np.sort(np.vstack([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]),axis=1),axis=0)
-    walls=np.vstack([np.c_[edges[:,0],edges[:,1],edges[:,1]+n],np.c_[edges[:,0],edges[:,1]+n,edges[:,0]+n]])
-    sweep=PT._bvh_mm(swept,np.vstack([T,T+n,walls]))
-    for j,((X,F),bv) in enumerate(zip(others,cloth_bv)):
-        tri=np.asarray(X)[F]
-        normal=np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])
-        tangent=abs(normal@d)<=1e-9*np.linalg.norm(normal,axis=1)
-        old={b for surface,_,b in before if surface==j}
-        if any(tangent[b] and b not in old for _,b in sweep.overlap(bv)):
-            raise ValueError("The cloth front is ambiguous at a fold: move this piece with Whole Pieces")
-    permitted=None
-    if targets is not None:
-        wanted={id(X) for X,_ in targets}
-        permitted=[id(X) in wanted or face in {b for surface,_,b in before if surface==j}
-                   for j,(X,F) in enumerate(others) for face in range(len(F))]
-    if amount>1e-9:sweep_gate(Y,T,others,d,amount,tags,permitted)
-    body_hits=sweep.overlap(body_bv)
-    if body_hits:
-        began_inside=any((Vector(p)-h[0]).dot(h[1])< -1e-4 for p in Y if (h:=body_bv.find_nearest(Vector(p)))[0] is not None)
-        if not began_inside:
-            raise ValueError("The body blocks the outside correction: move this piece with Whole Pieces")
-        if amount>1e-9:sweep_gate(Y,T,[body],d,amount)
+    if inside or PT._bvh_mm(W,T).overlap(body_bv):
+        raise MSG.error(DestinationError, "The outside correction would enter the body: move this piece with Whole Pieces")
     return dict(cross_before=len({a for _,a,_ in before}),cross_after=0,inside_after=0)
 
 
@@ -497,7 +539,7 @@ def translation(Y, T, surfaces, direction, gap):
                 dist = float(zm.max()); furthest = int(np.nonzero(valid)[0][pj[np.unravel_index(zm.argmax(), zm.shape)[0]]])
             hits += int(mask.any(1).sum())
     if not hits:
-        raise ValueError("No overlapping cloth surface found")
+        raise MSG.error(ValueError, "No overlapping cloth surface found")
     amount=max(float(gap),dist+float(gap))
     # clearance: how far in front of everything it overlaps (projected) the piece already is
     return Y+d*amount, dict(distance=amount, overlap_pairs=hits, direction=d.tolist(), furthest_triangle=furthest,
@@ -583,7 +625,7 @@ def move_selected(context, names, ring_ok=False, *, preparation=None):
     from . import place_seam as PS
     from .core import spec as S
     if context.mode != 'OBJECT':
-        raise ValueError("Return to Object Mode before correcting the current shapes")
+        raise MSG.error(ValueError, "Return to Object Mode before correcting the current shapes")
     spec = store.get(context)[0]
     selected=[ob.name for ob in SEL.objects(context)]
     active=context.view_layer.objects.active.name if context.view_layer.objects.active else None
@@ -592,10 +634,8 @@ def move_selected(context, names, ring_ok=False, *, preparation=None):
         with PB.operation(context, owner=preparation, consumer_backup=backup) as preparation:
             shapes,g,raw = snapshot(context,spec, preparation=preparation)
             if not names or any(n not in shapes for n in names):
-                raise ValueError("Select pieces with a current 3D shape first")
+                raise MSG.error(ValueError, "Select pieces with a current 3D shape first")
             tags={}
-            if spec.get('seams'):
-                tags=seam_tags(shapes,seam_pattern(context,spec),spec)
             plans,seen,already=[],set(),{}
             co,tr=PL.body_arrays(context,context.scene.ac9_cloth_sim.body)
             from . import place_settle as PT
@@ -622,7 +662,9 @@ def move_selected(context, names, ring_ok=False, *, preparation=None):
                         num.update(validate_motion(row['X'],row['T'],W,others,(co,tr),tags))
                 except ValueError as exc:
                     # A partner that wraps around (Part to Seam has already bent the piece out of it): nothing to move.
-                    if not (ring_ok and twin is None and str(exc) in RING_REFUSALS and _clear(row['X'],row['T'],others,co,tr)):
+                    reason = getattr(exc, 'product_message', None)
+                    ring_refusal = isinstance(reason, MSG.Message) and reason.node.get('key') in RING_REFUSALS
+                    if not (ring_ok and twin is None and ring_refusal and _clear(row['X'],row['T'],others,co,tr)):
                         raise
                     plans.append((n,row['X'].copy(),dict(distance=0.0,ring=True)))
                     continue
@@ -634,7 +676,7 @@ def move_selected(context, names, ring_ok=False, *, preparation=None):
                     if num['clearance']>=8.0 and tn['clearance']>=8.0:
                         # clear of the other cloth, but maybe not of each other (fronts crossing at the center)
                         if PT._crossing_tris(row['X'],row['T'],[(tw['X'],tw['T'])],np.zeros(len(row['X']),bool)).size:
-                            raise ValueError(tx(PAIR_CROSS,n,twin))
+                            raise MSG.error(ValueError, PAIR_CROSS, n, twin)
                         already[n]=min(num['clearance'],tn['clearance']);continue
                     amount=max(num['distance'],tn['distance'])
                     # Moved together, a pair's halves only move apart across their mirror plane (2 x amount x the
@@ -642,9 +684,21 @@ def move_selected(context, names, ring_ok=False, *, preparation=None):
                     Wp=row['X']+d*amount
                     Xt=S.mirror_points(Wp,pl_,S.mirror_center(spec,pl_,twin))
                     if PT._crossing_tris(Wp,row['T'],[(Xt,tw['T'])],np.zeros(len(Wp),bool)).size:
-                        raise ValueError(tx(PAIR_CROSS,n,twin))
+                        raise MSG.error(ValueError, PAIR_CROSS, n, twin)
                     W,num=correct(row['X'],row['T'],others,(co,tr),8.0,direction=d,minimum=amount,tags=tags)
-                    correct(tw['X'],tw['T'],others,(co,tr),8.0,direction=dm,minimum=amount,tags=tags)
+                    _,tn=correct(tw['X'],tw['T'],others,(co,tr),8.0,direction=dm,minimum=amount,tags=tags)
+                    if max(num['distance'],tn['distance'])>amount:
+                        # A larger shared distance can encounter a tangent face
+                        # on the other side. Clear both support planes at once,
+                        # then validate the exact mirrored endpoints we write.
+                        amount=max(num['distance'],tn['distance'],
+                                   support_distance(row['X'],others+[(co,tr)],d,8.0),
+                                   support_distance(tw['X'],others+[(co,tr)],dm,8.0))
+                        W=row['X']+d*amount
+                        num.update(distance=amount,support_fallback=True)
+                    Xt=S.mirror_points(W,pl_,S.mirror_center(spec,pl_,twin))
+                    num.update(validate_motion(row['X'],row['T'],W,others,(co,tr)))
+                    validate_motion(tw['X'],tw['T'],Xt,others,(co,tr))
                 plans.append((n,W,num))
             if not plans:
                 return {}, already
@@ -664,14 +718,14 @@ def move_selected(context, names, ring_ok=False, *, preparation=None):
                 if shapes[n]['owner']=='result':
                     for k,r in shapes.items():
                         if k!=n and r['owner']=='result' and np.intersect1d(shapes[n]['idx'],r['idx']).size:
-                            raise ValueError("The result shares vertices across pieces: separate them before moving")
+                            raise MSG.error(ValueError, "The result shares vertices across pieces: separate them before moving")
                 other=[(final[k],r['T']) for k,r in shapes.items() if k!=n]
                 if PT._crossing_tris(final[n],shapes[n]['T'],other,np.zeros(len(final[n]),bool)).size:
-                    raise ValueError("The selected pieces would still cross each other: press it for one piece at a time")
+                    raise MSG.error(ValueError, "The selected pieces would still cross each other: press it for one piece at a time")
                 for p in final[n]:
                     q,normal,_,_=body_bv.find_nearest(Vector(p))
                     if q is not None and (Vector(p)-q).dot(normal)<-1e-4:
-                        raise ValueError("The mirrored correction would enter the body: move this piece with Whole Pieces")
+                        raise MSG.error(ValueError, "The mirrored correction would enter the body: move this piece with Whole Pieces")
             # No mutation until all plans exist. A refused second piece rolls back the first.
             if any(shapes[n]['owner']=='result' for n,_,_ in plans):
                 for m in g.modifiers:
@@ -684,7 +738,7 @@ def move_selected(context, names, ring_ok=False, *, preparation=None):
                     ob=PV.objects(spec).get(n)
                     hs=PV.hand_shape(ob) if ob is not None else None
                     if hs is None or hs[2].shape!=shapes[n]['X'].shape or not np.allclose(hs[2],shapes[n]['X'],atol=1e-3):
-                        raise ValueError("The saved adjusted shape differs from the guide: show it first")
+                        raise MSG.error(ValueError, "The saved adjusted shape differs from the guide: show it first")
             for n,W,num in plans:
                 row=shapes[n];delta=W[0]-row['X'][0]
                 if row['owner']=='result':

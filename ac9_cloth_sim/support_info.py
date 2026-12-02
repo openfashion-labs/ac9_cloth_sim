@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Review one immutable support snapshot and explicitly copy it, without sending it."""
+from . import messages as MSG
 from pathlib import Path
 import sys
 import tomllib
@@ -58,16 +59,16 @@ class AC9_OT_SimCopyDiagnostics(bpy.types.Operator):
         snapshot = getattr(self, '_snapshot', None)
         self._snapshot = None
         if snapshot is None:
-            self.report({'WARNING'}, rpt('Review the diagnostics before copying.'))
+            self.report({'WARNING'}, MSG.message('Review the diagnostics before copying.'))
             return {'CANCELLED'}
         try:
             context.window_manager.clipboard = snapshot
         except (RuntimeError, AttributeError, TypeError, OSError):
-            self.report({'ERROR'}, rpt('Could not copy the diagnostics.'))
+            self.report({'ERROR'}, MSG.message('Could not copy the diagnostics.'))
             return {'CANCELLED'}
         # Blender's Windows clipboard setter can return without reporting a failed write.
         # Never read the previous clipboard to verify it; ask for a local paste check instead.
-        self.report({'INFO'}, rpt('Check the pasted text in a local editor before sharing.'))
+        self.report({'INFO'}, MSG.message('Check the pasted text in a local editor before sharing.'))
         return {'FINISHED'}
 
     def cancel(self, context):

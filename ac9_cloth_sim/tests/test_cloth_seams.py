@@ -8,6 +8,23 @@ from ac9_cloth_sim import cloth_seams as C,dress as D,display_state as DS,result
 
 
 class SewingCorrespondence(unittest.TestCase):
+ def test_compound_invalid_preserves_reference_lookup_before_json(self):
+  spec=dict(pieces=[dict(name='a',layout={0:0,'x':1})],seams=[dict(id='s',a=dict(piece='a'),b=dict(piece='missing'))])
+  with self.assertRaises(KeyError) as caught:C.contracts(spec)
+  self.assertEqual(str(caught.exception),"'missing'")
+ def test_side_encoding_precedes_piece_encoding(self):
+  spec=dict(pieces=[dict(name='a',layout={0:0,'x':1})],seams=[dict(id='s',a=dict(piece='a',bad={1}),b=dict(piece='a'))])
+  with self.assertRaises(TypeError) as caught:C.contracts(spec)
+  self.assertEqual(str(caught.exception),'Object of type set is not JSON serializable')
+ def test_contract_encoding_is_recomputed_after_edit(self):
+  before=C.contracts(self.spec)
+  self.spec['pieces'][0]['notches']=[dict(id='n',edge='e1',t=.25)]
+  after=C.contracts(self.spec)
+  self.assertNotEqual(before,after)
+  # A disabled seam never serializes an unreferenced malformed piece.
+  self.spec['seams'][0]['enabled']=False
+  self.spec['pieces'][0]['layout']={1,2}
+  self.assertEqual(C.contracts(self.spec),{})
  def setUp(self):
   self.side=lambda n,e:dict(piece=n,**{'from':[e,0.], 'to':[e,1.], 'dir':1})
   self.s1=dict(id='s1',a=self.side('a','e1'),b=self.side('b','e1'))

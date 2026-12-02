@@ -29,6 +29,12 @@ NAME, NAME_JA = "Simulate", "シミュレート"
 KEY_JA = "シミュレート（開始・停止）"
 
 
+def wrong_pair(ja, en):
+    # Parentheses with Japanese commentary are not an English UI-name pair.
+    english_name = re.search(r'[A-Za-z]', en) and not re.search(r'[ぁ-ヿ一-鿿]', en)
+    return bool(english_name and ((ja == NAME_JA) != (en == NAME)))
+
+
 def setUpModule():
     ac9_cloth_sim.register()
 
@@ -120,9 +126,15 @@ class RunNames(unittest.TestCase):
         bad = []
         for p in list((ROOT.parent / 'docs' / 'ja').rglob('*.md')) + list((ROOT / 'LLM').rglob('*.md')) + [ROOT.parent / 'README.md']:
             for ja, en in re.findall(r"「\*{0,2}([^」*]+)\*{0,2}」（([^）]+)）", p.read_text('utf-8')):
-                if (ja == NAME_JA) != (en == NAME):
+                if wrong_pair(ja, en):
                     bad.append(f"{p.relative_to(ROOT.parent)}: 「{ja}」（{en}）")
         self.assertEqual(bad, [])
+
+    def test_pair_detector_keeps_real_mismatches(self):
+        self.assertFalse(wrong_pair(NAME_JA, '2 回目から'))
+        self.assertFalse(wrong_pair(NAME_JA, NAME))
+        self.assertTrue(wrong_pair(NAME_JA, 'Other Run'))
+        self.assertTrue(wrong_pair('別の操作', NAME))
 
 
 if __name__ == '__main__':

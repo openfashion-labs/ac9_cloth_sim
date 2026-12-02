@@ -255,11 +255,147 @@ def tilted(Q, r, tilt_deg):
     return r + np.sin(a) * Q[:, 1], np.cos(a) * Q[:, 1]
 
 
-def wrap(g, P_layout, anchor_layout, theta_deg, h, r=None, tilt=0.0):
+WRAP_MAX_SLOPE = 0.9     # a cone's radius grows at most this much per mm down the piece (its half-angle ~64 deg)
+
+
+def wrap_of(pl):
+    """(top, bottom) Wrap of a placed piece as shares (1.0: round its guide's cylinder, 0.0: flat where placed);
+    bottom None: the same as the top. (1.0, None) for a piece that never had it set (the files before)."""
+    pl = pl or {}
+    wt = float(pl.get('wrap', 1.0))
+    wb = pl.get('wrap_b')
+    return wt, (None if wb is None else float(wb))
+
+
+def is_wrapped_plain(pl):
+    """A piece wrapped round its guide's cylinder as before Wrap (top 100 %, bottom the same)."""
+    wt, wb = wrap_of(pl)
+    return wt == 1.0 and (wb is None or wb == 1.0)
+
+
+def rows_of(Q_rel):
+    """(lowest, highest) layout y of a piece relative to its anchor: the rows its Wrap and Wrap, Bottom are at."""
+    y = np.asarray(Q_rel, float)[:, 1]
+    return float(y.min()), float(y.max())
+
+
+def wrap_radii_at(r, wt, wb, rows):
+    """(radius at the top row, radius at the bottom row, cone slope s, clamped?) of a piece wrapped Wrap wt / bottom
+    wb (shares) whose anchor sits on radius r: a share w bends it round a cylinder of radius r / w (0: flat). The two
+    radii are kept within WRAP_MAX_SLOPE per mm of its height of each other (a cone cannot open wider), the bottom
+    (or the top) taken in when they are not. s > 0: wider below."""
+    lo, hi = rows
+    L = max(hi - lo, 1e-6)
+    inf = float('inf')
+    Rt = r / wt if wt > 1e-6 else inf
+    Rb = r / (wt if wb is None else wb) if (wt if wb is None else wb) > 1e-6 else inf
+    clamped = False
+    if Rt == inf and Rb == inf:
+        return inf, inf, 0.0, False
+    if Rb - Rt > WRAP_MAX_SLOPE * L:
+        Rb, clamped = Rt + WRAP_MAX_SLOPE * L, True
+    elif Rt - Rb > WRAP_MAX_SLOPE * L:
+        Rt, clamped = Rb + WRAP_MAX_SLOPE * L, True
+    return Rt, Rb, (Rb - Rt) / L, clamped
+
+
+FIT_BAND = 0.12          # fit_bottom reads the top edge from the outline points this share of the height below the top
+
+
+def fit_bottom(B_rel, wt=1.0):
+    """Wrap, Bottom that rolls a fan-shaped piece (its top and bottom arcs round one point, a flared skirt's panel)
+    up into a cone with its top edge level: the cone's apex then sits on the arcs' center. From the pattern only
+    (outline B_rel relative to the anchor, layout mm), never the body: the top edge's points are fitted with a circle
+    centered on the anchor's vertical line, y_c above; the bottom is wt * (y_c - top) / (y_c - bottom). A piece with
+    a straight top (no arcs) or one narrower below: wt (the same, a cylinder). User 2026-11-30 (Fit to Pattern)."""
+    B = np.asarray(B_rel, float)
+    lo, hi = rows_of(B)
+    L = hi - lo
+    if L <= 1e-6:
+        return wt
+    T = B[B[:, 1] >= hi - FIT_BAND * L]
+    if len(T) < 3 or np.ptp(T[:, 0]) < 1e-6:
+        return wt
+
+    def spread(yc):
+        d = np.hypot(T[:, 0], yc - T[:, 1])
+        return float(d.std())
+    # the arcs' center: above the top, from just over it to 50 heights up (straighter than that is a cylinder)
+    ys = hi + L * np.geomspace(0.05, 50.0, 400)
+    k = int(np.argmin([spread(y) for y in ys]))
+    if k >= len(ys) - 2:
+        return wt                                             # best the farthest: the top is straight
+    a, b = ys[max(k - 1, 0)], ys[k + 1]
+    for _ in range(60):                                       # golden section between the neighbors of the best
+        m1, m2 = a + (b - a) * 0.382, a + (b - a) * 0.618
+        if spread(m1) < spread(m2):
+            b = m2
+        else:
+            a = m1
+    yc = 0.5 * (a + b)
+    return float(min(1.0, max(0.0, wt * (yc - hi) / (yc - lo))))
+
+
+def wrap_open(g, Q, theta_deg, h, r, wt, wb=None, rows=None, tilt=0.0):
+    """Layout points Q (relative to the anchor, mm) of an open piece laid round guide g with Wrap wt / Wrap, Bottom wb
+    (user 2026-11-30: a long skirt's front and back went round each other at the hem; less wrap below lays the hem
+    flatter). The piece is bent about an axis parallel to the guide's: round a cylinder of radius r / wt (the anchor
+    on the guide at (theta, h, radius r)), or, the top and bottom different, round one cone whose top row's center
+    is on the guide at theta, the anchor at height h (its rows from
+    rows = (lowest, highest) y, default Q's own). Every length is kept (a cylinder and a cone unroll onto the plane),
+    so the pattern is never stretched; its rows dip at their ends on a cone (they lie on circles round its apex).
+    Tilted: round the top's cylinder only. Returns world points (mm)."""
+    Q = np.asarray(Q, float)
+    Rm = np.asarray(g['R'], float)
+    th0 = np.radians(theta_deg)
+    er = np.cos(th0) * Rm[0] + np.sin(th0) * Rm[1]
+    et = -np.sin(th0) * Rm[0] + np.cos(th0) * Rm[1]
+    ez = Rm[2]
+    A = np.asarray(g['o'], float) + r * er + h * ez          # where the anchor lands
+    if tilt:
+        wb = None
+    Rt, Rb, s, _ = wrap_radii_at(r, wt, wb, rows if rows is not None else rows_of(Q))
+    x, y = Q[:, 0], Q[:, 1]
+    if Rt == float('inf'):
+        # flat where placed: on the plane touching the guide at the anchor
+        rad, up = tilted(Q, 0.0, tilt) if tilt else (0.0, y)
+        return A[None] + x[:, None] * et + (np.broadcast_to(rad, x.shape))[:, None] * er + up[:, None] * ez
+    lo, hi = rows if rows is not None else rows_of(Q)
+    Ra = Rt + hi * s                                          # the radius at the anchor's row
+    # on a cone the top row's center stays on the guide, the anchor at its height further out: with the anchor on
+    # the guide the cone's axis went behind the guide's and took the waist's ends into the body (a long skirt at
+    # Wrap, Bottom 40 %: 571 vertices in the body, 2026-11-30); at Wrap 100 % the top now lies on the guide's cylinder
+    A = A + (Ra - Rt) * er
+    if abs(s) < 1e-9 or tilt:
+        # a cylinder of radius Ra whose axis is Ra in from the anchor
+        R = Rt if tilt else Ra
+        ax = A - R * er
+        rad, up = tilted(Q, R, tilt)
+        rad = np.broadcast_to(rad, x.shape)
+        ang = x / R
+        return ax[None] + rad[:, None] * (np.cos(ang)[:, None] * er + np.sin(ang)[:, None] * et) + up[:, None] * ez
+    # a cone: the pattern is a sector round its apex P0 = (0, Ra / s) on the layout; a point rho from it and phi
+    # round it lands rho * |s| from the cone's axis, phi / |s| round it, rho * cos(half-angle) along it
+    sg = 1.0 if s > 0 else -1.0
+    sa = abs(s)
+    ca = np.sqrt(max(0.0, 1.0 - sa * sa))
+    dy = Ra / sa - sg * y
+    rho = np.hypot(x, dy)
+    psi = np.arctan2(x, dy) / sa
+    rho0 = Ra / sa
+    apex = A - Ra * er + sg * rho0 * ca * ez
+    return (apex[None] - (sg * rho * ca)[:, None] * ez
+            + (rho * sa)[:, None] * (np.cos(psi)[:, None] * er + np.sin(psi)[:, None] * et))
+
+
+def wrap(g, P_layout, anchor_layout, theta_deg, h, r=None, tilt=0.0, wrap=None, rows=None):
     """A flat piece laid round guide g at radius r (default the guide's): layout +x -> counter-clockwise about ez,
-    +y -> along ez. anchor_layout (layout mm) lands at (theta, h); the piece tilted tilt degrees about it (tilted)."""
+    +y -> along ez. anchor_layout (layout mm) lands at (theta, h); the piece tilted tilt degrees about it (tilted).
+    wrap = (top, bottom) shares other than (1, same) bend it less (wrap_open, rows relative to the anchor)."""
     rr = g['r'] if r is None else r
     P = np.asarray(P_layout, float) - np.asarray(anchor_layout, float)
+    if wrap is not None and not (wrap[0] == 1.0 and (wrap[1] is None or wrap[1] == 1.0)):
+        return wrap_open(g, P, theta_deg, h, rr, wrap[0], wrap[1], rows, tilt)
     th = np.radians(theta_deg) + P[:, 0] / rr
     Rm = np.asarray(g['R'], float)
     rad, up = tilted(P, rr, tilt)

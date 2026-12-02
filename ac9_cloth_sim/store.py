@@ -5,6 +5,7 @@ The Text is the source of truth. Everything else the add-on shows (the pattern o
 seam list, the overlay) is rebuilt from it, so editing the JSON by hand or from an external
 tool is as good as editing it through the panel.
 """
+from . import messages as MSG
 import time
 from dataclasses import dataclass
 from .i18n import tx
@@ -224,8 +225,8 @@ def commit(context, spec, keep=False, seams=True, owner=None):
     try:
         refresh(context, spec, seams=seams)
     except Exception as exc:
-        note = tx("Pattern saved; display not updated: {0}", exc)
-        context.scene.ac9_cloth_sim.dress_status = note
+        note = MSG.message("Pattern saved; display not updated: {0}", exc)
+        MSG.set_status(context.scene.ac9_cloth_sim, note)
         return saved_owner, note
     return saved_owner, ''
 

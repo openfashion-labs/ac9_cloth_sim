@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+from .i18n import tip
+from . import messages as MSG
 import os
 import sys
 from .i18n import CTX, fabric_name, rpt, tx
@@ -106,11 +108,11 @@ def _replace_bom(context, spec):
             if sp.get('name') != old['name']:
                 continue
             if (not S.from_bom(sp) or sp.get('source') != old.get('source') or identity(sp) != ident):
-                raise ValueError(tx('The current 3D result has ambiguous owners; no data was changed'))
+                raise MSG.error(ValueError, 'The current 3D result has ambiguous owners; no data was changed')
             peers.append((text, text.as_string(), sp))
         peer_texts = {text for text, _, _ in peers}
         if any(sc != context.scene and sc.ac9_cloth_sim.spec_text in peer_texts for sc in bpy.data.scenes):
-            raise ValueError(tx('A BOM version is used by another scene; no data was changed'))
+            raise MSG.error(ValueError, 'A BOM version is used by another scene; no data was changed')
         g = D.garment(old)
         if g:
             names = json.loads(g.get('ac9_piece_names', '[]'))
@@ -120,24 +122,24 @@ def _replace_bom(context, spec):
             owned = g.get('ac9_garment_spec') in peer_texts
             if (g.type != 'MESH' or g.data.attributes.get('ac9_piece') is None or
                     (not owned and (not names or not set(names) <= set(ident)))):
-                raise ValueError(tx('The current 3D result has ambiguous owners; no data was changed'))
+                raise MSG.error(ValueError, 'The current 3D result has ambiguous owners; no data was changed')
             targets.add(g)
             for name in (BV.points_name(old['name']), ZV.points_name(old['name'])):
                 ob = context.scene.objects.get(name)
                 if ob:
                     if not any(m.type == 'NODES' and m.node_group for m in ob.modifiers):
-                        raise ValueError(tx('The current 3D result has ambiguous owners; no data was changed'))
+                        raise MSG.error(ValueError, 'The current 3D result has ambiguous owners; no data was changed')
                     targets.add(ob)
         targets.update(PLV.objects(old).values())
         for me in bpy.data.meshes:
             for prop in (PLV.KEEP_PROP, PLV.BEFORE_SEAM_PROP):
                 if me.get(prop) and json.loads(me[prop]).get('garment') == old['name']:
                     if me.users > int(me.use_fake_user):
-                        raise ValueError(tx('A saved adjusted shape is shared; no data was changed'))
+                        raise MSG.error(ValueError, 'A saved adjusted shape is shared; no data was changed')
                     kept.append(me)
     for ob in targets:
         if any(ob.name in sc.objects and sc != context.scene for sc in bpy.data.scenes):
-            raise ValueError(tx('A generated object is shared by scenes; no data was changed'))
+            raise MSG.error(ValueError, 'A generated object is shared by scenes; no data was changed')
     # Retired versions get their own names and no placement, so selecting one cannot recover the discarded result.
     used = {sp.get('name') for _, _, sp in peers}
     for t in bpy.data.texts:
@@ -208,24 +210,26 @@ def _replace_bom(context, spec):
             bpy.data.meshes.remove(me)
     for me in set(kept):
         bpy.data.meshes.remove(me)
-    props.dress_status = props.log_tail = ''
+    MSG.set_status(props, ''); props.log_tail = ''
     props.sync_pending = False
     store.invalidate()
     PLV.invalidate_shown()
 
 
 class AC9_OT_SimImportBOM(bpy.types.Operator, ImportHelper):
-    """Read a new BOM pattern and discard the current garment's 3D result and placement. Use Update BOM Seams to keep the dressed shape"""
+    """Read a new BOM pattern and discard the current garment's 3D result and placement. Use Update Seams to keep the dressed shape. Seams are decided by the FBX exported with the BOM: put it in the BOM's folder as the only FBX there"""
     bl_idname = "ac9_cloth_sim.import_bom"
     bl_label = "Import BOM"
     bl_options = {'REGISTER', 'UNDO'}
 
     filename_ext = ".xml"
     filter_glob: StringProperty(default="*.xml", options={'HIDDEN'})
-    drape_fbx: StringProperty(name="3D Drape (FBX)", subtype='FILE_PATH',
-                              description="The garment's FBX exported with the BOM. It tells which pieces each seam "
-                                          "sews when the BOM's numbers are shared by several pieces. Empty: the one "
-                                          "FBX in the BOM's folder, if there is one")
+    # for scripts only: in the file browser a second path field cannot be browsed (user 2026-11-30); a person puts
+    # the FBX beside the BOM or uses Add FBX afterwards
+    drape_fbx: StringProperty(name="3D Drape (FBX)", subtype='FILE_PATH', options={'SKIP_SAVE', 'HIDDEN'},
+                              description="The garment's FBX exported with the BOM. It "
+                                          "decides which pieces each seam sews. Empty: read when it is the only FBX "
+                                          "in the BOM's folder")
 
     @classmethod
     def poll(cls, context):
@@ -234,32 +238,65 @@ class AC9_OT_SimImportBOM(bpy.types.Operator, ImportHelper):
 
     def draw(self, context):
         self.layout.label(text_ctxt=CTX, text='Discards the current 3D and placement', icon='ERROR')
-        self.layout.label(text_ctxt=CTX, text='Keep the drape: use Update BOM Seams')
-        self.layout.prop(self, "drape_fbx")
+        self.layout.label(text_ctxt=CTX, text='Keep the dressed shape: use Update Seams')
+        # where the FBX has to be: the button's tooltip (DRAPE_HELP lines cut off in the file browser's narrow side
+        # panel, user 2026-11-30)
 
     def execute(self, context):
         try:
             spec, rep = bom_to_spec.convert(self.filepath)
             if not spec['pieces']:
-                raise ValueError(tx('No pattern pieces were found in this BOM'))
+                raise MSG.error(ValueError, 'No pattern pieces were found in this BOM')
             from . import drape_fbx as DF
-            fbx = bpy.path.abspath(self.drape_fbx) if self.drape_fbx else DF.find_beside(self.filepath)
+            if self.drape_fbx:
+                fbx, n = bpy.path.abspath(self.drape_fbx), 1
+            else:
+                fbx, n = DF.fbx_beside(self.filepath)
+            why = '' if fbx else ('none' if n == 0 else 'several')
             if fbx:
-                drape, r = _read_drape(spec, fbx)
+                drape, r, why = _read_drape(spec, fbx)
                 if drape:
                     spec, _ = bom_to_spec.convert(self.filepath, drape=drape)
                 rep = r + rep
+            if why:                         # kept, so the BOM panel says why the seams were not decided by an FBX
+                spec['source']['drape_note'] = {'why': why, 'n': n}
             rep += _rebuild_bom_seams(spec)
             _replace_bom(context, spec)
         except Exception as exc:
-            self.report({'ERROR'}, rpt("Could not read the BOM: {0}", exc))
+            self.report({'ERROR'}, MSG.message("Could not read the BOM: {0}", exc))
             return {'CANCELLED'}
-        from . import shape_tool as ST
-        ST.set_mm_if_default(context)
+        from . import placement as PL
+        PL.garment_started(context)         # units and, with a body set, the guides
         _tag_redraw(context)
-        msg = rpt("{0} pieces, {1} seams", len(spec['pieces']), len(spec['seams']))
-        self.report({'INFO'}, msg + ("; " + rep[0] if rep and not rep[0][:1].isdigit() else ""))
+        msg = MSG.message("{0} pieces, {1} seams", len(spec['pieces']), len(spec['seams']))
+        note = drape_note_text(spec)
+        if note:
+            self.report({'WARNING'}, msg + "; " + note)
+        else:
+            self.report({'INFO'}, msg + ("; " + rep[0] if rep and not rep[0][:1].isdigit() else ""))
         return {'FINISHED'}
+
+
+# Where the 3D drape FBX has to be: one table, shown in the import dialog, the BOM panel's tooltip and README
+DRAPE_HELP = ("Seams are decided by the FBX exported with the BOM",
+              "Put it in the BOM's folder, the only FBX there",
+              "Export it from the same garment as the BOM")
+
+
+def drape_note_text(spec):
+    """One line on why a BOM garment's seams were not decided by an FBX, with how many seams came in switched off
+    (core/seam_checks AUTO_OFF), or '' when an FBX decided them."""
+    src = spec.get('source') or {}
+    if src.get('drape') or not S.from_bom(spec):
+        return ''
+    from .core import seam_checks as SC
+    off = sum(1 for sm in spec['seams'] if SC.kind(sm.get('check', '')) in SC.AUTO_OFF)
+    why = (src.get('drape_note') or {}).get('why', 'none')
+    head = {'none': tx("No FBX beside the BOM"),
+            'several': tx("{0} FBX files beside the BOM: none read", (src.get('drape_note') or {}).get('n', 2)),
+            'unmatched': tx("The FBX's UV does not hold this pattern"),
+            'unreadable': tx("The FBX could not be read")}.get(why, tx("No FBX beside the BOM"))
+    return head + (tx("; {0} seams off by length", off) if off else "")
 
 
 def _read_drape(spec, fbx):
@@ -269,17 +306,33 @@ def _read_drape(spec, fbx):
     try:
         meshes = DF.read_meshes(fbx)
     except Exception as exc:                        # an unreadable FBX: the BOM's own rules
-        return None, [rpt("The FBX could not be read: {0}", exc)]
+        return None, [rpt("The FBX could not be read: {0}", exc)], 'unreadable'
     drape, rep = BD.resolve(spec, meshes, fbx)
     if drape is None:
-        return None, [rpt("The FBX does not hold this pattern ({0} of the pieces found on its UV)", rep[1])]
-    return drape, [rpt("3D drape: {0} / {1} BOM seams found", drape['seams'], len(drape['pairs']))]
+        return None, [rpt("The FBX does not hold this pattern ({0} of the pieces found on its UV)", rep[1])], 'unmatched'
+    near = len(drape.get('near') or {})
+    return drape, [rpt("3D drape: {0} / {1} BOM seams found", drape['seams'], len(drape['pairs']))
+                   + (rpt("; {0} apart on it, switched off", near) if near else "")], ''
+
+
+def _with_fbx(old, fbx):
+    """(a copy of the BOM spec old with its seams decided by the FBX, report lines); raises when the BOM is gone or
+    the FBX cannot decide them. The dressed shape and placement are kept."""
+    path = old['source']['path']
+    if not os.path.exists(path):
+        raise MSG.error(ValueError, "BOM not found: {0}", path)
+    drape, rep, _ = _read_drape(bom_to_spec.convert(path)[0], fbx)
+    if not drape:
+        raise ValueError(rep[0])
+    spec, rep2 = bom_to_spec.apply_drape(old, drape)
+    spec['source'].pop('drape_note', None)
+    return spec, rep + [r for r in rep2 if not r.startswith(' ') and 'garment(s)' not in r]
 
 
 class AC9_OT_SimReadDrape(bpy.types.Operator, ImportHelper):
-    """Read the garment's FBX exported with the BOM: the pieces that meet on it decide which pieces each BOM seam sews and which pieces are one garment. The dressed shape and placement are kept"""
+    """Choose the garment's FBX exported with the BOM: it decides which pieces each BOM seam sews and which pieces are one garment. The dressed shape and placement are kept"""
     bl_idname = "ac9_cloth_sim.read_drape"
-    bl_label = "Seams from 3D Drape (FBX)"
+    bl_label = "Add FBX"
     bl_options = {'REGISTER', 'UNDO'}
 
     filename_ext = ".fbx"
@@ -297,14 +350,7 @@ class AC9_OT_SimReadDrape(bpy.types.Operator, ImportHelper):
         text = store.text(context)
         raw = text.as_string()
         try:
-            path = old['source']['path']
-            if not os.path.exists(path):
-                raise ValueError(tx("BOM not found: {0}", path))
-            drape, rep = _read_drape(bom_to_spec.convert(path)[0], self.filepath)
-            if not drape:
-                raise ValueError(rep[0])
-            spec, rep2 = bom_to_spec.apply_drape(old, drape)
-            rep += [r for r in rep2 if not r.startswith(' ') and 'garment(s)' not in r]
+            spec, rep = _with_fbx(old, self.filepath)
             text.clear()
             text.write(S.dumps(spec))
             store.invalidate()
@@ -314,10 +360,10 @@ class AC9_OT_SimReadDrape(bpy.types.Operator, ImportHelper):
             text.write(raw)
             store.invalidate()
             store.sync_seam_list(context, old)
-            self.report({'ERROR'}, rpt('BOM seams were not updated: {0}', exc))
+            self.report({'ERROR'}, MSG.message('BOM seams were not updated: {0}', exc))
             return {'CANCELLED'}
         _tag_redraw(context)
-        self.report({'WARNING'} if len(rep) > 1 else {'INFO'}, "; ".join(rep))
+        self.report({'WARNING'} if len(rep) > 1 else {'INFO'}, MSG.join('; ', rep))
         return {'FINISHED'}
 
 
@@ -336,7 +382,7 @@ class AC9_OT_SimGarmentFromSelection(bpy.types.Operator):
         spec = bom_to_spec.S.loads(bom_to_spec.S.dumps(spec))
         sel = _selected_names(context, spec)
         if not sel:
-            self.report({'WARNING'}, "Select pattern pieces in the viewport first")
+            self.report({'WARNING'}, MSG.message("Select pattern pieces in the viewport first"))
             return {'CANCELLED'}
         gid, changed = _garment_from(spec, sel)
         next(g for g in spec['garments'] if g['id'] == gid)['source'] = 'user'
@@ -344,7 +390,7 @@ class AC9_OT_SimGarmentFromSelection(bpy.types.Operator):
         store.put(context, spec)
         _tag_redraw(context)
         name = next((g['name'] for g in spec['garments'] if g['id'] == gid), gid)
-        self.report({'INFO'}, rpt("{0}: {1} pieces", name, len(sel)) + ("; " + rep[-1 if len(rep) == 1 else 0]
+        self.report({'INFO'}, MSG.message("{0}: {1} pieces", name, len(sel)) + ("; " + rep[-1 if len(rep) == 1 else 0]
                                                                          if rep else ""))
         return {'FINISHED'}
 
@@ -366,7 +412,7 @@ class AC9_OT_SimUseSelectedPieces(bpy.types.Operator):
         spec = bom_to_spec.S.loads(bom_to_spec.S.dumps(spec))
         sel = _selected_names(context, spec)
         if not sel:
-            self.report({'WARNING'}, "Select pattern pieces in the viewport first")
+            self.report({'WARNING'}, MSG.message("Select pattern pieces in the viewport first"))
             return {'CANCELLED'}
         _gid, changed = _garment_from(spec, sel)
         rep = _rebuild_bom_seams(spec, changed) if S.from_bom(spec) and changed != set() else []
@@ -375,7 +421,7 @@ class AC9_OT_SimUseSelectedPieces(bpy.types.Operator):
         store.put(context, spec)
         PV.refresh_enabled(spec)
         _tag_redraw(context)
-        self.report({'INFO'}, rpt("{0} pieces; ", len(sel)) + (rep[0] if rep else ''))
+        self.report({'INFO'}, MSG.message("{0} pieces; ", len(sel)) + (rep[0] if rep else ''))
         return {'FINISHED'}
 
 
@@ -404,7 +450,7 @@ class AC9_OT_SimSelectGarment(bpy.types.Operator):
         got = [n for n in (pc['name'] for pc in spec['pieces']) if n in names]
         SEL.apply(context, got, 'ADD' if self.extend else 'SET', active=got[0] if got else None, interaction=True)
         _tag_redraw(context)
-        self.report({'INFO'}, rpt("{0} piece(s) selected", len(names)))
+        self.report({'INFO'}, MSG.message("{0} piece(s) selected", len(names)))
         return {'FINISHED'}
 
 
@@ -459,9 +505,9 @@ class AC9_OT_SimEnableAllPieces(bpy.types.Operator):
 
 
 class AC9_OT_SimSeamsFromBOM(bpy.types.Operator):
-    """Update BOM seams and automatic garment groups; keep the dressed shape, placement and manual settings. Changed patterns are refused"""
+    """Read the BOM's seams again (after changing them in the pattern software), keeping the dressed shape, placement and manual settings. With no FBX read yet, the only FBX in the BOM's folder decides them. Changed patterns are refused"""
     bl_idname = "ac9_cloth_sim.seams_from_bom"
-    bl_label = "Update BOM Seams"
+    bl_label = "Update Seams"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -475,7 +521,20 @@ class AC9_OT_SimSeamsFromBOM(bpy.types.Operator):
         text = store.text(context)
         raw = text.as_string()
         try:
-            spec, rep = bom_to_spec.refresh_seams(old)
+            spec, note = None, None
+            if not old['source'].get('drape'):        # an FBX put beside the BOM since: it decides the seams
+                from . import drape_fbx as DF
+                fbx, n = DF.fbx_beside(old['source'].get('path', ''))
+                note = {'why': 'none' if n == 0 else 'several', 'n': n}
+                if fbx:
+                    try:
+                        spec, rep = _with_fbx(old, fbx)
+                    except ValueError:
+                        spec, note = None, {'why': 'unmatched', 'n': 1}
+            if spec is None:
+                spec, rep = bom_to_spec.refresh_seams(old)
+                if note:
+                    spec['source']['drape_note'] = note
             # Seams alone do not change the mesh or display state. Avoid store.put's display reconciliation.
             text.clear()
             text.write(S.dumps(spec))
@@ -486,10 +545,10 @@ class AC9_OT_SimSeamsFromBOM(bpy.types.Operator):
             text.write(raw)
             store.invalidate()
             store.sync_seam_list(context, old)
-            self.report({'ERROR'}, rpt('BOM seams were not updated: {0}', exc))
+            self.report({'ERROR'}, MSG.message('BOM seams were not updated: {0}', exc))
             return {'CANCELLED'}
         _tag_redraw(context)
-        self.report({'INFO'}, rep[0] if rep else "done")
+        self.report({'INFO'}, rep[0] if rep else MSG.message("done"))
         return {'FINISHED'}
 
 
@@ -507,11 +566,11 @@ class AC9_OT_SimSeamEdit(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, props):
-        return {'FLIP_A': "Run side A the other way (its start becomes its end)",
+        return tip({'FLIP_A': "Run side A the other way (its start becomes its end)",
                 'FLIP_B': "Run side B the other way (its start becomes its end)",
                 'CONFIRM': "Mark the seam as checked (clears the orange flag)",
                 'TOGGLE': "Switch the seam on or off (an off seam is kept but not sewn)",
-                'DELETE': "Remove the seam"}[props.action]
+                'DELETE': "Remove the seam"}[props.action])
 
     @classmethod
     def poll(cls, context):
@@ -552,7 +611,7 @@ class AC9_OT_SimSeamEdit(bpy.types.Operator):
             ST.sync_partners(spec, mirror)
         store.put(context, spec)
         if mirror:
-            self.report({'INFO'}, rpt("Its mirror image too: {0}", ', '.join(sorted(mirror.values()))))
+            self.report({'INFO'}, MSG.message("Its mirror image too: {0}", MSG.join(', ', sorted(mirror.values()))))
         _tag_redraw(context)
         return {'FINISHED'}
 
@@ -717,7 +776,7 @@ class AC9_OT_SimFoldMatchMirror(bpy.types.Operator):
     def execute(self, context):
         from . import place_fold as PF
         if PF.sync_twin(context, self.piece, self.line) is None:
-            self.report({'INFO'}, "No mirror line to match")
+            self.report({'INFO'}, MSG.message("No mirror line to match"))
             return {'CANCELLED'}
         _tag_redraw(context)
         return {'FINISHED'}
@@ -822,11 +881,11 @@ class AC9_OT_SimPieceState(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, props):
-        d = tx(dict((k, v) for k, _n, v in STATE_ITEMS).get(props.state, ''))
-        return {'SELECTED': tx("The selected pieces with their other halves (Ctrl: these only): {0}", d),
-                'PIECE': tx("This piece with its other half (Ctrl: this one only): {0}", d),
-                'GARMENT': tx("Every piece of this garment that is not {0}: {1}",
-                              tx(bom_to_spec.S.state_name('off_all')), d)}[props.scope]
+        d = tip(dict((k, v) for k, _n, v in STATE_ITEMS).get(props.state, ''))
+        return {'SELECTED': tip("The selected pieces with their other halves (Ctrl: these only): {0}", d),
+                'PIECE': tip("This piece with its other half (Ctrl: this one only): {0}", d),
+                'GARMENT': tip("Every piece of this garment that is not {0}: {1}",
+                              tip(bom_to_spec.S.state_name('off_all')), d)}[props.scope]
 
     def invoke(self, context, event):
         self.solo = event.ctrl
@@ -846,7 +905,7 @@ class AC9_OT_SimPieceState(bpy.types.Operator):
             names = ({self.piece} if self.scope == 'PIECE' else
                      set(SEL.pieces(context)))
             if not names:
-                self.report({'WARNING'}, "Select pattern pieces in the viewport first")
+                self.report({'WARNING'}, MSG.message("Select pattern pieces in the viewport first"))
                 return {'CANCELLED'}
             if not self.solo:
                 names |= _other_halves(spec, names)
@@ -873,7 +932,7 @@ class AC9_OT_SimPieceState(bpy.types.Operator):
             from . import display_state
             display_state.apply(context, spec)
         _tag_redraw(context)
-        msg = rpt("{0} piece(s) now {1}", n, dict((k, v) for k, v, _d in STATE_ITEMS)[self.state])
+        msg = MSG.message("{0} piece(s) now {1}", n, dict((k, v) for k, v, _d in STATE_ITEMS)[self.state])
         from . import display_state
         previous_text = store.text(context)
         try:
@@ -886,13 +945,13 @@ class AC9_OT_SimPieceState(bpy.types.Operator):
             remaining = {n for n, v in display_state.snapshot(store.get(context)[0]).items() if v['missing']}
             created = len(needed - remaining)
             if created:
-                msg += rpt("; {0} adjusted shape(s) created", created)
+                msg += MSG.message("; {0} adjusted shape(s) created", created)
         finally:
             if not current:
                 context.scene.ac9_cloth_sim.spec_text = previous_text
                 store.invalidate()
         if matched:
-            msg += rpt("; {0} made the mirror image of the other half again", ", ".join(matched))
+            msg += MSG.message("; {0} made the mirror image of the other half again", MSG.join(', ', matched))
         self.report({'INFO'}, msg)
         return {'FINISHED'}
 
@@ -920,7 +979,7 @@ class AC9_OT_SimInvertPieceSelection(bpy.types.Operator):
         want = [n for n in mine if n not in sel and n in obs and obs[n].visible_get()]
         SEL.apply(context, want, 'SET', active=want[0] if want else None, interaction=True)
         _tag_redraw(context)
-        self.report({'INFO'}, rpt("{0} piece(s) selected", len(want)))
+        self.report({'INFO'}, MSG.message("{0} piece(s) selected", len(want)))
         return {'FINISHED'}
 
 
@@ -930,7 +989,7 @@ def _other_halves(spec, names):
     but not back on, as twins() leaves out the pieces that are off)."""
     S = bom_to_spec.S
     out = set()
-    for a, b in S.twins(spec, any_state=True) + [tuple(p[:2]) for p in spec.get('pairs', [])]:
+    for a, b in S.pair_relations(spec, any_state=True):
         if a in names or b in names:
             out |= {a, b}
     return out - set(names)
@@ -973,7 +1032,7 @@ class AC9_OT_SimSelectPiece(bpy.types.Operator):
     def execute(self, context):
         ob = next((o for o in context.view_layer.objects if o.get(PV.PIECE_PROP) == self.piece), None)
         if ob is None:
-            self.report({'WARNING'}, rpt("{0}: not in the viewport", self.piece))
+            self.report({'WARNING'}, MSG.message("{0}: not in the viewport", self.piece))
             return {'CANCELLED'}
         SEL.apply(context, [self.piece], 'ADD' if self.extend else 'SET', active=self.piece)
         from . import tool_tab
@@ -983,7 +1042,7 @@ class AC9_OT_SimSelectPiece(bpy.types.Operator):
 
 
 class AC9_OT_SimSetUnits(bpy.types.Operator):
-    """Show every length in this unit: the pattern, the measurements and the fields (the particle distance stays mm). Only how lengths are shown; sizes stay"""
+    """Show every length in this unit: the pattern, the measurements and the fields (the particle distance stays mm). Only how lengths are shown; sizes stay. New files start in the unit pressed last"""
     bl_idname = "ac9_cloth_sim.set_units"
     bl_label = "Units"
     bl_options = {'REGISTER', 'UNDO', 'INTERNAL'}
@@ -994,6 +1053,7 @@ class AC9_OT_SimSetUnits(bpy.types.Operator):
     def execute(self, context):
         from . import units
         units.set_unit(context, self.unit)
+        units.remember(context, self.unit)      # a new file starts in it (user 2026-11-28)
         for a in context.screen.areas if context.screen else ():
             a.tag_redraw()
         return {'FINISHED'}
@@ -1013,7 +1073,7 @@ class AC9_OT_SimRefresh(bpy.types.Operator):
         store.invalidate()  # Reload is explicit; do not wait for the Text editor's periodic cache check.
         spec, outlines = store.get(context)
         if spec is None:
-            self.report({'ERROR'}, rpt("The spec text is not valid: {0}", store.error()))
+            self.report({'ERROR'}, MSG.message("The spec text is not valid: {0}", store.error()))
             return {'CANCELLED'}
         store.sync_seam_list(context, spec)
         PV.rebuild(context, spec, outlines)
@@ -1056,7 +1116,7 @@ class AC9_OT_SimPieceMesh(bpy.types.Operator):
             return {'CANCELLED'}
         msg = set_piece_mesh(context, [self.piece] if self.piece else _sel_pieces(context), self.mesh_mm)
         if msg is None:
-            self.report({'WARNING'}, "Select pattern pieces in the viewport first")
+            self.report({'WARNING'}, MSG.message("Select pattern pieces in the viewport first"))
             return {'CANCELLED'}
         self.report({'INFO'}, msg)
         return {'FINISHED'}
@@ -1095,7 +1155,7 @@ class AC9_OT_SimPieceElastic(bpy.types.Operator):
     def execute(self, context):
         msg = set_piece_elastic(context, _sel_pieces(context), self.percent)
         if msg is None:
-            self.report({'WARNING'}, "Select pattern pieces in the viewport first")
+            self.report({'WARNING'}, MSG.message("Select pattern pieces in the viewport first"))
             return {'CANCELLED'}
         self.report({'INFO'}, msg)
         return {'FINISHED'}
@@ -1203,7 +1263,7 @@ class AC9_OT_SimLayersToZero(bpy.types.Operator):
         spec, _ = store.get(context)
         names = [p['name'] for p in spec['pieces'] if bom_to_spec.S.piece_layer(p)]
         set_piece_layer(context, set(names), 0)
-        self.report({'INFO'}, tx("{0} piece(s): layer 0", len(names)))
+        self.report({'INFO'}, MSG.message("{0} piece(s): layer 0", len(names)))
         return {'FINISHED'}
 
 
@@ -1257,7 +1317,7 @@ class AC9_OT_SimProposeRoles(bpy.types.Operator):
         _tag_redraw(context)
         ask = [n for n in done if prop['pieces'][n]['ask']]
         kept = len([n for n in prop['pieces'] if n not in done])
-        self.report({'INFO'}, rpt("{0} roles proposed, {1} to check", len(done), len(ask)) + (rpt(", {0} of yours kept", kept) if kept else ""))
+        self.report({'INFO'}, MSG.message("{0} roles proposed, {1} to check", len(done), len(ask)) + (MSG.message(", {0} of yours kept", kept) if kept else ""))
         return {'FINISHED'}
 
 
@@ -1286,14 +1346,14 @@ class AC9_OT_SimSetRole(bpy.types.Operator):
         sel = [self.piece] if self.piece else SEL.pieces(context)
         sel = [n for n in sel if n in names]
         if not sel:
-            self.report({'WARNING'}, "Select pattern pieces first")
+            self.report({'WARNING'}, MSG.message("Select pattern pieces first"))
             return {'CANCELLED'}
         done = []
         for n in sel:
             done += RO.set_role(spec, n, self.role, by=self.by)
         store.put(context, spec)
         _tag_redraw(context)
-        self.report({'INFO'}, rpt("{0}: {1}", tx(RO.EN[self.role]), ', '.join(dict.fromkeys(done))))
+        self.report({'INFO'}, MSG.message("{0}: {1}", MSG.message(RO.EN[self.role]), MSG.join(', ', dict.fromkeys(done))))
         return {'FINISHED'}
 
 
@@ -1317,14 +1377,14 @@ class AC9_OT_SimSetStart(bpy.types.Operator):
         sel = [self.piece] if self.piece else SEL.pieces(context)
         sel = [n for n in sel if n in names]
         if not sel:
-            self.report({'WARNING'}, "Select pattern pieces first")
+            self.report({'WARNING'}, MSG.message("Select pattern pieces first"))
             return {'CANCELLED'}
         done = []
         for n in sel:
             done += RO.set_start(spec, n, self.start)
         store.put(context, spec)
         _tag_redraw(context)
-        self.report({'INFO'}, rpt("{0}: {1}", tx(RO.START_EN[self.start]), ', '.join(dict.fromkeys(done))))
+        self.report({'INFO'}, MSG.message("{0}: {1}", MSG.message(RO.START_EN[self.start]), MSG.join(', ', dict.fromkeys(done))))
         return {'FINISHED'}
 
 
@@ -1444,7 +1504,7 @@ class AC9_OT_SimPieceFabric(bpy.types.Operator):
     def execute(self, context):
         msg = set_piece_fabric(context, _sel_pieces(context), self.fabric)
         if msg is None:
-            self.report({'WARNING'}, "Select pattern pieces in the viewport first")
+            self.report({'WARNING'}, MSG.message("Select pattern pieces in the viewport first"))
             return {'CANCELLED'}
         self.report({'INFO'}, msg)
         return {'FINISHED'}
@@ -1564,7 +1624,7 @@ class AC9_OT_SimPieceInterlining(bpy.types.Operator):
     def execute(self, context):
         msg = set_piece_bond(context, _sel_pieces(context), self.bond)
         if msg is None:
-            self.report({'WARNING'}, "Select pattern pieces in the viewport first")
+            self.report({'WARNING'}, MSG.message("Select pattern pieces in the viewport first"))
             return {'CANCELLED'}
         self.report({'INFO'}, msg)
         return {'FINISHED'}
@@ -1613,7 +1673,7 @@ class AC9_OT_SimFabricAdd(bpy.types.Operator):
         try:
             FA.add_from_preset(spec, self.preset)
         except KeyError:
-            self.report({'WARNING'}, rpt("No preset {0!r}", self.preset))
+            self.report({'WARNING'}, MSG.message("No preset {0!r}", self.preset))
             return {'CANCELLED'}
         store.put(context, spec)
         _tag_redraw(context)
@@ -1638,7 +1698,7 @@ class AC9_OT_SimFabricRemove(bpy.types.Operator):
         try:
             FA.remove(spec, self.fabric_id)
         except ValueError as e:
-            self.report({'WARNING'}, rpt("Not removed: {0}", e))
+            self.report({'WARNING'}, MSG.message("Not removed: {0}", e))
             return {'CANCELLED'}
         store.put(context, spec)
         refresh_display(context, spec)
@@ -1664,12 +1724,12 @@ class AC9_OT_SimFabricDefault(bpy.types.Operator):
         try:
             FA.set_default(spec, self.fabric_id)
         except KeyError:
-            self.report({'WARNING'}, rpt("No fabric {0!r}", self.fabric_id))
+            self.report({'WARNING'}, MSG.message("No fabric {0!r}", self.fabric_id))
             return {'CANCELLED'}
         store.put(context, spec)
         refresh_display(context, spec)
         _tag_redraw(context)
-        self.report({'INFO'}, rpt("Default: {0}", FA.default_fabric(spec)['name']))
+        self.report({'INFO'}, MSG.message("Default: {0}", FA.default_fabric(spec)['name']))
         return {'FINISHED'}
 
 
@@ -1719,9 +1779,9 @@ class AC9_OT_SimFabricSelect(bpy.types.Operator):
         TT.focus_item(context, 'FABRIC', self.fabric_id)
         _tag_redraw(context)
         if n is None:                                 # a new fabric: nothing to select, its settings still shown
-            self.report({'INFO'}, "No piece on it in the viewport" if names else "No piece on this fabric yet")
+            self.report({'INFO'}, MSG.message("No piece on it in the viewport") if names else MSG.message("No piece on this fabric yet"))
             return {'FINISHED'}
-        self.report({'INFO'}, rpt("{0} piece(s) on {1}", n, FA.fabric_index(spec)[self.fabric_id]['name']))
+        self.report({'INFO'}, MSG.message("{0} piece(s) on {1}", n, FA.fabric_index(spec)[self.fabric_id]['name']))
         return {'FINISHED'}
 
 
@@ -1747,7 +1807,7 @@ class AC9_OT_SimColliderSelect(bpy.types.Operator):
         try:
             ob.select_set(not ob.select_get() if self.extend else True)   # Shift takes it out again
         except RuntimeError:                          # hidden from the view layer
-            self.report({'INFO'}, "The object is hidden")
+            self.report({'INFO'}, MSG.message("The object is hidden"))
             return {'CANCELLED'}
         if ob.select_get():
             context.view_layer.objects.active = ob
@@ -2034,7 +2094,7 @@ class AC9_OT_SimInterliningRemove(bpy.types.Operator):
         n = FA.remove_interlining(spec, self.interlining_id)
         store.put(context, spec)
         _tag_redraw(context)
-        self.report({'INFO'}, rpt("{0} piece(s) without an interlining now", len(n)))
+        self.report({'INFO'}, MSG.message("{0} piece(s) without an interlining now", len(n)))
         return {'FINISHED'}
 
 
@@ -2068,7 +2128,7 @@ class AC9_OT_SimInterliningSelect(bpy.types.Operator):
         _select_pieces(context, names, self.extend)
         TT.focus_item(context, 'BOND', self.interlining_id)
         _tag_redraw(context)
-        self.report({'INFO'}, rpt("{0} piece(s) with {1}", len(names),
+        self.report({'INFO'}, MSG.message("{0} piece(s) with {1}", len(names),
                                   FA.interlining_index(spec)[self.interlining_id]['name']))
         return {'FINISHED'}
 

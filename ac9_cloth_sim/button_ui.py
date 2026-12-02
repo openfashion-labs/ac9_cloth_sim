@@ -1,19 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Buttons, the screen (user 2026-10-15, DECISIONS cloth-sim-fasteners-alpha-2026-10-15 / cloth-sim-buttons-flow-
-2026-10-22). No panel of its own since 2026-10-22: the tools in the Pattern panel's Fasteners group (draw_tools), the
-buttons in Lists > Fasteners (draw_list), the picked one in Properties > Tool, AC9 Button (draw_button_tab), and a
-piece's Closes onto in AC9 Piece (draw_closes_onto).
-
-Placing: Add (click the dressed garment or a piece of the flat pattern, one button a click, its hole with it), Line Up
-(N along the internal line picked in Edit Pieces, else the active piece's closure line, else one of its edges at an
-inset; the Redo panel sets the number and the spacing), From BOM (a button at each button stitch of a BOM).
-Each button's hole goes on the piece its piece closes onto (Closes onto: an eyedropper, by hand) by
-core/buttons.hole_for; a button with none is for show. One at a time: Set Hole (click the hole's place, another piece
-or its own), No Hole, Hole Auto (from Closes onto again). Fasten / Unfasten (one, or all): the next Simulate opens or
-closes the garment there. Style: one of the library's (core/button_shape.py) or an object of the scene (Use Object).
+"""Buttons, the screen (user 2026-10-15, DECISIONS cloth-sim-fasteners-alpha-2026-10-15; the tools since 2026-11-29,
+cloth-sim-buttons-tools-2026-11-29). Placing, picking, moving and removing are the two tools of button_tool.py (Edit
+Buttons, Add Buttons) in the Pattern panel's Buttons group and the toolbar. Here: From BOM and Your Own Button
+(draw_tools), the buttons in Lists > Fasteners (draw_list), the picked ones in Properties > Tool, AC9 Button
+(draw_button_tab: style, fasten / unfasten, remove). The older operators (Add, Line Up, Set Hole, Hole Auto, Move)
+stay registered for F3 and scripts but are not on the screen.
 
 The buttons are spec["buttons"] (core/buttons.py); the 3D look and the pattern's are button_view.py.
 """
+from . import messages as MSG
 import textwrap
 
 import bpy
@@ -158,7 +153,7 @@ class _Click:
         return store.get(context)[0] is not None and context.window is not None
 
     def invoke(self, context, event):
-        context.workspace.status_text_set(self.hint + "   right click / Esc: done")
+        context.workspace.status_text_set(tx(self.hint) + tx("   right click / Esc: done"))
         context.window_manager.modal_handler_add(self)
         self.count = 0
         return {'RUNNING_MODAL'}
@@ -179,7 +174,7 @@ class _Click:
             sp = S.loads(S.dumps(spec))
             name, q = point_under(context, event, sp, outlines)
             if name is None:
-                self.report({'WARNING'}, "Click a piece of the garment or the pattern")
+                self.report({'WARNING'}, MSG.message("Click a piece of the garment or the pattern"))
                 return {'RUNNING_MODAL'}
             done = self.place(context, sp, outlines, name, q)
             if done is None:
@@ -206,8 +201,8 @@ class AC9_OT_SimButtonAdd(_Click, bpy.types.Operator):
         context.scene.ac9_button_sel = ''
         from . import tool_tab
         tool_tab.publish(context, 'BUTTON')
-        self.report({'INFO'}, rpt("{0} on {1}", b['id'], name) + (rpt(", its hole on {0}", b['hole']['piece']) if b['hole']
-                                                         else rpt(" (for show: no hole)")))
+        self.report({'INFO'}, MSG.message("{0} on {1}", b['id'], name) + (MSG.message(", its hole on {0}", b['hole']['piece']) if b['hole']
+                                                         else MSG.message(" (for show: no hole)")))
         return False
 
 
@@ -225,8 +220,8 @@ class AC9_OT_SimButtonMove(_Click, bpy.types.Operator):
 
     def invoke(self, context, event):
         bid = active_id(context, store.get(context)[0])
-        self.hint = (f"Set Hole of {bid}: click where its hole goes" if self.which == 'HOLE'
-                     else f"Move Button {bid}: click its new place")
+        self.hint = (tx("Set Hole of {0}: click where its hole goes", bid) if self.which == 'HOLE'
+                     else tx("Move Button {0}: click its new place", bid))
         return _Click.invoke(self, context, event)
 
     def place(self, context, sp, outlines, name, q):
@@ -237,7 +232,7 @@ class AC9_OT_SimButtonMove(_Click, bpy.types.Operator):
         if self.which == 'HOLE':
             # on its own piece too, away from the button (a cuff closing on itself, user 2026-10-22 b-3)
             if name == b['piece'] and np.linalg.norm(np.asarray(pt) - np.asarray(b['pt'], float)) < BT.SELF_MIN_MM:
-                self.report({'WARNING'}, rpt("On its own piece the hole goes {0} or more from the button", U.fmt(context, BT.SELF_MIN_MM)))
+                self.report({'WARNING'}, MSG.message("On its own piece the hole goes {0} or more from the button", U.fmt(context, BT.SELF_MIN_MM)))
                 return None
             b['hole'] = {'piece': name, 'pt': pt}
             b['hole_by'] = 'hand'
@@ -245,7 +240,7 @@ class AC9_OT_SimButtonMove(_Click, bpy.types.Operator):
         else:
             b['piece'], b['pt'] = name, pt
         commit(context, sp)
-        self.report({'INFO'}, rpt("{0}: button on {1}" if self.which == 'BUTTON' else "{0}: hole on {1}", b['id'], name))
+        self.report({'INFO'}, MSG.message("{0}: button on {1}" if self.which == 'BUTTON' else "{0}: hole on {1}", b['id'], name))
         return True
 
 
@@ -294,7 +289,7 @@ class AC9_OT_SimButtonLineUp(bpy.types.Operator):
                 [c[0] for c in spec.get('closures') or []]
             name = cl[0] if cl else None
         if name is None:
-            self.report({'WARNING'}, "Select a pattern piece")
+            self.report({'WARNING'}, MSG.message("Select a pattern piece"))
             return {'CANCELLED'}
         self.piece = name
         return context.window_manager.invoke_props_dialog(self)
@@ -313,7 +308,7 @@ class AC9_OT_SimButtonLineUp(bpy.types.Operator):
             try:
                 line = BT.edge_line(sp, self.piece, self.edge, self.inset * 1000.0)
             except StopIteration:
-                self.report({'WARNING'}, rpt("{0} has no edge {1}", self.piece, self.edge))
+                self.report({'WARNING'}, MSG.message("{0} has no edge {1}", self.piece, self.edge))
                 return {'CANCELLED'}
         else:
             line = BT.closure_line(sp, self.piece, outlines)
@@ -336,8 +331,8 @@ class AC9_OT_SimButtonLineUp(bpy.types.Operator):
             from . import tool_tab
             tool_tab.publish(context, 'BUTTON')
         gap = float(np.linalg.norm(np.diff(np.asarray(pts), axis=0), axis=1).mean()) if len(pts) > 1 else 0.0
-        self.report({'INFO'}, rpt("{0} button(s) on {1}", len(pts), self.piece) + (rpt(", {0} apart", U.fmt(context, gap)) if gap else "")
-                    + (rpt("; {0} without a hole", no_hole) if no_hole else ""))
+        self.report({'INFO'}, MSG.message("{0} button(s) on {1}", len(pts), self.piece) + (MSG.message(", {0} apart", U.fmt(context, gap)) if gap else "")
+                    + (MSG.message("; {0} without a hole", no_hole) if no_hole else ""))
         return {'FINISHED'}
 
 
@@ -375,7 +370,7 @@ class AC9_OT_SimButtonFromStitches(bpy.types.Operator):
             return {'CANCELLED'}
         pts = BT.stitch_points(sp, name, outlines)
         if not pts:
-            self.report({'WARNING'}, rpt("{0}: no button stitches", name))
+            self.report({'WARNING'}, MSG.message("{0}: no button stitches", name))
             return {'CANCELLED'}
         # what closes onto what, from the export: the two pieces' Closes onto (a front closure when both are on the
         # torso, core/roles.declared_closures; user 2026-10-22). A closure From BOM wrote before goes
@@ -387,15 +382,17 @@ class AC9_OT_SimButtonFromStitches(bpy.types.Operator):
             else:
                 sp.pop('closures')
         sp['buttons'] = [b for b in sp.get('buttons', []) or [] if b.get('piece') != name]
-        BT.set_closes_onto(sp, name, other, outlines)
+        # each button's hole on the piece it is sewn to, where the stitches sew it (the hole is the button's own,
+        # no Closes onto written: user 2026-11-29)
         for q in pts:
-            BT.add(sp, name, q, context.scene.ac9_button_style, outlines=outlines)
+            h = BT.mapped_hole(sp, name, q, other, outlines)
+            BT.add(sp, name, q, context.scene.ac9_button_style, hole=h, outlines=outlines, auto=False)
         off = commit(context, sp)
         context.scene.ac9_button_active = sp['buttons'][-1]['id']
         context.scene.ac9_button_sel = ''
         from . import tool_tab
         tool_tab.publish(context, 'BUTTON')
-        self.report({'INFO'}, rpt("{0} button(s) on {1}; seams off: {2}", len(pts), name, ', '.join(off) or rpt('none')))
+        self.report({'INFO'}, MSG.message("{0} button(s) on {1}; seams off: {2}", len(pts), name, MSG.join(', ', off) or MSG.message('none')))
         return {'FINISHED'}
 
 
@@ -423,7 +420,7 @@ class AC9_OT_SimButtonFasten(bpy.types.Operator):
                 n += b.get('fastened', True) != self.state
                 b['fastened'] = self.state
         commit(context, sp)
-        self.report({'INFO'}, rpt("{0} button(s) fastened: Simulate to close the garment there" if self.state else
+        self.report({'INFO'}, MSG.message("{0} button(s) fastened: Simulate to close the garment there" if self.state else
                               "{0} button(s) unfastened: Simulate to open the garment there", n))
         return {'FINISHED'}
 
@@ -449,7 +446,7 @@ class AC9_OT_SimButtonRemove(bpy.types.Operator):
         sp['buttons'] = [b for b in sp['buttons'] if b['id'] not in ids]
         context.scene.ac9_button_sel = ''
         on = commit(context, sp)
-        self.report({'INFO'}, rpt("{0} removed", before - len(sp['buttons'])) + (rpt("; seams on again: {0}", ', '.join(on))
+        self.report({'INFO'}, MSG.message("{0} removed", before - len(sp['buttons'])) + (MSG.message("; seams on again: {0}", MSG.join(', ', on))
                                                                          if on else ""))
         return {'FINISHED'}
 
@@ -504,7 +501,7 @@ class AC9_OT_SimButtonNoHole(bpy.types.Operator):
         b = _find(sp, active_id(context, sp))
         b['hole'], b['fastened'], b['hole_by'] = None, False, 'hand'
         commit(context, sp)
-        self.report({'INFO'}, rpt("{0}: no hole (for show)", b['id']))
+        self.report({'INFO'}, MSG.message("{0}: no hole (for show)", b['id']))
         return {'FINISHED'}
 
 
@@ -527,8 +524,8 @@ class AC9_OT_SimButtonAutoHole(bpy.types.Operator):
         b.pop('hole_by', None)
         BT.refill_holes(sp, outlines)
         commit(context, sp)
-        self.report({'INFO'}, rpt("{0}: ", b['id']) + (rpt("hole on {0}", b['hole']['piece']) if b.get('hole') else
-                                                rpt("no hole (its piece closes onto nothing)")))
+        self.report({'INFO'}, MSG.message("{0}: ", b['id']) + (MSG.message("hole on {0}", b['hole']['piece']) if b.get('hole') else
+                                                MSG.message("no hole (its piece closes onto nothing)")))
         return {'FINISHED'}
 
 
@@ -551,16 +548,16 @@ class AC9_OT_SimClosesOntoPick(_Click, bpy.types.Operator):
 
     def invoke(self, context, event):
         self.piece = self.piece or _piece_of(context, store.get(context)[0]) or ''
-        self.hint = f"Closes onto: click the piece {self.piece} buttons onto"
+        self.hint = tx("Closes onto: click the piece {0} buttons onto", self.piece)
         return _Click.invoke(self, context, event)
 
     def place(self, context, sp, outlines, name, q):
         if name == self.piece:
-            self.report({'WARNING'}, rpt("Click another piece than {0}", self.piece))
+            self.report({'WARNING'}, MSG.message("Click another piece than {0}", self.piece))
             return None
         changed = BT.set_closes_onto(sp, self.piece, name, outlines)
         commit(context, sp)
-        self.report({'INFO'}, rpt("{0} closes onto {1}", self.piece, name) + (rpt("; holes of {0} button(s) follow", len(changed))
+        self.report({'INFO'}, MSG.message("{0} closes onto {1}", self.piece, name) + (MSG.message("; holes of {0} button(s) follow", len(changed))
                                                                     if changed else ""))
         return True
 
@@ -581,7 +578,7 @@ class AC9_OT_SimClosesOntoClear(bpy.types.Operator):
             return {'CANCELLED'}
         BT.set_closes_onto(sp, name, None, outlines)
         commit(context, sp)
-        self.report({'INFO'}, rpt("{0} closes onto nothing", name))
+        self.report({'INFO'}, MSG.message("{0} closes onto nothing", name))
         return {'FINISHED'}
 
 
@@ -607,7 +604,7 @@ class AC9_OT_SimButtonSetStyle(bpy.types.Operator):
                 b['style'] = sid
                 n += 1
         commit(context, sp)
-        self.report({'INFO'}, rpt("{0} button(s): {1}", n, sid))
+        self.report({'INFO'}, MSG.message("{0} button(s): {1}", n, sid))
         return {'FINISHED'}
 
 
@@ -623,7 +620,7 @@ class AC9_OT_SimButtonStyleFromObject(bpy.types.Operator):
 
     def execute(self, context):
         sid = style_from_object(context, context.active_object)
-        self.report({'INFO'}, rpt("Style {0}: {1}", sid, context.active_object.name))
+        self.report({'INFO'}, MSG.message("Style {0}: {1}", sid, context.active_object.name))
         return {'FINISHED'}
 
 
@@ -672,13 +669,9 @@ def _hole_text(b):
 def draw_tools(layout, context, spec):
     """The Pattern panel's Fasteners group (user 2026-10-22, Fable buttons pairing review §3): the tools that put
     buttons, and what acts on all of them. A button's own settings are in Properties > Tool (AC9 Button)."""
-    sc = context.scene
+    # Add / Line Up are the tools Edit Buttons and Add Buttons above, as the seams' (user 2026-11-29); the operators
+    # stay for F3 and the AI
     col = layout.column(align=True)
-    col.label(text_ctxt=CTX, text="Fasteners")
-    col.prop(sc, "ac9_button_style", text="")
-    row = col.row(align=True)
-    row.operator("ac9_cloth_sim.button_add", text="Add Button", icon='ADD')
-    row.operator("ac9_cloth_sim.button_line_up", text="Line Up", icon='THREE_DOTS')
     # always there, grayed out with the reason when nothing is sewn at button stitches (user 2026-10-22)
     row = col.row(align=True)
     row.operator("ac9_cloth_sim.button_from_stitches", text="From BOM", icon='LINKED')
@@ -778,18 +771,12 @@ def draw_button_tab(layout, context):
     r = col.row()
     r.label(text=tx("Hole: {0}", _hole_text(b)))
     h = b.get('hole')
-    co = BT.closes_onto(spec, b['piece'])
-    if not h and b.get('hole_by') != 'hand':
-        col.label(text_ctxt=CTX, text=tx("{0} closes onto {1}: no hole found there", b['piece'], co) if co else
-                  tx("{0} closes onto nothing (AC9 Piece)", b['piece']), icon='INFO')
-    row = layout.row(align=True)
-    op = row.operator("ac9_cloth_sim.button_move", text="Move Button", icon='VIEW_PAN')
-    op.which = 'BUTTON'
-    op = row.operator("ac9_cloth_sim.button_move", text="Set Hole", icon='PIVOT_CURSOR')
-    op.which = 'HOLE'
+    if h and not S.piece_index(spec).get(h['piece'], {}).get('enabled', True):
+        col.label(text=tx("{0} is off: this button holds nothing now", h['piece']), icon='ERROR')
+    # moving the button or its hole: drag it with Edit Buttons (user 2026-11-29); the hole's piece is what it
+    # closes onto, there is no field of the piece for it
     row = layout.row(align=True)
     row.operator("ac9_cloth_sim.button_no_hole", text="No Hole", icon='RADIOBUT_OFF')
-    row.operator("ac9_cloth_sim.button_auto_hole", text="Hole Auto", icon='LOOP_BACK')
     row = layout.row(align=True)
     on = bool(h) and b.get('fastened', True)
     sub = row.row(align=True)

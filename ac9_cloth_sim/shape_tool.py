@@ -9,8 +9,11 @@ The size is typed afterwards in Numeric Input... (right-click; the typed W, Tab,
 user 2026-11-17: numbers are typed in dialogs). Internal Rectangle / Ellipse draw the same inside
 a piece: a closed internal shape (a pocket's place, a button's mark), not a new piece.
 """
+from . import messages as MSG
 import math
 import bpy
+
+from . import icons as _IC
 import gpu
 import numpy as np
 from bpy.props import BoolProperty, EnumProperty
@@ -31,14 +34,21 @@ CLICK_PX = 5                  # a press released within this is a click: the sec
 MIN_MM = 5.0                  # the smallest side of a shape
 
 # the scene's length unit (units.py; the pattern is mm): kept here for the many `from .shape_tool import fmt`
-from .units import unit, num, fmt, typed_mm, set_mm_if_default  # noqa: F401
+from .units import unit, num, fmt, typed_mm  # noqa: F401
 
 
 # ---------------------------------------------------------------- snapping in a tool
 
+def grid_shown(context):
+    """The grid under the pattern is drawn (Overlays and its own switch, core/overlay_policy.py)."""
+    from .overlay import shows
+    return shows(getattr(context.scene, 'ac9_cloth_sim', None), 'show_pattern_grid')
+
+
 def snap_settings(context):
+    """(snap to the pattern, snap to the grid): no snapping to a grid that is not shown."""
     wm = context.window_manager
-    return getattr(wm, 'ac9_pattern_snap', True), getattr(wm, 'ac9_grid_snap', False)
+    return getattr(wm, 'ac9_pattern_snap', True), getattr(wm, 'ac9_grid_snap', False) and grid_shown(context)
 
 
 class Snapper:
@@ -317,7 +327,7 @@ def _draw_grid():
     try:
         if not VV.allows_pattern(ctx):
             return
-        if not getattr(ctx.window_manager, 'ac9_pattern_grid', False) or not ctx.scene.ac9_cloth_sim.pattern_tools:
+        if not grid_shown(ctx) or not ctx.scene.ac9_cloth_sim.pattern_tools:
             return
         if ctx.region_data is None or PV.layout_empty(ctx) is None:
             return
@@ -438,7 +448,7 @@ class AC9_OT_SimDrawShape(bpy.types.Operator):
         spec, _ = store.get(context)
         if spec is None:
             if self.internal:
-                self.report({'WARNING'}, "No pattern yet: draw a piece first")
+                self.report({'WARNING'}, MSG.message("No pattern yet: draw a piece first"))
                 return {'CANCELLED'}
             bpy.ops.ac9_cloth_sim.new_pattern('EXEC_DEFAULT')
         PV.layout_empty(context, create=True)
@@ -463,7 +473,7 @@ class AC9_OT_SimDrawShape(bpy.types.Operator):
             return {'CANCELLED'}
         lo, hi = self._box(context)
         if (hi - lo).min() < MIN_MM:
-            self.report({'WARNING'}, rpt("Too small: each side needs at least {0}", fmt(context, MIN_MM)))
+            self.report({'WARNING'}, MSG.message("Too small: each side needs at least {0}", fmt(context, MIN_MM)))
             return {'CANCELLED'}
         from .draft_tool import commit, NUMERIC_INPUT
         from .core import spec as S
@@ -482,8 +492,8 @@ class AC9_OT_SimDrawShape(bpy.types.Operator):
             if context.window_manager.ac9_draw_symmetric:
                 D.piece(spec, nm)['mirror_edit'] = True
             commit(context, spec, [nm])
-            self.report({'INFO'}, rpt("Added piece {0}: {1} x {2}", nm, fmt(context, hi[0] - lo[0]), fmt(context, hi[1] - lo[1]))
-                        + rpt("; the size by numbers: right-click > {0}", tx(NUMERIC_INPUT)))
+            self.report({'INFO'}, MSG.message("Added piece {0}: {1} x {2}", nm, fmt(context, hi[0] - lo[0]), fmt(context, hi[1] - lo[1]))
+                        + MSG.message("; the size by numbers: right-click > {0}", MSG.message(NUMERIC_INPUT)))
             return {'FINISHED'}
         if self.shape == 'ELLIPSE':                  # four curved spans: its points can be dragged (2026-10-28)
             Q = D.ellipse_quarters((lo + hi) / 2, (hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2)
@@ -492,13 +502,13 @@ class AC9_OT_SimDrawShape(bpy.types.Operator):
             lid = D.add_internal(spec, self.on, shape_points(self.shape, lo, hi), kind='shape', closed=True, authored=True)
         bad = D.internal_problems(spec, self.on, [lid])
         if bad:
-            self.report({'WARNING'}, bad[0] + rpt(": keep the shape inside the piece"))
+            self.report({'WARNING'}, bad[0] + MSG.message(": keep the shape inside the piece"))
             return {'CANCELLED'}
         msg = commit(context, spec, [self.on], old_spec=old)
         notes = D.internal_mesh_notes(spec, self.on, context.scene.ac9_cloth_sim.mesh_size, [lid])
         self.report({'WARNING'} if notes else {'INFO'},
-                    rpt("Added {0} {1} on {2}", self._label().lower(), lid, self.on) + rpt("; the size by numbers: right-click > {0}", tx(NUMERIC_INPUT)) + (rpt("; {0}", notes[0]) if notes else "")
-                    + (rpt("; {0}", msg) if msg else ""))
+                    MSG.message("Added {0} {1} on {2}", self._label().lower(), lid, self.on) + MSG.message("; the size by numbers: right-click > {0}", MSG.message(NUMERIC_INPUT)) + (MSG.message("; {0}", notes[0]) if notes else "")
+                    + (MSG.message("; {0}", msg) if msg else ""))
         return {'FINISHED'}
 
     def _start(self, context, event):
@@ -513,7 +523,7 @@ class AC9_OT_SimDrawShape(bpy.types.Operator):
                                                  if p['name'] in visible and p.get('enabled', True)
                                                  and _inside(outlines[p['name']].B, q)), None)
             if pc is None:
-                self.report({'WARNING'}, "Start the shape on a piece")
+                self.report({'WARNING'}, MSG.message("Start the shape on a piece"))
                 return False
             self.on = pc
         self.p0 = self.cur = q
@@ -564,15 +574,14 @@ def _tool(idname, label, desc, icon, tool):
         from . import draft_tool
         if draft_tool.parameter_header(context,layout):return
         from . import toolbar as TB
-        TB.works_on(layout, tool)
-        TB._keys(layout, tool)
+        TB.header_hint(layout, tool)
         draw_snap_settings(context, layout)
         if tool in ('RECT', 'ELLIPSE'):
             # where it is set as the piece is drawn (user 2026-10-26, Fable b-5: not found in the Tool tab at first)
             layout.prop(context.window_manager, "ac9_draw_symmetric", toggle=True, icon='MOD_MIRROR')
     return type(f"AC9_WT_{tool.title().replace('_', '')}", (bpy.types.WorkSpaceTool,), {
         'bl_space_type': 'VIEW_3D', 'bl_context_mode': 'OBJECT', 'bl_idname': idname, 'bl_label': label,
-        'bl_description': desc, 'bl_icon': icon, 'bl_widget': None,
+        'bl_description': desc, 'bl_icon': _IC.tool_icon(idname), 'bl_widget': None,
         'bl_keymap': (("ac9_cloth_sim.tool_hover", {"type": 'MOUSEMOVE', "value": 'ANY'}, {"properties": [("tool", tool)]}),
                       ("ac9_cloth_sim.tool_click", {"type": 'LEFTMOUSE', "value": 'PRESS'}, {"properties": [("tool", tool)]}))
                      + TB.DELETE_KEYS + TB.DRAW_MENU_KEYS,
@@ -584,7 +593,7 @@ def draw_snap_settings(context, layout):
     row = layout.row(align=True)
     row.prop(wm, "ac9_pattern_snap", text="", icon='SNAP_ON' if wm.ac9_pattern_snap else 'SNAP_OFF')
     row.prop(wm, "ac9_grid_snap", text="", icon='SNAP_INCREMENT')
-    row.prop(wm, "ac9_pattern_grid", text="", icon='MESH_GRID')
+    row.prop(context.scene.ac9_cloth_sim, "show_pattern_grid", text="", icon='MESH_GRID')
 
 
 _DESC = "drag from corner to corner, or click two corners. Shift: {sq}, Alt: from the center. The size: right-click > Numeric Input..."
@@ -613,8 +622,6 @@ def register():
                                        description="Snap to corners, notches, edges and lines while drawing on the "
                                                    "pattern (hold Ctrl to draw without)")
     wm.ac9_grid_snap = BoolProperty(name="Snap to Grid", default=False, description="Snap to the pattern grid too")
-    wm.ac9_pattern_grid = BoolProperty(name="Grid", default=True,
-                                       description="Show a grid under the pattern (1 / 10 / 100 mm as you zoom)")
     wm.ac9_draw_symmetric = BoolProperty(name="Symmetric Edit", default=True, translation_context=CTX,
                                          description="The piece drawn is edited symmetrically about its center line "
                                                      "(a corner moved, a point added on one side is mirrored on the "
@@ -632,7 +639,7 @@ def unregister():
             pass
     _handles.clear()
     clear_mark()
-    for nm in ('ac9_pattern_snap', 'ac9_grid_snap', 'ac9_pattern_grid', 'ac9_draw_symmetric'):
+    for nm in ('ac9_pattern_snap', 'ac9_grid_snap', 'ac9_draw_symmetric'):
         if hasattr(bpy.types.WindowManager, nm):
             delattr(bpy.types.WindowManager, nm)
     for c in reversed(CLASSES):

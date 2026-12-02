@@ -425,7 +425,8 @@ def _view_state(context):
 def _draw_view():
     context = bpy.context
     props = getattr(context.scene, 'ac9_cloth_sim', None)
-    if not _mark or props is None or not getattr(props, 'show_overlays', True):
+    from . import overlay
+    if not _mark or props is None or not overlay.master_here(context, props):
         return
     pts = visible_points(context)
     if not pts:
@@ -465,7 +466,8 @@ def _draw_pixel():
     square (white rim), behind something a faded dot in a dashed square."""
     context = bpy.context
     props = getattr(context.scene, 'ac9_cloth_sim', None)
-    if not _mark or props is None or not getattr(props, 'show_overlays', True):
+    from . import overlay
+    if not _mark or props is None or not overlay.master_here(context, props):
         return
     if not VV.object_decoration_allowed(context, bpy.data.objects.get(_mark.get('garment', ''))):
         return

@@ -31,7 +31,7 @@ def contracts(spec):
             raise ValueError('Ambiguous saved sewing piece')
         pieces[p['name']] = {k: p.get(k) or [] for k in ('edges', 'internals', 'notches')}
         pieces[p['name']].update({k: p.get(k) for k in ('plane', 'layout')})
-    out, seen = {}, set()
+    out, seen, encoded = {}, set(), {}
     for s in spec['seams']:
         if not isinstance(s, dict) or 'id' not in s or not all(isinstance(s.get(k), dict) and isinstance(s[k].get('piece'), str) for k in ('a', 'b')):
             raise ValueError('Invalid saved sewing side')
@@ -41,7 +41,16 @@ def contracts(spec):
         seen.add(sid)
         if s.get('enabled', True):
             ns = (s['a']['piece'], s['b']['piece'])
-            out[sid] = (key(*ns), json.dumps([s['a'], s['b'], [pieces[n] for n in ns]], sort_keys=True))
+            pair = key(*ns)
+            values = [pieces[n] for n in ns]
+            # Preserve legacy validation/encoding order, including compound failures.
+            side_a = json.dumps(s['a'], sort_keys=True)
+            side_b = json.dumps(s['b'], sort_keys=True)
+            for name, value in zip(ns, values):
+                if name not in encoded:
+                    encoded[name] = json.dumps(value, sort_keys=True)
+            out[sid] = (pair, '[' + side_a + ', ' + side_b + ', [' +
+                        encoded[ns[0]] + ', ' + encoded[ns[1]] + ']]')
     return out
 
 

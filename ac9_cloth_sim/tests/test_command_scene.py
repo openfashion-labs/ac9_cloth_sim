@@ -147,7 +147,8 @@ try:
         from ac9_cloth_sim import dart_ui as DU
         from ac9_cloth_sim.core import dart as DA
         expected_sp=copy.deepcopy(old);_,_,_,maps=DA.move_dart(expected_sp,n,l,'E3',.25)
-        Proxy=type('DeferredDart',(),{k:v for k,v in DU.AC9_OT_SimMoveDart.__dict__.items() if inspect.isfunction(v)})
+        Proxy=type('DeferredDart',(),{k:v for k,v in DU.AC9_OT_SimMoveDart.__dict__.items()
+                                    if k in ('apply','_move') and inspect.isfunction(v)})
         op=Proxy();op.piece=n;op.seam=l;op.side='auto';op.mode='pivot';op.true_mouth=True;op.apex_follows=False;op.report=lambda *a:None
         result=op.apply(bpy.context,'E3',.25)
     assert result=={'FINISHED'}

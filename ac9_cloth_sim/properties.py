@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+from . import messages as MSG
 import bpy
 from bpy.props import (BoolProperty, CollectionProperty, EnumProperty, FloatProperty, FloatVectorProperty, IntProperty,
                        PointerProperty, StringProperty)
@@ -91,12 +92,34 @@ def _collider_poll(self, ob):
     return _own_mesh(ob) and ob != self.body
 
 
+def _body_changed(self, context):
+    """A body set (the field, the eyedropper, Add Avatar): kept out of the Work Screen's pattern view, and the guides
+    found on it when the garment has no placed piece (user 2026-11-28)."""
+    ob = self.body
+    if ob is None:
+        return
+    from . import view_setup, placement, silhouette
+    try:
+        view_setup.keep_out_of_pattern(context, ob)
+    except Exception as exc:
+        print("AC9 Cloth Sim: body not kept out of the pattern view:", exc)    # i18n-skip: console only
+    msg = placement.auto_guides(context)
+    if msg:
+        MSG.set_status(self, msg)
+    silhouette.initialize_position(context, scene=self.id_data)
+    try:
+        view_setup.frame_if_unstarted(context)      # its silhouettes in sight while nothing is drawn yet
+    except Exception as exc:
+        print("AC9 Cloth Sim: pattern view not framed:", exc)    # i18n-skip: console only
+
+
 def _collider_picked(self, context):
     ob = self.collider_pick
     if ob is None:
         return
-    from . import dress
+    from . import dress, silhouette
     ob[dress.COLLIDER_PROP] = True
+    silhouette.initialize_position(context, scene=self.id_data)
     self.collider_pick = None
     _redraw(self, context)
 
@@ -356,6 +379,41 @@ def _set_overlap_auto(self, v):
             PL.set_ends(bpy.context, sel, overlap=None if v else _overlap_of(n, spec)[0])
 
 
+def _wrap_of(n, spec):
+    """(Wrap, Wrap, Bottom or None for the same) of a placed piece, as shares."""
+    from .core import body_axes as BA
+    return BA.wrap_of(((spec or {}).get('placement', {}).get(n) or {}))
+
+
+def _get_wrap(self):
+    spec, n, _ = _act()
+    return _wrap_of(n, spec)[0] * 100.0
+
+
+def _set_wrap(self, v):
+    from . import placement as PL
+    spec, n, sel = _act()
+    if spec is not None:
+        sel = tuple(m for m in sel if abs(_wrap_of(m, spec)[0] * 100.0 - v) > 1e-6)
+        if sel:
+            PL.set_wrap(bpy.context, sel, top=v / 100.0)
+
+
+def _get_wrap_b(self):
+    spec, n, _ = _act()
+    wt, wb = _wrap_of(n, spec)
+    return (wt if wb is None else wb) * 100.0
+
+
+def _set_wrap_b(self, v):
+    from . import placement as PL
+    spec, n, sel = _act()
+    if spec is not None:
+        sel = tuple(m for m in sel if _wrap_of(m, spec)[1] is None or abs(_wrap_of(m, spec)[1] * 100.0 - v) > 1e-6)
+        if sel:
+            PL.set_wrap(bpy.context, sel, bottom=v / 100.0)
+
+
 def _get_tilt(self):
     return _placed('tilt')
 
@@ -567,8 +625,10 @@ class AC9ClothSimProps(PropertyGroup):
     # what the add-on draws over the viewports (the pattern and 3D alike): the master switch and one per kind, in the
     # header's Overlays popover (ui.py, user 2026-10-14; "Sim Overlays" until 2026-11-02). show_overlay is the seams
     # (its old name kept for files)
-    show_overlays: BoolProperty(name=OP.MASTER, default=True, update=_redraw,
-                                description="Draw the add-on's overlays (seams, piece colors, names, ...)")
+    # the eye, one per destination (user 2026-11-29): show_overlays (its name kept for files) is 3D's
+    show_overlays: BoolProperty(name=OP.MASTER, default=True, update=_redraw, description=OP.MASTER_NOTES['WORLD'])
+    show_overlays_pattern: BoolProperty(name=OP.MASTER, default=True, update=_redraw,
+                                        description=OP.MASTER_NOTES['PATTERN'])
     show_silhouette_avatar: BoolProperty(name=OP.label('show_silhouette_avatar'), default=True, translation_context=CTX, update=_redraw,
                                          description=OP.note('show_silhouette_avatar'))
     show_silhouette_collisions: BoolProperty(name=OP.label('show_silhouette_collisions'), default=True, translation_context=CTX,
@@ -592,6 +652,10 @@ class AC9ClothSimProps(PropertyGroup):
     show_fabric_colors: BoolProperty(name=OP.label('show_fabric_colors'), default=False, update=_redraw,
                                      description=OP.note('show_fabric_colors'))
     show_names: BoolProperty(name=OP.label('show_names'), default=True, update=_redraw)
+    # the grid under the pattern (shape_tool._draw_grid): saved with the scene and under the master switch, as the other
+    # overlays (user 2026-11-29: it stayed with both overlays off, and came back at every start as a WindowManager value)
+    show_pattern_grid: BoolProperty(name=OP.label('show_pattern_grid'), default=True, update=_redraw,
+                                    description=OP.note('show_pattern_grid'))
     # every internal line drawn on the cloth in 3D, thin; the picked ones are orange whatever this says (user 2026-11-14)
     show_internal_3d: BoolProperty(name=OP.label('show_internal_3d'), default=True, update=_redraw,
                                    description=OP.note('show_internal_3d'))
@@ -619,8 +683,8 @@ class AC9ClothSimProps(PropertyGroup):
                                            "the body's center")
     # the pattern tools in the left toolbar (user 2026-10-13: a switch at the top of the sidebar, toolbar.py)
     pattern_tools: BoolProperty(name="Pattern Tools", default=False, update=_pattern_tools,
-                                description="Show the pattern tools (Edit Pieces, Draw, Edit Seams) in the left "
-                                            "toolbar")
+                                description="Show the AC9 tools (pattern, seams, measuring tapes, 3D Placement) in "
+                                            "the left toolbar")
     # on by itself the first time the file has a garment (a pattern read in or drawn), user 2026-10-22: from the start
     # in a file that uses Cloth Sim, not in one that only has the add-on installed; turned off, it stays off
     pattern_tools_set: BoolProperty(default=False, options={'HIDDEN'})
@@ -640,8 +704,8 @@ class AC9ClothSimProps(PropertyGroup):
     # runs too (core/recipe.live_params)
     fast_live: BoolProperty(name="AC9 Fast Live (Experimental)", default=False, update=_fast_live_choice,
         description="Simulate with 2 substeps and a correction in each (a test feature). Static body only, with lower contact damping. Native remains the default")
-    accurate_research: BoolProperty(name="Accurate (Research)", default=False,
-        description="Research solver for Simulate: 2 substeps with a correction. Static body only; may be slower and does not guarantee more realistic drape. Off restores your Native setting. Phase and Local Sim are unchanged")
+    accurate_research: BoolProperty(name="Accurate (Experimental)", default=False,
+        description="Experimental solver for Simulate: 2 substeps with a correction. Static body only; may be slower and does not guarantee more realistic drape. Off restores your Native setting. Phase and Local Sim are unchanged")
     # Native 3 is the default Live (user 2026-11-12, 0.2.0); no switch on the screen since 2026-11-22 (always on, a file
     # saved with it off opens with it on: _fast_live_off). A garment it does not take runs the usual Live
     # (core/prepare_plan.resolve). The legacy fast_live property is
@@ -761,6 +825,16 @@ class AC9ClothSimProps(PropertyGroup):
                               description="How far the selected closed pieces are stretched round (1.00: their own "
                                           "length, not stretched). They are never stretched by themselves: what "
                                           "is in the body is red")
+    piece_wrap: FloatProperty(name="Wrap", translation_context=CTX, min=0.0, max=100.0, precision=0, step=500,
+                              subtype='PERCENTAGE', get=_get_wrap, set=_set_wrap, options=set(),
+                              description="How far the selected open pieces bend round their guide: 100% round its "
+                                          "cylinder, 0% flat where placed. Their top stays on the guide; never "
+                                          "stretched. Their pairs follow")
+    piece_wrap_b: FloatProperty(name="Wrap, Bottom", translation_context=CTX, min=0.0, max=100.0, precision=0,
+                                step=500, subtype='PERCENTAGE', get=_get_wrap_b, set=_set_wrap_b, options=set(),
+                                description="How far the bottom of the selected open pieces bends round their guide. "
+                                            "Less than Wrap lays the bottom flatter, round a cone (a long skirt's "
+                                            "hem clear of its other panels); never stretched. Their pairs follow")
     piece_height: FloatProperty(name="Height", translation_context=CTX, precision=1, step=LEN_STEP, subtype='DISTANCE', unit='LENGTH',
                                 get=_get_height, set=_set_height, options=set(),
                                 description="How high the selected placed pieces are along their guide (their "
@@ -814,19 +888,28 @@ class AC9ClothSimProps(PropertyGroup):
                                         ('CENTER', "Center", "Half inward, half outward"),
                                         ('OUTSIDE', "Outside", "The thickness goes outward")],
                                  description=OP.note('thickness_side'))
+    # the garments' wireframe in the 3D view (view_show, user 2026-11-29): the 3D header's switch, not Overlays
+    show_garment_wire: BoolProperty(name=OP.label('show_garment_wire'), default=False, translation_context=CTX,
+                                    update=_redraw, description=OP.note('show_garment_wire'))
     dress_status: StringProperty(name="Status")
+    dress_status_record: StringProperty(options={'HIDDEN'})
+    # the short line the Run panel shows for a run that ended well, and the whole status it stands for (saved with the
+    # file: reopened, the panel showed the whole of it, five lines, user 2026-11-29); dress.status_brief reads them
+    dress_status_brief: StringProperty(options={'HIDDEN'})
+    dress_status_brief_of: StringProperty(options={'HIDDEN'})
     # the simulation log's last lines (dress.log, core/simlog.py), drawn under the status
     log_tail: StringProperty(name="Log")
     body: PointerProperty(type=bpy.types.Object, name="Body",
                           description="The avatar's body mesh the garment is placed round and sewn onto",
-                          poll=lambda self, ob: ob.type == 'MESH')
+                          poll=lambda self, ob: ob.type == 'MESH', update=_body_changed)
     collider_pick: PointerProperty(type=bpy.types.Object, name="Add", poll=_collider_poll, update=_collider_picked,
                                    description="Add a collision object: pick it with the eyedropper or by name")
     # Whole Pieces' gizmo: one kind at a time, so each is drawn whole (user 2026-11-19: move and rotate together
     # left only the arrows' tips). W switches it (draft_tool.AC9_WT_TransformPattern)
     whole_gizmo: EnumProperty(name="Gizmo", default='MOVE', translation_context=CTX, update=_whole_gizmo_changed,
-                              items=[('MOVE', "Move", "Show the move gizmo on what is picked (W: rotate)"),
-                                     ('ROTATE', "Rotate", "Show the rotate gizmo on what is picked (W: move)")])
+                              items=[('MOVE', "Move", "Show the move gizmo on what is picked (W: rotate)", 'EMPTY_ARROWS', 0),
+                                     ('ROTATE', "Rotate", "Show the rotate gizmo on what is picked (W: move)",
+                                      'ORIENTATION_GIMBAL', 1)])
     button_style_pick: PointerProperty(type=bpy.types.Object, name="Use Object", poll=_style_poll,
                                        update=_style_picked,
                                        description="Your own button: the mesh picked (eyedropper or name) becomes a "
@@ -854,6 +937,9 @@ def _fast_live_off(*_args):
             p.fast_live = False
         if not p.native_three:
             p.native_three = True
+        # a file from before the pattern's own eye (user 2026-11-29): it follows the one eye the file had
+        if not p.is_property_set('show_overlays_pattern'):
+            p.show_overlays_pattern = p.show_overlays
 
 
 def _drop_handler():

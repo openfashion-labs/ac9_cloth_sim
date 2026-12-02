@@ -49,7 +49,7 @@ class TestSupportInfo(unittest.TestCase):
         for platform, expected in (('win32', 'Windows'), ('linux', 'Linux'), ('darwin', 'macOS')):
             self.assertEqual(json.loads(S.report(None, None, platform))['os'], expected)
 
-    def test_documented_command_matches_label(self):
+    def test_private_command_is_not_advertised_in_public_docs(self):
         import ast
         root = Path(__file__).resolve().parents[1]
         tree = ast.parse((root / 'i18n_ja.py').read_text(encoding='utf-8'))
@@ -57,10 +57,9 @@ class TestSupportInfo(unittest.TestCase):
                   and any(isinstance(t, ast.Name) and t.id == 'JA' for t in n.targets))
         for language in ('ja', 'en'):
             text = (root.parent / 'docs' / language / 'troubleshooting.md').read_text(encoding='utf-8')
-            self.assertIn(S.LABEL, text)
-            self.assertIn('F3', text)
+            self.assertNotIn(S.LABEL, text)
             if language == 'ja':
-                self.assertIn(ja[S.LABEL], text)
+                self.assertNotIn(ja[S.LABEL], text)
 
 
 if __name__ == '__main__':

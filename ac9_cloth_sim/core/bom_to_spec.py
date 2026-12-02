@@ -28,6 +28,7 @@ import numpy as np
 from ..i18n import tx
 
 from . import bom_parse as B
+from . import seam_checks as SC
 from . import spec as S
 
 N_LINE = 64      # samples per curved line (the outline density the file's own outline matched at 0.02 mm)
@@ -199,6 +200,15 @@ def garments_from_bom(bom, drape=None):
         for ps in drape.get('pairs', {}).values():
             for a, b in ps:
                 par[find(a)] = find(b)
+        # a few mm apart there (a pocket): one garment only while one side is still joined to nothing. Layered
+        # garments also sit a few mm apart and a BOM of several garments shares line numbers across them, so a near
+        # pair between two pieces that already belong somewhere would merge two garments (design review 2026-11-29)
+        size = collections.Counter(find(i) for i in range(n))
+        for (a, b), _gap in sorted((drape.get('near') or {}).values(), key=lambda v: v[1]):
+            ra, rb = find(a), find(b)
+            if ra != rb and min(size[ra], size[rb]) == 1:
+                par[ra] = rb
+                size[rb] += size[ra]
     shaky = set()
     on3d = set(drape.get('on', [])) if drape else set()     # pieces the drape holds: grouped by it alone
     for _ in range(5):                       # a join can bring a later seam's partner into the garment
@@ -332,7 +342,7 @@ def apply_drape(spec, drape):
     """Return a copy of a BOM spec that uses the 3D drape's answer (core/bom_drape.py): the pieces the drape holds
     are grouped into garments by where they are sewn in 3D (a hand-made group that held them gives way: the drape
     knows better), and every BOM seam is made again. Everything else stays (the dressed shape, placement, pieces'
-    settings, a person's seams, a remade seam's settings). Unlike Update BOM Seams the pattern may have been edited
+    settings, a person's seams, a remade seam's settings). Unlike Update Seams the pattern may have been edited
     since the import: a BOM line no longer on its piece leaves its seam out (counted). Raises ValueError when a seam
     with references would go."""
     result = copy.deepcopy(spec)
@@ -495,7 +505,7 @@ def refresh_seams(spec, fresh=None):
     # a seam the import switched off itself (its lengths differ, flagged so) is not a person's setting: a better answer
     # (the 3D drape) may drop it
     def set_by_person(sm):
-        auto_off = sm.get('check', '').startswith('lengths differ')
+        auto_off = SC.kind(sm.get('check', '')) in SC.AUTO_OFF
         return (not sm.get('enabled', True) and not auto_off) or set(sm) - ordinary
     protected |= {sid for sid in gone if set_by_person(old_by[sid])}
     if protected:
@@ -555,6 +565,7 @@ def seams_from_bom(spec, bom_path=None, names=None):
     family = {i: _copy_family(P[i]) for i in on}
     n_copies = collections.Counter(family.values())
     drape = ((spec.get('source') or {}).get('drape') or {}).get('pairs')
+    near = ((spec.get('source') or {}).get('drape') or {}).get('near') or {}
     stats = collections.Counter()
     seams = []
     for sm in bom['seams']:
@@ -596,20 +607,36 @@ def seams_from_bom(spec, bom_path=None, names=None):
                               'a': c[2], 'b': c[3], 'source': 'bom', 'enabled': True, 'check': '',
                               'bom': {'gid': sm['gid'], 'pieces': [int(c[0]), int(c[1])], 'group': sm.get('group')}})
             continue
+        # its two sides a few mm apart on the drape (a pocket off the body): the closest pairing, switched off and
+        # flagged with the gap, not dropped without a word (user 2026-11-29)
+        nr = near.get(str(sm['gid'])) if drape is not None else None
+        if nr:
+            picked = [c for c in cand if (c[0], c[1]) == tuple(nr[0])][:1]
+            if picked:
+                c = picked[0]
+                stats['BOM seams used'] += 1
+                stats['off: apart on the 3D drape (check it)'] += 1
+                seams.append({'id': f"S{sm['gid']}", 'a': c[2], 'b': c[3], 'source': 'bom', 'enabled': False,
+                              'check': SC.make('drape_gap', nr[1]),
+                              'bom': {'gid': sm['gid'], 'pieces': [int(c[0]), int(c[1])], 'group': sm.get('group')}})
+                continue
         missed = on3d is not None                  # read with a drape that did not show this seam
         if drape is not None:                      # two pieces both on the drape that do not meet there are not sewn
             held = set(spec['source']['drape'].get('on', []))
+            n0 = len(cand)
             cand = [c for c in cand if not (c[0] in held and c[1] in held)]
             if not cand:
+                if n0:
+                    stats['left out: apart on the 3D drape'] += 1     # said in the report, not silently
                 continue
         # the lengths: a pair within LEN_RATIO is preferred over one past it (the copies of a piece, Line GIDs reused
         # across outfits), but a seam whose every pair is past it is kept, switched off and marked (user 2026-11-02,
         # DECISIONS cloth-sim-no-auto-judgment-default-rules-2026-11-02: a gather, a tuck's mouth or a sleeve cap
         # eased in hard is longer on one side than 1.43 and was dropped without a word)
-        near = [c for c in cand if 1 / LEN_RATIO < c[4] < LEN_RATIO]
-        stats['candidate pairs set aside: lengths differ'] += len(cand) - len(near)
-        far = not near
-        cand = near or cand
+        fit = [c for c in cand if 1 / LEN_RATIO < c[4] < LEN_RATIO]     # not `near`: that is the drape's table above
+        stats['candidate pairs set aside: lengths differ'] += len(cand) - len(fit)
+        far = not fit
+        cand = fit or cand
         selfs = [c for c in cand if c[0] == c[1]]
         if selfs:
             picked = selfs
@@ -651,9 +678,9 @@ def seams_from_bom(spec, bom_path=None, names=None):
                 stats['not found on the 3D drape (check it)'] += 1
             seams.append({'id': f"S{sm['gid']}" + (f".{j}" if len(picked) > 1 else ''),
                           'a': c[2], 'b': c[3], 'source': 'bom', 'enabled': not far,
-                          'check': (f'lengths differ x{max(c[4], 1 / c[4]):.2f}: switched off, check it' if far else
-                                    'not found on the 3D drape: check it' if missed else
-                                    'shared line: other pieces use the same line number' if shared else ''),
+                          'check': (SC.make('lengths', max(c[4], 1 / c[4])) if far else
+                                    SC.make('not_on_drape') if missed else
+                                    SC.make('shared_line') if shared else ''),
                           'bom': {'gid': sm['gid'], 'pieces': [int(c[0]), int(c[1])],
                                   'group': sm.get('group')}})   # one BOM group = one M:N seam (core/seam_edit.py)
     rep = [f"{len(on)} pieces: {len(seams)} seams from {stats['BOM seams used']} BOM seams"]

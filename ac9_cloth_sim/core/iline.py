@@ -589,6 +589,29 @@ def toggle_curve(spec, name, lid, q, span=None):
     return _edit(spec, name, lid, fn)
 
 
+def toggle_curve_all(spec, name, lid):
+    """The Tool tab's Curve on a whole line: every span curved when any is straight, else all straight again (a
+    line of one span is toggle_curve on it; a dense line one curve fitted to it). Returns the pieces changed."""
+    it = D.internal(D.piece(spec, name), lid)
+    if not editable(it):
+        return toggle_curve(spec, name, lid, np.asarray(it['pts'][0], float))
+    curve = any(c is None for c in shape(it)[1])
+    raw = it.get('sampled_spans') is True and shape(it)[3]
+    parts = span_points(it) if raw else None
+
+    def fn(N, C, closed, R):
+        n = len(N)
+        for t in range(len(C)):
+            a, b = N[t], N[(t + 1) % n]
+            if not curve:
+                C[t] = None
+            elif C[t] is None:
+                C[t] = (np.asarray(D.fit_bezier(parts[t])[0], float) if raw else
+                        np.array([a + (b - a) / 3.0, a + 2.0 * (b - a) / 3.0]))
+        return N, C
+    return _edit(spec, name, lid, fn)
+
+
 def add_shape(spec, name, N, C, kind='shape', closed=True):
     """A new internal line with vertices N and span handles C (the Ellipse tool's four quarters). Returns its id."""
     P, _ = sample(N, C, closed)

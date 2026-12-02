@@ -6,7 +6,7 @@ the window, so the key works wherever the mouse is. Its operator's poll lets it 
 screen with a garment that can run; elsewhere the poll fails and the event goes on to what the key did before
 (Blender's playback by default; an add-on keymap item whose poll fails passes the event on, as piece_hide's H does).
 
-The default key is F5, enabled, independently of Blender's Spacebar Action. It is shown, switched and rebound in
+The default key is Alt+Space, enabled, independently of Blender's Spacebar Action. It is shown, switched and rebound in
 the add-on's preferences (Hotkeys, draw_prefs), like in Preferences >
 Keymap: the item drawn and read is the one in the user key configuration, the one Blender saves a change to.
 Stopping is read by Live's own modal (dress.py: is_stop_key) with the same key, which gets every key first while it
@@ -28,7 +28,7 @@ _keymaps = []
 
 def play_key(context=None):
     """Default simulation key, independent of Blender's playback/tools/search preference."""
-    return 'F5', False
+    return 'SPACE', False, True
 
 
 def user_item(context=None):
@@ -116,8 +116,8 @@ def register():
     if kc is None:          # background: no key configuration
         return
     km = kc.keymaps.new(name=KEYMAP, space_type='EMPTY')
-    key, shift = play_key()
-    kmi = km.keymap_items.new(AC9_OT_LivePlayKey.bl_idname, type=key, value='PRESS', shift=shift)
+    key, shift, alt = play_key()
+    kmi = km.keymap_items.new(AC9_OT_LivePlayKey.bl_idname, type=key, value='PRESS', shift=shift, alt=alt)
     kmi.active = True
     _keymaps.append((km, kmi))
 

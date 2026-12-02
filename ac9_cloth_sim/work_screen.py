@@ -20,8 +20,9 @@ screen changes after the operator returns).
 The file's workspace carries a version (VERSION, the custom property ac9_ws_version); a copy in the .blend from an
 older add-on is replaced by the new one (user 2026-10-27).
 """
+from . import messages as MSG
 import os
-from .i18n import rpt
+from .i18n import rpt, tx
 
 import bpy
 
@@ -30,8 +31,15 @@ from . import selection as SEL
 
 NAME = "AC9 Cloth Sim"
 FILE = os.path.join(os.path.dirname(__file__), "workspace.blend")
-VERSION = 3            # workspace.blend's ac9_ws_version (1: the 2026-10-21 layout with the Outliner, no mark;
-                       # 2: no timeline)
+VERSION = 6            # workspace.blend's ac9_ws_version (1: the 2026-10-21 layout with the Outliner, no mark;
+                       # 2: no timeline; 3: the timeline back; 4: the pattern view's toolbar one icon column wide,
+                       # resized by hand in the GUI and taken by experiments/viewport_split_2026-11-29/make_ws_from_user.py;
+                       # 5: the same widths with the Setup panel open: 4 was saved with Setup folded, so the sidebar
+                       # opened on Body and the next step, New Garment, had to be unfolded first (user 2026-11-30);
+                       # 6: Setup the only panel open, every other panel of the tab folded (a beginner pressing Work
+                       # Screen was lost among the open panels, user 2026-11-30). Taken with a garment loaded so the
+                       # panels shown only then are folded too (Ctrl+click on Setup's header); a panel that never
+                       # showed there, such as the deleted-pieces warning, opens as its default)
 
 
 def _view_of(screen, leftmost=False):
@@ -77,6 +85,13 @@ def pattern_view(win, area):
     """Make `area` the pattern view: looking down the layout's z, orthographic, rotation locked, framed on the pieces.
     Once locked it is left as the user moved or zoomed it."""
     rv3d = area.spaces.active.region_3d
+    scr = win.screen
+    if not scr.get(FRAMED_MARK):
+        # framed once per screen, on the pieces and the silhouettes (or round the origin when there is nothing yet):
+        # the workspace file's pattern view comes locked already, looking 2.3 m beside them (user 2026-11-28)
+        from . import view_setup
+        if view_setup.frame_pattern(bpy.context, area):
+            scr[FRAMED_MARK] = True
     if rv3d.lock_rotation:
         return
     emp = PV.layout_empty(bpy.context)
@@ -86,18 +101,34 @@ def pattern_view(win, area):
     else:
         rv3d.view_rotation = (1.0, 0.0, 0.0, 0.0)            # top: the layout is made on the floor
     rv3d.lock_rotation = True
-    obs = list(PV.piece_objects().values())
-    if not obs:
-        return
-    reg = next(r for r in area.regions if r.type == 'WINDOW')
-    try:
-        with SEL.borrow(bpy.context, obs), bpy.context.temp_override(window=win, area=area, region=reg):
-            bpy.ops.view3d.view_selected()
-    except (RuntimeError, TypeError):            # no window (background): the view is left unframed
-        pass
+    from . import view_setup
+    view_setup.frame_pattern(bpy.context, area)      # the rotation just set: framed again under it
 
 
 LOOK_MARK = 'ac9_view_look'      # set on the screen once its views were given view_look
+ROWS_MARK = 'ac9_view_rows'      # set on the screen once its views were given view_rows
+
+
+def view_rows(area, pattern):
+    """The rows above one of the workspace's two views (user 2026-11-29: the two views showed the same two rows, the
+    tool settings twice as the tool is the workspace's, and the 3D view's shading switch was cut off at its right end):
+    one row each. The 3D view keeps its header, its menus folded into one button so the shading and Overlays fit, and
+    lists its own tools (toolbar._view_tools). The pattern view drops the tool settings row and keeps the header, which
+    starts with Overlays and the tool's settings and hints (ui._header_tool_settings; Blender hides the tool settings
+    row together with the header, GUI 2026-11-29), its menus folded, and no navigation gizmo (its rotation is locked).
+    A right-click on the header brings the row back. Set once per screen (ROWS_MARK): rows the user changed stay."""
+    sp = area.spaces.active
+    try:
+        sp.show_region_header = True
+        sp.show_region_tool_header = False
+        sp.show_region_toolbar = True
+        area.show_menus = False
+        sp.show_gizmo = True          # Whole Pieces' move / rotate gizmo; its switch is not in the AC9 headers
+        if pattern:
+            sp.show_gizmo_navigate = False
+    except (AttributeError, TypeError):      # a Blender without one of these: that view left as it is
+        pass
+FRAMED_MARK = 'ac9_view_framed'  # set on the screen once its pattern view was framed (later, left as the user has it)
 
 
 def view_look(sh, pattern=False):
@@ -159,14 +190,17 @@ def _configure_window(win, view, moved=None):
     vs = sorted((a for a in scr.areas if a.type == 'VIEW_3D'), key=lambda a: a.x)
     for i, a in enumerate(vs):
         sp = a.spaces.active
+        # Work Screen hides rigs in its views only; deformation and other workspaces stay unchanged.
+        # Reapply on each press, including workspaces saved by an older add-on (user 2026-12-02).
+        sp.show_object_viewport_armature = False
         sp.show_region_ui = i == len(vs) - 1
         # Blender's move or rotate gizmo on what is picked, as Whole Pieces shows it (bl_widget); off in Blender by
         # default. Only these views: other workspaces' views stay the user's (user 2026-11-17). One kind at a time,
         # Whole Pieces' Gizmo (W): together the rotate rings hid the move arrows but their tips (user 2026-11-19)
-        _set_gizmo(sp, bpy.context.scene)
         if i == 0 and view is not None:
             for k, v in view.items():
                 setattr(sp.region_3d, k, v)
+        _set_gizmo(sp, bpy.context.scene)
         for r in a.regions:
             if r.type == 'UI':
                 try:
@@ -180,6 +214,10 @@ def _configure_window(win, view, moved=None):
         for i, a in enumerate(vs):
             view_look(a.spaces.active.shading, pattern=len(vs) >= 2 and i == len(vs) - 1)
         scr[LOOK_MARK] = True
+    if len(vs) >= 2 and not scr.get(ROWS_MARK):
+        for i, a in enumerate(vs):
+            view_rows(a, pattern=i == len(vs) - 1)
+        scr[ROWS_MARK] = True
     if len(vs) >= 2:
         pattern_view(win, vs[-1])
         from . import view_setup
@@ -206,14 +244,15 @@ class AC9_OT_SimWorkScreen(bpy.types.Operator):
         win = context.window
         old = bpy.data.workspaces.get(NAME)
         if old is not None and old.get('ac9_ws_version', 1) >= VERSION:
-            from . import view_setup
+            from . import view_setup, silhouette
             view_setup.organize_existing(context)
             moved = view_setup.collect_root(context)
+            silhouette.initialize_position(context)
             win.workspace = old
             bpy.app.timers.register(lambda: _configure(None, win, moved), first_interval=0.2)
             return {'FINISHED'}
         if not os.path.exists(FILE):
-            self.report({'ERROR'}, rpt("The workspace file is missing: {0}", FILE))
+            self.report({'ERROR'}, MSG.message("The workspace file is missing: {0}", FILE))
             return {'CANCELLED'}
         if context.mode != 'OBJECT':
             bpy.ops.object.mode_set(mode='OBJECT')
@@ -226,6 +265,8 @@ class AC9_OT_SimWorkScreen(bpy.types.Operator):
         else:
             view = _view_of(win.screen)
         ws = _load()
+        from . import silhouette
+        silhouette.initialize_position(context)
         win.workspace = ws
         bpy.app.timers.register(lambda: _settle(ws, old), first_interval=0.1)
         bpy.app.timers.register(lambda: _configure(view, win, moved), first_interval=0.2)
@@ -235,6 +276,29 @@ class AC9_OT_SimWorkScreen(bpy.types.Operator):
 AVATAR_FILE = os.path.join(os.path.dirname(__file__), "avatar.blend")
 AVATAR_COLLECTION = "AC9 Avatar"        # the collection in avatar.blend: the body mesh, its rig and the eyes
 AVATAR_BODY = "AC9 Avatar"              # the body mesh in it
+AVATAR_MARK = "ac9_avatar"              # on the collection Add Avatar linked: found again when renamed
+
+
+def added_avatar(context):
+    """The collection of an avatar Add Avatar already put in this scene (marked, or by name in older files), or None."""
+    def walk(c):
+        for ch in c.children:
+            yield ch
+            yield from walk(ch)
+    layer = context.view_layer.objects
+    for c in walk(context.scene.collection):
+        # in this scene's collections and with a mesh still in the view layer: an emptied collection or another
+        # scene's never blocks adding (there is no remove button to get out of it)
+        if (c.get(AVATAR_MARK) or c.name.startswith(AVATAR_COLLECTION)) and any(
+                o.type == 'MESH' and layer.get(o.name) == o for o in c.all_objects):
+            return c
+    return None
+
+
+def _already_text(have):
+    from .core import overlay_policy as OP
+    return rpt("An avatar is already in the scene ({0}); to hide it, use {1} in the 3D view's header", have.name,
+               tx(OP.BY_KEY['show_others_3d']['label']))
 
 
 class AC9_OT_SimAddAvatar(bpy.types.Operator):
@@ -243,9 +307,23 @@ class AC9_OT_SimAddAvatar(bpy.types.Operator):
     bl_label = "Add Avatar"
     bl_options = {'REGISTER', 'UNDO'}
 
+    @classmethod
+    def poll(cls, context):
+        # a second one stood in the first (user 2026-11-30): grayed out, the reason in the tooltip (a panel button's
+        # report reaches the status bar only)
+        have = added_avatar(context)
+        if have is not None:
+            cls.poll_message_set(_already_text(have))
+            return False
+        return True
+
     def execute(self, context):
+        have = added_avatar(context)
+        if have is not None:                         # refused before anything is loaded or the mode changed
+            self.report({'WARNING'}, _already_text(have))
+            return {'CANCELLED'}
         if not os.path.exists(AVATAR_FILE):
-            self.report({'ERROR'}, rpt("The avatar file is missing: {0}", AVATAR_FILE))
+            self.report({'ERROR'}, MSG.message("The avatar file is missing: {0}", AVATAR_FILE))
             return {'CANCELLED'}
         if context.mode != 'OBJECT':
             bpy.ops.object.mode_set(mode='OBJECT')
@@ -258,9 +336,13 @@ class AC9_OT_SimAddAvatar(bpy.types.Operator):
             bpy.data.libraries.remove(lib)
         coll = dst.collections[0]
         if coll is None:
-            self.report({'ERROR'}, rpt("The avatar file has no collection {0}", AVATAR_COLLECTION))
+            self.report({'ERROR'}, MSG.message("The avatar file has no collection {0}", AVATAR_COLLECTION))
             return {'CANCELLED'}
+        coll[AVATAR_MARK] = True
         context.scene.collection.children.link(coll)
+        # added after the Work Screen was set up: kept out of its pattern view, nothing else changes (user 2026-11-28)
+        from . import view_setup
+        view_setup.keep_out_of_pattern(context, coll)
         body = next((o for o in coll.objects if o.type == 'MESH' and o.name.startswith(AVATAR_BODY)
                      and not o.name.startswith(AVATAR_BODY + " ")), None)
         SEL.deselect_all(context)
@@ -283,10 +365,14 @@ CLASSES = (AC9_OT_SimWorkScreen, AC9_OT_SimAddAvatar)
 
 
 def _set_gizmo(space, scene, tool_id=None):
-    """The Work Screen's views show Whole Pieces' gizmo of one kind, move or rotate (properties whole_gizmo)."""
+    """The Work Screen's 3D view shows Whole Pieces' gizmo of one kind, move or rotate (properties whole_gizmo). Not
+    the pattern view (user 2026-11-29, Fable docs/reviews/REVIEW_fable_overlay_per_view_gizmo_2026-11-29.md): its flat
+    pieces are locked and take no gizmo, so only the other things it shows could carry one, and those move in 3D."""
     props = getattr(scene, 'ac9_cloth_sim', None)
     rotate = props is not None and props.whole_gizmo == 'ROTATE'
-    enabled = tool_id is None or tool_id == 'ac9_cloth_sim.transform_pattern_tool'
+    r3d = getattr(space, 'region_3d', None)
+    pattern = r3d is not None and r3d.lock_rotation           # the pattern view (toolbar._work_view)
+    enabled = not pattern and (tool_id is None or tool_id == 'ac9_cloth_sim.transform_pattern_tool')
     space.show_gizmo_object_translate = enabled and not rotate
     space.show_gizmo_object_rotate = enabled and rotate
     space.show_gizmo_object_scale = False

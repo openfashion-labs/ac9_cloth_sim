@@ -14,13 +14,21 @@ class Shader:
     def uniform_float(self,*a):pass
 
 
+class Props(NS):
+    """Both eyes follow one switch here: these tests are about the seams, not about which eye (test_overlay_display)."""
+    @property
+    def show_overlays(self):return self.show_overlays_pattern
+    @show_overlays.setter
+    def show_overlays(self,v):self.show_overlays_pattern=v
+
+
 class SewingVisibility(unittest.TestCase):
     def setUp(self):
         self.stack=ExitStack();self.addCleanup(self.stack.close)
         self.draws=[];self.labels=[]
-        self.p=NS(show_overlays=True,show_overlay=True,show_pattern_seams_always=False,
+        self.p=Props(show_overlays_pattern=True,show_overlay=True,show_pattern_seams_always=False,
                   show_lengths=False,show_names=False,show_guides=False,show_internal_3d=False)
-        self.ctx=NS(scene=NS(ac9_cloth_sim=self.p),region=NS(width=500,height=500),
+        self.ctx=NS(scene=NS(ac9_cloth_sim=self.p),region=NS(width=500,height=500),space_data=None,window=None,
                     region_data=NS(view_matrix=np.eye(4),is_perspective=False))
         self.g=dict(pos=[],col=[],apos=[],guides=[],placed=[],join=[],fills={})
         def bind(obj,key,value):self.stack.enter_context(patch.object(obj,key,value))

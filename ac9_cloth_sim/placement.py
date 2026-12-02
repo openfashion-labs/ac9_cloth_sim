@@ -11,9 +11,11 @@ hand (none: Auto, pushed out until clear of the body where it is seen).
 The numbers make the start: a tool or an AI can write them directly. Place then puts the start shape in
 the scene as objects (placed_view.py) to move, rotate or edit freely; Dress starts a moved piece from its object.
 """
+from . import messages as MSG
 from . import prepare_build as PB
 from . import units as U
 import json
+import time
 from .i18n import CTX, rpt, tx
 
 import bpy
@@ -30,6 +32,7 @@ from . import result_reference as RR
 from . import placed_view as PLV
 from . import store
 from . import toolbar as TB
+from . import click_log as CL
 from .core import body_axes as BA
 from .core import spec as S
 from . import selection as SEL
@@ -437,35 +440,142 @@ class AC9_OT_SimDetectGuides(bpy.types.Operator):
         return ob is not None and ob.type == 'MESH' and store.get(context)[0] is not None
 
     def execute(self, context):
-        ob = context.scene.ac9_cloth_sim.body
-        co, tri = body_arrays(context, ob)
         try:
-            gd, m = BA.guides(BA.Body(co, tri))
+            level, msg = detect(context, context.scene.ac9_cloth_sim.body)
         except Exception as exc:
-            self.report({'ERROR'}, rpt("Could not find the body's levels (upright, facing -Y?): {0}", exc))
+            self.report({'ERROR'}, MSG.message("Could not find the body's levels (upright, facing -Y?): {0}", exc))
             return {'CANCELLED'}
-        spec = S.loads(S.dumps(sync(context)))
-        spec['guides'] = BA.to_json(gd)
-        spec['body'] = {'object': ob.name, 'z_crotch': m['z_crotch'], 'z_armpit': m['z_armpit'],
-                        'z_neck': m['z_neck'], 'torso_half_width_armpit': m['torso_half_width_armpit']}
-        store.put(context, spec)
-        # the placed objects were made on the old guides: made again on the new ones at once, moved by their moves
-        # (the spec keeps them). Before, they were only removed and a button made them again: a placed piece without
-        # its object could not be clicked in 3D (user 2026-11-20: the button went, this is what it still did)
-        PLV.leave_edit(context)
-        objs = PLV.objects(spec)
-        old = sorted({ob.name for ob in objs.values()})
-        had = sorted(objs)
-        PLV.remove(list(objs), spec)
-        PLV.forget(spec)                # shapes a Dress kept were made on the old guides too
-        notes = []
-        if had:
-            notes = remake_missing(context, spec, had)
-        overlay.invalidate()
-        self.report({'WARNING'} if notes else {'INFO'}, rpt("{0} guides: ", len(gd)) + ", ".join(gd)
-                    + (rpt("; {0} placed objects made again on the new guides, with their moves", len(old)) if old else "")
-                    + "".join(rpt("; ") + x for x in notes))
+        self.report({level}, msg)
         return {'FINISHED'}
+
+
+# The body keeps the guides last found or edited on it (user 2026-11-28 b-2): a garment started on it takes a copy
+# instead of finding them again, so a body whose guides were corrected by hand does not need the same correction for
+# every garment. The garment still reads only its own spec['guides'] (nothing that places or simulates reads the
+# body's); the body's are a default for the next garment. Garments already there are never changed from here.
+BODY_GUIDES = 'ac9_guides'      # on the body object, JSON {'guides', 'body', 'key'}; a file without it is left as is
+
+
+def body_info(ob, m):
+    """The spec['body'] entry for guides found on body `ob` with the levels `m` (body_axes.guides)."""
+    return {'object': ob.name, 'z_crotch': m['z_crotch'], 'z_armpit': m['z_armpit'],
+            'z_neck': m['z_neck'], 'torso_half_width_armpit': m['torso_half_width_armpit']}
+
+
+def body_key(co):
+    """What the body's guides were made on: the vertex count, the mean, the low and high corners of the evaluated body
+    in world mm. A body moved, scaled, posed or reshaped since gives another key, and its kept guides are not copied
+    (they are world mm, made on the old shape)."""
+    if not len(co):
+        return [0]
+    return [int(len(co))] + [round(float(x), 1) for x in (*co.mean(axis=0), *co.min(axis=0), *co.max(axis=0))]
+
+
+def _same_key(a, b, tol=0.5):
+    return (isinstance(a, list) and isinstance(b, list) and len(a) == len(b) and a[:1] == b[:1]
+            and all(abs(float(x) - float(y)) <= tol for x, y in zip(a[1:], b[1:])))
+
+
+def remember(ob, guides, info, co):
+    """Keep `guides` (spec form) as body `ob`'s default, with the key of its shape `co`. False when the body cannot be
+    written (linked from another file): the garment has them all the same."""
+    try:
+        ob[BODY_GUIDES] = json.dumps({'guides': guides, 'body': dict(info, object=ob.name), 'key': body_key(co)})
+        return True
+    except (AttributeError, TypeError, RuntimeError):
+        return False
+
+
+def kept(ob, co):
+    """The guides body `ob` keeps, as {'guides', 'body'}, when made on its present shape `co`; None otherwise."""
+    raw = ob.get(BODY_GUIDES) if ob is not None else None
+    if not raw:
+        return None
+    try:
+        d = json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+    if not d.get('guides') or not _same_key(d.get('key'), body_key(co)):
+        return None
+    return {'guides': d['guides'], 'body': dict(d.get('body') or {}, object=ob.name)}
+
+
+def detect(context, ob, reuse=False):
+    """The guides found on body `ob` written to the garment, its placed objects made again on them. Returns (report
+    level, message); raises when the body's levels are not found. Detect Guides and the automatic first detection
+    (auto_guides) are this one function. `reuse`: take the body's kept guides when made on its present shape (the
+    automatic one); Detect always finds them again and makes them the body's default."""
+    co, tri = body_arrays(context, ob)
+    got = kept(ob, co) if reuse else None
+    spec = S.loads(S.dumps(sync(context)))
+    if got is not None:
+        spec['guides'], spec['body'] = got['guides'], got['body']
+        gd = list(got['guides'])
+    else:
+        found, m = BA.guides(BA.Body(co, tri))
+        gd = list(found)
+        spec['guides'] = BA.to_json(found)
+        spec['body'] = body_info(ob, m)
+        remember(ob, spec['guides'], spec['body'], co)
+    store.put(context, spec)
+    # the placed objects were made on the old guides: made again on the new ones at once, moved by their moves
+    # (the spec keeps them). Before, they were only removed and a button made them again: a placed piece without
+    # its object could not be clicked in 3D (user 2026-11-20: the button went, this is what it still did)
+    PLV.leave_edit(context)
+    objs = PLV.objects(spec)
+    old = sorted({o.name for o in objs.values()})
+    had = sorted(objs)
+    PLV.remove(list(objs), spec)
+    PLV.forget(spec)                # shapes a Dress kept were made on the old guides too
+    notes = []
+    if had:
+        notes = remake_missing(context, spec, had)
+    overlay.invalidate()
+    return ('WARNING' if notes else 'INFO',
+            (MSG.message("{0} guides kept on the body: ", len(gd)) if got is not None else MSG.message("{0} guides: ", len(gd)))
+            + ", ".join(gd)
+            + (MSG.message("; {0} placed objects made again on the new guides, with their moves", len(old)) if old else "")
+            + MSG.join("", (MSG.message("; ") + x for x in notes)))
+
+
+def guide_state(context, spec):
+    """What the Body panel says of the garment's guides: 'none' (no body or no garment), 'missing' (a body, no guides),
+    'other' (found on another body than the one set), 'ok'."""
+    ob = context.scene.ac9_cloth_sim.body
+    if spec is None or ob is None:
+        return 'none'
+    if not spec.get('guides'):
+        return 'missing'
+    found_on = (spec.get('body') or {}).get('object')
+    return 'other' if found_on and found_on != ob.name else 'ok'
+
+
+def auto_guides(context):
+    """Find the guides without a press once a garment and a body are both there (user 2026-11-28: either can come
+    first). Only a garment with no placed piece: placed pieces sit on the guides they were placed on, so a garment
+    with some keeps its guides and the Body panel offers Detect (user 2026-11-28 b-3). A body changed for another
+    finds them again on it under the same rule. Returns the message, or '' when nothing was done. Never raises: a body
+    whose levels are not found leaves the Body panel's line and button."""
+    try:
+        spec = store.get(context)[0]
+        ob = context.scene.ac9_cloth_sim.body
+        if spec is None or ob is None or ob.type != 'MESH' or spec.get('placement'):
+            return ''
+        if guide_state(context, spec) not in ('missing', 'other'):
+            return ''
+        return detect(context, ob, reuse=True)[1]
+    except Exception as exc:
+        print("AC9 Cloth Sim: guides not found automatically:", exc)    # i18n-skip: console only
+        return ''
+
+
+def garment_started(context):
+    """A garment just made or read in (New Garment, the imports, From Mesh): the scene's units to the preferred one
+    when still the default, and the guides when a body is set. One call for every way a garment starts."""
+    U.set_preferred_if_default(context)
+    msg = auto_guides(context)
+    if msg:
+        MSG.set_status(context.scene.ac9_cloth_sim, msg)
 
 
 def remake_missing(context, spec, names):
@@ -510,6 +620,9 @@ class AC9_OT_SimPlace(bpy.types.Operator):
     # started by the Place tool's drag (toolbar.AC9_OT_SimPlacePress): the press already moved past the drag
     # threshold, so its release places; a release where it was pressed is not a click here
     dragged: BoolProperty(options={'HIDDEN', 'SKIP_SAVE'})
+    # started on the press itself (user 2026-11-30, plan B): the outline shows at once; a release within the drag
+    # threshold of the press places nothing and keeps the selection, a release beyond it places
+    from_press: BoolProperty(options={'HIDDEN', 'SKIP_SAVE'})
 
     @classmethod
     def poll(cls, context):
@@ -533,7 +646,8 @@ class AC9_OT_SimPlace(bpy.types.Operator):
         d = np.array(region_2d_to_vector_3d(region, rv3d, (mx, my)))
         snap = snap and not self.ctrl
         if self.kind == 'flat':
-            h = flat_hit(context, mx, my)
+            # pieces already laid flat keep the ground they may lie on (laid there before the avatar came)
+            h = flat_hit(context, mx, my, ground=True if getattr(self, 'move_flat', False) else None)
             return self._snap_ground(region, rv3d, h) if snap else h
         guides = TB.placement_guides(context, getattr(self, 'spec', {'guides': self.guides}))
         guide = self.rel_guide or getattr(self, '_drag_guide', None)
@@ -723,6 +837,10 @@ class AC9_OT_SimPlace(bpy.types.Operator):
             # started from Python (the Place tool's drag): the window's event is where the mouse is now, the press
             # it began with is where the pieces are taken from
             event = TB._first['event']
+        if TB.in_pattern_view(context):
+            # the pattern view's grid is no floor: pieces are placed in the 3D view only (user 2026-12-01)
+            self.report({'WARNING'}, MSG.message(TB.PATTERN_VIEW_NOTE))
+            return {'CANCELLED'}
         sync(context)
         from . import dress as DR
         DR.standby_wake(context)          # a run usually follows a Place: the solver starts while the pieces move
@@ -732,7 +850,8 @@ class AC9_OT_SimPlace(bpy.types.Operator):
         self._candidate_cache = {}
         self.guides = self.spec.get('guides') or {}
         self.kind = None                  # 'guide' / 'flat' once pressed (a drag stays the kind it was pressed as)
-        self._drag_guide = None           # a new gesture may choose a new guide; the held gesture may not
+        self.move_flat = False            # moving pieces already laid flat: the ground stays (ground_allowed)
+        self._drag_guide = None          # a new gesture may choose a new guide; the held gesture may not
         self.ctrl = event.ctrl            # held: no snapping to the center lines
         self.snap_at = None               # world mm of the center held on the ground's center lines (drawn)
         selected = selected_pieces(context)
@@ -748,6 +867,8 @@ class AC9_OT_SimPlace(bpy.types.Operator):
         self.drag_piece = hit_piece if hit_piece in selected else None
         self.touched = (touched.name, face) if self.drag_piece is not None else None
         self.press_xy = (event.mouse_region_x, event.mouse_region_y)
+        self._gesture = dict(xy=self.press_xy, t=time.perf_counter(), moves=0, far=0.0,
+                             tablet=bool(getattr(event, 'is_tablet', False)))
         if self.drag_piece in selected:
             # An already-selected shared object skipped select_object on this
             # press. Its touched face, not its stored source, owns this drag.
@@ -772,12 +893,13 @@ class AC9_OT_SimPlace(bpy.types.Operator):
         if self.drag_piece and S.is_flat(pl.get(self.drag_piece)):
             # a flat piece pressed on: the selected flat pieces move with the cursor over what is behind them
             self.kind = 'flat'
+            self.move_flat = True
             # where it was pressed, not held on a center line: the move is measured from it
             self.press = self._hit(context, event.mouse_region_x, event.mouse_region_y, snap=False)
             if self.press is not None:
                 self.rel = {pc: pl[pc] for pc in sel if S.is_flat(pl.get(pc))}
             else:
-                self.kind = None
+                self.kind, self.move_flat = None, False
         elif g0 in self.guides:
             self.rel_guide = g0
             self.press = self._hit(context, event.mouse_region_x, event.mouse_region_y, snap=False)
@@ -786,7 +908,9 @@ class AC9_OT_SimPlace(bpy.types.Operator):
             else:
                 self.rel_guide = None
         if self.drag_piece and self.rel is None and self.dragged:
-            # No valid placement reference: cancel without switching to an unrelated free-move gesture.
+            # No valid placement reference (its guide gone, as with the body hidden): cancel without switching to an
+            # unrelated free-move gesture, said in one line
+            self.report({'WARNING'}, MSG.message("Place: this placed piece cannot be moved here (is the body hidden?)"))
             return {'CANCELLED'}
         self.hit = self._hit(context, event.mouse_region_x, event.mouse_region_y)
         self.pressed = False
@@ -796,7 +920,7 @@ class AC9_OT_SimPlace(bpy.types.Operator):
             self._status(context)
         except Exception as exc:
             self._finish(context)
-            self.report({'ERROR'}, str(exc))
+            self.report({'ERROR'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         self.live = False             # the press fed by start_modal is the press, not one after a move
         r = TB.start_modal(self, context, event)        # the Place tool's press is the first one
@@ -807,7 +931,8 @@ class AC9_OT_SimPlace(bpy.types.Operator):
         self._update_candidate(context)
         n = len(self.rel) if self.rel is not None else len(self.anchors)
         if self.hit is None:
-            txt = tx("Place {0} piece(s): move over a guide, a surface or the ground", n)
+            txt = (tx("Place {0} piece(s): move over a guide, a surface or the ground", n) if ground_allowed(context)
+                   else tx("Place {0} piece(s): move over a guide or a surface", n))
         elif self.hit[0] == S.FLAT:
             txt = (tx("Move {0} flat piece(s) on {1}   ", n, tx(self.hit[2])) if self.rel is not None
                    else tx("Lay {0} piece(s) flat on {1}   ", n, tx(self.hit[2])))
@@ -831,7 +956,7 @@ class AC9_OT_SimPlace(bpy.types.Operator):
 
     def _update_candidate(self, context):
         if hasattr(self, '_selection') and tuple(SEL.pieces(context)) != self._selection:
-            raise ValueError(rpt('The placement source changed; place the piece again'))
+            raise MSG.error(ValueError, 'The placement source changed; place the piece again')
         if self.hit is None:
             self._candidate_key = None
             self._candidate = {}
@@ -863,12 +988,20 @@ class AC9_OT_SimPlace(bpy.types.Operator):
         context.area.header_text_set(None)
         context.area.tag_redraw()
 
+    def _log_extra(self):
+        g = getattr(self, '_gesture', None)
+        if not g:
+            return None
+        return dict(held_s=round(time.perf_counter() - g['t'], 3), moves=g['moves'], max_px=round(g['far'], 1),
+                    from_press=getattr(self, 'from_press', False), pressed=getattr(self, 'pressed', None), tablet=g['tablet'])
+
+    @CL.logged_end
     def modal(self, context, event):
         try:
             return self._modal(context, event)
         except Exception as exc:
             self._finish(context)
-            self.report({'ERROR'}, str(exc))
+            self.report({'ERROR'}, MSG.exception_message(exc))
             return {'CANCELLED'}
 
     def _modal(self, context, event):
@@ -885,6 +1018,10 @@ class AC9_OT_SimPlace(bpy.types.Operator):
             return {'RUNNING_MODAL'}
         if event.type == 'MOUSEMOVE':
             self.mouse = (event.mouse_region_x, event.mouse_region_y)
+            g = getattr(self, '_gesture', None)
+            if g is not None:
+                g['moves'] += 1
+                g['far'] = max(g['far'], ((self.mouse[0] - g['xy'][0]) ** 2 + (self.mouse[1] - g['xy'][1]) ** 2) ** 0.5)
             h = self._hit(context, *self.mouse)
             if h is not None or not self.pressed:          # dragged off the guide: they stay where they were
                 self.hit = h
@@ -901,9 +1038,13 @@ class AC9_OT_SimPlace(bpy.types.Operator):
             return {'CANCELLED'}
         if event.type == 'LEFTMOUSE' and event.value == 'RELEASE' and not self.pressed:
             # let go with nothing pressed on (the drag never met a guide or a surface): nothing placed, and it ends
-            # (it used to wait on, unseen, for a press -- Fable review 2026-11-17)
+            # (it used to wait on, unseen, for a press -- Fable review 2026-11-17), said in one line
             self._finish(context)
-            return {'CANCELLED'}
+            self.report({'WARNING'}, MSG.message("Place: nothing to place on here (look at a guide, a surface or the ground)")
+                        if ground_allowed(context) else
+                        MSG.message("Place: nothing to place on here (start on a guide or a surface; the floor takes pieces "
+                            "only while no avatar is shown)"))
+            return TB._branch_done('released_off_guide', {'CANCELLED'})
         if event.type == 'LEFTMOUSE' and event.value == 'RELEASE' and self.pressed:
             released = self._hit(context, event.mouse_region_x, event.mouse_region_y)
             if released is not None:
@@ -922,11 +1063,11 @@ class AC9_OT_SimPlace(bpy.types.Operator):
             self._status(context)
             return {'RUNNING_MODAL'}
         if self.pressed and event.value in {'RELEASE', 'PRESS'}:
-            if self.rel is not None and not self.dragged and still_click(context, self.press_xy,
-                                                    (event.mouse_region_x, event.mouse_region_y)):
-                # pressed on a placed piece and let go without moving: a click only selects it (user 2026-11-11: a
-                # click to see the point on the pattern moved it -- placed again, snapped to a center line, or with a
-                # stood-up piece slid by the ground far behind it)
+            if self.rel is not None and (not self.dragged or getattr(self, 'from_press', False)) and still_click(
+                    context, self.press_xy, (event.mouse_region_x, event.mouse_region_y)):
+                # pressed on a placed piece and let go without moving -- a click, or a hold (a drag that did not
+                # move): nothing changes, it is selected (user 2026-11-11: a click to see the point on the pattern
+                # moved it -- placed again, snapped to a center line, its hand moves and folds dropped)
                 self._finish(context)
                 ob = bpy.data.objects.get(self.touched[0]) if self.touched else None
                 if ob is not None:
@@ -939,59 +1080,89 @@ class AC9_OT_SimPlace(bpy.types.Operator):
             self._source_owner.require(context)
             spec = self._candidate['spec']
             r = PC.commit(context, self._candidate)
-            r += [tx("{0}: {1} dropped (placed again)", n, ', '.join(k)) for n, k in sorted(lost.items())]
+            r += [MSG.message("{0}: {1} dropped (placed again)", n, MSG.join(', ', k)) for n, k in sorted(lost.items())]
             overlay.invalidate()
             SEL.project(context, self._selection, active=self._selection_lead, view='world')
             self._finish(context)
-            where = tx(self.hit[2]) if self.hit[0] == S.FLAT else self.hit[0]
+            where = MSG.message(self.hit[2]) if self.hit[0] == S.FLAT else self.hit[0]
             self.report({'WARNING'} if r else {'INFO'},
-                        rpt("Placed {0} piece(s) on {1}", len(new), where) + "".join(rpt("; ") + x for x in r))
-            return {'FINISHED'}
+                        MSG.message("Placed {0} piece(s) on {1}", len(new), where) + MSG.join('', (MSG.message("; ") + x for x in r)))
+            return TB._branch_done('placed', {'FINISHED'})
         return {'RUNNING_MODAL'}
 
 
-def still_click(context, a, b):
-    """Whether a press at a and its release at b are a click, not a drag: within Blender's drag threshold."""
-    try:
-        px = context.preferences.inputs.drag_threshold_mouse
-    except Exception:
-        px = 3
+def still_click(context, a, b, event=None):
+    """Whether a press at a and its release at b are a click, not a drag: within Blender's drag threshold (the
+    tablet's for a pen)."""
+    px = TB.drag_px(context, event)
     return a is not None and (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 <= px * px
 
 
 GROUND = "the ground"   # where a press found nothing to lay on (translated only where shown)
 LIFT_FLAT = 2.0      # mm a piece laid flat stays off the face it is laid on (never pushed further: user 2026-11-10)
-FLAT_SKIP = 16       # faces of the pattern / placed pieces the ray goes through before it gives up
+def placeable_surface(context, ob):
+    """Whether pieces may be laid on `ob`: the Body, a Collision object or an AC9 dressed garment (user 2026-11-30).
+    Any other object -- an avatar not set as the Body, a reference object -- is passed through, as empty space."""
+    if ob is None:
+        return False
+    if ob == context.scene.ac9_cloth_sim.body:
+        return True
+    return TB.COLLIDER_PROP in ob or ob.name.startswith(TB.GARMENT_PREFIX)
 
 
-def flat_hit(context, mx, my):
-    """(FLAT, frame, where, t, None) for a press off the guides (user 2026-11-10): the first face under the cursor
-    that is not a pattern piece or a placed piece -- the body, a Collision object, another mesh, a garment -- the
-    pieces laid flat on it, their face along its normal; nothing there: the ground (Z = 0), face up. None on the
-    visible pattern faces or when the view looks away from the ground."""
+def _surfaces(context):
+    from . import view_visibility as VV
+    for ob in context.view_layer.objects:
+        if ob.type == 'MESH' and placeable_surface(context, ob) and ob.visible_get() and VV.object_allowed(context, ob):
+            yield ob
+
+
+def ground_allowed(context):
+    """True when a press on nothing may lay the pieces on the ground (Z = 0): only while no placement guide is there,
+    the same condition as the guides Place uses (toolbar.placement_guides: a Body set, shown in this view). With an
+    avatar shown, a drag meant for a cylinder that started on the floor stuck the pieces to it (user 2026-11-30);
+    hiding or removing the avatar brings the ground back, for bags and other pieces laid off the body."""
+    return not TB.placement_guides(context, store.get(context)[0])
+
+
+def flat_hit(context, mx, my, ground=None):
+    """(FLAT, frame, where, t, None) for a press off the guides (user 2026-11-10): the nearest face under the cursor
+    of the surfaces pieces may be laid on (placeable_surface), the pieces laid flat on it, their face along its normal;
+    nothing there: the ground (Z = 0), face up, when ground (None: ground_allowed) -- else None. None on the visible
+    pattern faces or when the view looks away from the ground. Each surface is cast on by itself (a handful of
+    objects), so nothing in front -- hair, a reference object, placed pieces -- has to be stepped through (user
+    2026-11-30: unregistered objects are passed through)."""
     region, rv3d = context.region, context.region_data
     if region is None or rv3d is None:
         return None
     o = Vector(region_2d_to_origin_3d(region, rv3d, (mx, my)))
     d = Vector(region_2d_to_vector_3d(region, rv3d, (mx, my))).normalized()
     t_plane = _pattern_plane_t(context, o, d)
-    start, gone = o.copy(), 0.0
-    for _ in range(FLAT_SKIP):
-        try:
-            ok, loc, nrm, _idx, ob, _m = TB.viewport_ray_cast(context, start, d)
-        except Exception:
-            ok = False
-        if not ok or ob is None:
-            break
-        ob = ob.original
-        t = gone + (loc - start).length
-        if PV.PIECE_PROP in ob or PLV.PROP in ob:
-            gone = t + 1e-4
-            start = loc + d * 1e-4
+    graph = context.evaluated_depsgraph_get()
+    best = None
+    for ob in _surfaces(context):
+        ev = ob.evaluated_get(graph)
+        M = ev.matrix_world
+        Mi = M.inverted_safe()
+        lo, ld = Mi @ o, (Mi.to_3x3() @ d)
+        if ld.length < 1e-12:
             continue
+        ok, loc, nrm, _idx = ev.ray_cast(lo, ld.normalized())
+        if not ok:
+            continue
+        w = M @ loc
+        t = (w - o).dot(d)
+        if t <= 0 or (best is not None and t >= best[0]):
+            continue
+        wn = (Mi.transposed().to_3x3() @ nrm).normalized()
+        best = (t, w, wn, ob.name)
+    if best is not None:
+        t, w, wn, name = best
         if t_plane is not None and t_plane <= t + PLANE_TOL:
             return None
-        return (S.FLAT, BA.flat_frame(np.array(loc) * 1000.0, np.array(nrm), LIFT_FLAT), ob.name, t, None)
+        return (S.FLAT, BA.flat_frame(np.array(w) * 1000.0, np.array(wn), LIFT_FLAT), name, t, None)
+    if not (ground_allowed(context) if ground is None else ground):
+        return None
     if abs(d.z) < 1e-6:
         return None
     t = -o.z / d.z
@@ -1102,7 +1273,7 @@ def shape_points(context, spec, outlines, name, Q):
         if P is not None:
             return np.asarray(P, float) * 1000.0
     pl = spec.get('placement', {}).get(name)
-    P = overlay.laid_mm(spec, pl, Q, overlay.wrap_radii(spec, outlines).get(name))
+    P = overlay.laid_mm(spec, pl, Q, overlay.wrap_radii(spec, outlines).get(name), overlay.outline_B(outlines, name))
     return None if P is None else np.asarray(P, float)
 
 
@@ -1142,12 +1313,12 @@ class AC9_OT_SimUnplace(bpy.types.Operator):
         current, outlines = store.get(context)
         selected = set(selected_pieces(context))
         if not selected:
-            self.report({'WARNING'}, tx("Select the pieces to return to unplaced first"))
+            self.report({'WARNING'}, MSG.message("Select the pieces to return to unplaced first"))
             return {'CANCELLED'}
         names = set(selected)
         if current.get('symmetry') != 'off':
-            pairs = [(a, b) for a, b in S.twins(current, any_state=True) if not S.pair_unlinked(current, a, b)]
-            pairs += list(current.get('pairs', []))
+            pairs = [(a, b) for a, b in S.pair_relations(current, any_state=True)
+                     if not S.pair_unlinked(current, a, b)]
             for _ in range(len(pairs) + 1):
                 before = set(names)
                 for a, b in pairs:
@@ -1159,7 +1330,7 @@ class AC9_OT_SimUnplace(bpy.types.Operator):
         # The mask needs authoritative membership. Refuse before any partial removal.
         from . import mesh_correspondence as MC
         if g is not None and len(g.data.polygons) and MC.membership(g) is None:
-            self.report({'ERROR'}, tx("Result piece mapping is invalid; nothing was changed"))
+            self.report({'ERROR'}, MSG.message("Result piece mapping is invalid; nothing was changed"))
             return {'CANCELLED'}
         PLV.leave_edit(context)
         backup = PLV.PreparedResetBackup(context, current)
@@ -1180,7 +1351,7 @@ class AC9_OT_SimUnplace(bpy.types.Operator):
                 if held & names and held - names:
                     a, b = ob.get(PLV.PROP), ob.get(PLV.TWIN_PROP)
                     if not a or not b:
-                        raise ValueError(tx("Result piece mapping is invalid; nothing was changed"))
+                        raise MSG.error(ValueError, "Result piece mapping is invalid; nothing was changed")
                     PLV.split_pair(context, current, outlines, a, b, keep_shape=True)
                     context.view_layer.update()
             PLV.remove(names, current)
@@ -1193,7 +1364,7 @@ class AC9_OT_SimUnplace(bpy.types.Operator):
             DS.apply(context, spec)
         except Exception as exc:
             backup.rollback()
-            self.report({'ERROR'}, str(exc))
+            self.report({'ERROR'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         finally:
             backup.close()
@@ -1201,7 +1372,7 @@ class AC9_OT_SimUnplace(bpy.types.Operator):
         GM.clear(context)
         PCK.forget(current, sorted(names))
         overlay.invalidate()
-        self.report({'INFO'}, rpt("{0} piece(s) returned to unplaced", len(names)))
+        self.report({'INFO'}, MSG.message("{0} piece(s) returned to unplaced", len(names)))
         return {'FINISHED'}
 
 
@@ -1220,7 +1391,7 @@ class AC9_OT_SimClearPlacement(bpy.types.Operator):
         sel = set(selected_pieces(context))
         # AC9's own objects only: a body or a light selected alongside does not make it refuse or skip the question
         if not sel and SEL.facts(context):
-            raise ValueError(tx("The selected objects do not identify any pieces; nothing was changed"))
+            raise MSG.error(ValueError, "The selected objects do not identify any pieces; nothing was changed")
         return with_pairs(spec, sel) if sel else set(spec.get('placement', {}))
 
     def invoke(self, context, event):
@@ -1228,7 +1399,7 @@ class AC9_OT_SimClearPlacement(bpy.types.Operator):
         try:
             n = len(self._names(context, spec) & set(spec.get('placement', {})))
         except ValueError as exc:
-            self.report({'WARNING'}, str(exc))
+            self.report({'WARNING'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         if not SEL.facts(context) and n:
             return context.window_manager.invoke_confirm(
@@ -1246,10 +1417,10 @@ class AC9_OT_SimClearPlacement(bpy.types.Operator):
             current = store.get(context)[0]
             names = self._names(context, current) & set(current.get('placement', {}))
         except ValueError as exc:
-            self.report({'WARNING'}, str(exc))
+            self.report({'WARNING'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         if not names:
-            self.report({'WARNING'}, tx("Select a placed pattern piece or adjusted shape first"))
+            self.report({'WARNING'}, MSG.message("Select a placed pattern piece or adjusted shape first"))
             return {'CANCELLED'}
         PLV.leave_edit(context)
         from . import place_check as PCK
@@ -1267,7 +1438,7 @@ class AC9_OT_SimClearPlacement(bpy.types.Operator):
             keep = {k: v for k, v in old.items() if k in ('layer', 'unlinked')}
             new[n] = {'guide': S.FLAT, 'flat': fr, 'anchor': list(old['anchor']), **keep}
         if not new:
-            self.report({'WARNING'}, tx("Nothing to lay flat: the selected pieces are not in 3D"))
+            self.report({'WARNING'}, MSG.message("Nothing to lay flat: the selected pieces are not in 3D"))
             return {'CANCELLED'}
         moved = sorted(n for n in new if spec['placement'][n].get('pose'))
         lost = shape_kinds(store.get(context)[0], list(new))
@@ -1277,15 +1448,15 @@ class AC9_OT_SimClearPlacement(bpy.types.Operator):
         PLV.remove(with_pairs(spec, set(new)), spec)
         prepared = []
         r = rebuild_placement(context, spec, new, prepared_out=prepared, preparation=preparation)
-        r += [tx("{0}: {1} dropped (placed again)", n, ', '.join(k)) for n, k in sorted(lost.items())]
+        r += [MSG.message("{0}: {1} dropped (placed again)", n, MSG.join(', ', k)) for n, k in sorted(lost.items())]
         if skipped:
-            r.append(tx("not in 3D, left as they were: {0}", ', '.join(skipped)))
+            r.append(MSG.message("not in 3D, left as they were: {0}", MSG.join(', ', skipped)))
         overlay.invalidate()
         reselect_placed(context, spec, new)
         self.report({'WARNING'} if r else {'INFO'},
-                    rpt("{0} piece(s) laid flat where they are", len(with_pairs(spec, set(new))))
-                    + (rpt("; hand moves of {0} dropped", ', '.join(moved)) if moved else "")
-                    + "".join(rpt("; ") + x for x in r))
+                    MSG.message("{0} piece(s) laid flat where they are", len(with_pairs(spec, set(new))))
+                    + (MSG.message("; hand moves of {0} dropped", MSG.join(', ', moved)) if moved else "")
+                    + MSG.join('', (MSG.message("; ") + x for x in r)))
         return {'FINISHED'}
 
 
@@ -1305,17 +1476,17 @@ def show_placed(context, *, placed_only=True, report=None, preparation=None):
                          placed_only=placed_only, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
-        report({'ERROR'}, str(exc))
+        report({'ERROR'}, MSG.exception_message(exc))
         return {'CANCELLED'}
     spec, _ = store.get(context)
     made, kept, notes = PLV.build(context, spec, res['pat'], res['tris'], res['X'], res['pairs'])
     # a Dress hid them (b-3): this shows them again, their collection too if the Outliner hid it
     opened = PLV.reveal(context, spec, set(PLV.objects(spec).values()))
-    report({'WARNING'} if notes else {'INFO'}, rpt("{0} placed object(s) made", len(made))
-                + (rpt(", {0} moved by hand kept", len(kept)) if kept else "")
-                + (rpt("; moved to mirror their pair (placed apart before; Unlink Pair to move them apart): {0}", ', '.join(notes))
+    report({'WARNING'} if notes else {'INFO'}, MSG.message("{0} placed object(s) made", len(made))
+                + (MSG.message(", {0} moved by hand kept", len(kept)) if kept else "")
+                + (MSG.message("; moved to mirror their pair (placed apart before; Unlink Pair to move them apart): {0}", MSG.join(', ', notes))
                    if notes else "")
-                + (rpt("; shown again: {0} (hidden in the Outliner)", ', '.join(opened)) if opened else ""))
+                + (MSG.message("; shown again: {0} (hidden in the Outliner)", MSG.join(', ', opened)) if opened else ""))
     return {'FINISHED'}
 
 
@@ -1374,7 +1545,7 @@ class AC9_OT_SimResetPlaced(bpy.types.Operator):
                            "back). Select pieces first to put back only those", len(names)), confirm_text="Back to Placed Shape")
         return self.execute(context)
 
-    @PB.prepared_consumer
+    @PB.prepared_consumer(discard_archive_conflicts=True)
     def execute(self, context, *, preparation=None):
         from . import dress as D
         spec, _ = store.get(context)
@@ -1398,92 +1569,153 @@ class AC9_OT_SimResetPlaced(bpy.types.Operator):
             sp.get('placement', {}).get(n, {}).pop('pose', None)
         store.put(context, sp)
         PB.replan_source(preparation)
-        if D.garment(sp) is None or not picked:
+        if not picked:
             result = show_placed(context, placed_only=True, report=self.report, preparation=preparation)
             if result == {'FINISHED'}:
                 from . import control_basis as CB
                 CB.clear_pose(D.garment(sp), names)
             return result
-        # on a dressed garment only these pieces (put back to placed) come back as objects: Move by Hand would have
-        # made every piece's object over the garment (user 2026-10-21)
+        # Rebuild only the selected pieces and existing pairs, even without a
+        # dressed garment. Other pieces may retain conflicting legacy archives.
         try:
             res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
         except ValueError as exc:
             PB.cancel(preparation)
-            self.report({'ERROR'}, str(exc))
+            self.report({'ERROR'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         PLV.build(context, sp, res['pat'], res['tris'], res['X'], res['pairs'], only=set(names))
         from . import control_basis as CB
         CB.clear_pose(D.garment(sp), names)
         D.sync_hidden(D.garment(sp), sp)
-        self.report({'INFO'}, rpt("back to the placed shape: {0}", ', '.join(sorted(names))))
+        self.report({'INFO'}, MSG.message("back to the placed shape: {0}", MSG.join(', ', sorted(names))))
         return {'FINISHED'}
 
 
+def _align_pair_placement(context, old, spec, source, other, *, preparation=None):
+    """Keep the reference and local geometry; refuse an unsafe remap before replacing a mesh."""
+    pl = spec.get('placement', {})
+    if source not in pl:
+        return
+    ob = PLV.objects(spec).get(other)
+    if ob is not None and not PLV.from_sim(ob):
+        before = {k:v for k,v in old.get('placement', {}).get(other, {}).items() if k not in ('pose','unlinked')}
+        after = {k:v for k,v in pl[other].items() if k not in ('pose','unlinked')}
+        if before == after:
+            ob.matrix_world = PLV.matrix_for_pose(ob, pl[other].get('pose'))
+            context.view_layer.update()
+        else:
+            if PLV.has_edits(ob):
+                raise ValueError(rpt('Relinking this placement would replace local shape edits; keep the edited piece as the reference'))
+            from . import dress as D
+            res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size,
+                            shapes_only=True, placed_only=True, preparation=preparation)
+            PLV.remove([other], spec)
+            PLV.build(context, spec, res['pat'], res['tris'], res['X'], [], only={other}, link=False)
+    PLV.link_pairs(context, spec, prefer=source)
+
+
 class AC9_OT_SimUnlinkPair(bpy.types.Operator):
-    """Place a mirrored pair independently, or link it again: unlinked, each side moves on its own (a monster with its arms in different places). The pattern stays mirrored"""
+    """Toggle 3D placement together; relinking mirrors the selected piece's placement and hand movement onto its partner. Pattern linking is separate"""
     bl_idname = "ac9_cloth_sim.unlink_pair"
     bl_label = "Unlink Pair"
     bl_options = {'REGISTER', 'UNDO'}
+    source: bpy.props.StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
 
     @classmethod
     def poll(cls, context):
         spec = store.get(context)[0]
-        if spec is None:
+        if spec is None or spec.get('symmetry') == 'off':
             return False
         sel = set(selected_pieces(context))
-        return any(a in sel or b in sel for a, b in S.twins(spec))
+        return any(a in sel or b in sel for a, b in S.pair_relations(spec))
 
-    def execute(self, context):
-        sync(context)
+    @PB.prepared_consumer
+    def execute(self, context, *, preparation=None):
+        sync(context, preparation=preparation)
         spec, outlines = store.get(context)
         PLV.leave_edit(context)
         spec2 = S.loads(S.dumps(spec))
         pl = spec2.setdefault('placement', {})
-        sel = set(selected_pieces(context))
+        sel = {self.source} if self.source else set(selected_pieces(context))
         done = []
-        for a, b in S.twins(spec):
-            if a not in sel and b not in sel:
-                continue
-            link = S.pair_unlinked(spec2, a, b)
-            for pc in spec2['pieces']:
-                if pc['name'] in (a, b):
-                    if link:
-                        pc.pop('placement_unlinked', None)
-                    else:
-                        pc['placement_unlinked'] = True
-            for x in (a, b):
-                if x in pl:
-                    if link:
-                        pl[x].pop('unlinked', None)
-                    else:
-                        pl[x]['unlinked'] = True
-            if link:
-                set_pair_middle(spec2, a, b)        # before the objects become one (then nothing to measure)
-            obs_ = PLV.objects(spec2)
-            if (obs_.get(a) is not None and obs_.get(b) is not None and obs_[a] is not obs_[b]
-                    and len(obs_[a].data.vertices) != len(obs_[b].data.vertices)):
-                pass        # two meshes that are not mirror images: link_pairs below makes one follow, or parts them
-            elif link:
-                PLV.join_pair(context, spec2, a, b, prefer=SEL.lead(context))
-            else:
-                # the other side made from the shown one, mirrored (a pair not moved too: making both again from the
-                # numbers meant building every placed piece's shape, 1.8 s, for the same two shapes)
-                PLV.split_pair(context, spec2, outlines, a, b, keep_shape=True)
-                context.view_layer.update()     # the new object is not in ViewLayer.objects until evaluated
-            done.append(f"{a} / {b} {'linked' if link else 'unlinked'}")
-        store.put(context, spec2)
-        PLV.link_pairs(context, spec2)          # a pair shown as two objects: following again, or apart
-        sync(context)                           # linked again: the leading side's move is its pair's, mirrored
-        # a pair not moved by hand had its object removed to be made again from the numbers: made here, at once
-        # (left to the overlay's see-through fill, it had no object to grab and looked unlike the other pieces)
-        gone = [n for a, b in S.twins(spec) if a in sel or b in sel for n in (a, b)
-                if PLV.objects(spec2).get(n) is None]
-        if gone:
-            from . import display_state as DS
-            for note in DS.apply(context, store.get(context)[0], create_missing=True, only=set(gone)):
-                print(note)
-        self.report({'INFO'}, "; ".join(done))
+        backup = PLV.PreparedResetBackup(context, spec)
+        try:
+            for a, b in S.pair_relations(spec):
+                if not {a, b}.intersection(sel):
+                    continue
+                source = self.source or SEL.lead(context)
+                if source not in (a, b):
+                    source = a if a in sel else b
+                other = b if source == a else a
+                link = S.pair_unlinked(spec, a, b)
+                PLV.detach_result_pairs(context, spec, {a, b})
+                for pc in spec2['pieces']:
+                    if pc['name'] in (a, b):
+                        if link:
+                            pc.pop('placement_unlinked', None)
+                        else:
+                            pc['placement_unlinked'] = True
+                for x in (a, b):
+                    if x in pl:
+                        if link:
+                            pl[x].pop('unlinked', None)
+                        else:
+                            pl[x]['unlinked'] = True
+                if link and source in pl:
+                    spec2['placement'], _ = S.mirror_twins(spec2, sources={source})
+                    pl = spec2['placement']
+                    store.put(context, spec2)
+                    PB.replan_source(preparation)
+                    _align_pair_placement(context, spec, spec2, source, other, preparation=preparation)
+                done.append(MSG.message('{0} / {1}: placement linked' if link else '{0} / {1}: placement unlinked', a, b))
+            store.put(context, spec2)
+            overlay.invalidate()
+        except Exception as exc:
+            backup.rollback()
+            store.put(context, spec)
+            PB.cancel(preparation)
+            self.report({'WARNING'}, MSG.exception_message(exc))
+            return {'CANCELLED'}
+        finally:
+            backup.close()
+        self.report({'INFO'}, MSG.join('; ', done))
+        return {'FINISHED'}
+
+
+class AC9_OT_SimUnpair(bpy.types.Operator):
+    """Forget the pair and both links, keeping the current patterns and 3D shapes"""
+    bl_idname = 'ac9_cloth_sim.unpair'
+    bl_label = 'Unpair'
+    bl_options = {'REGISTER', 'UNDO'}
+    source: bpy.props.StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
+    other: bpy.props.StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
+
+    @classmethod
+    def poll(cls, context):
+        spec = store.get(context)[0]
+        return spec is not None and any(set(p).intersection(selected_pieces(context)) for p in S.pair_relations(spec))
+
+    def execute(self, context):
+        from .core import draft as D
+        spec = sync(context)
+        source = self.source or SEL.lead(context)
+        pair = next((p for p in S.pair_relations(spec) if source in p), None)
+        if pair is None or (self.other and self.other not in pair):
+            return {'CANCELLED'}
+        candidate = S.loads(S.dumps(spec))
+        D.unlink_pattern_pair(candidate, *pair, forget=True)
+        backup = PLV.PreparedResetBackup(context, spec)
+        try:
+            PLV.detach_result_pairs(context, spec, set(pair))
+            store.put(context, candidate)
+            overlay.invalidate()
+        except Exception as exc:
+            backup.rollback()
+            store.put(context, spec)
+            self.report({'WARNING'}, MSG.exception_message(exc))
+            return {'CANCELLED'}
+        finally:
+            backup.close()
         return {'FINISHED'}
 
 
@@ -1502,7 +1734,7 @@ def _layout_note(spec, a, b, layout):
 
 
 class AC9_OT_SimPair(bpy.types.Operator):
-    """Place the two selected pieces as mirror images though they were not drawn as a mirrored copy (about the same outline, mirrored): placing one places the other. Again on a pair: unpair"""
+    """Pair two selected pieces with independent patterns and linked 3D placement, including hand movement. Again on a pair: unpair"""
     bl_idname = "ac9_cloth_sim.pair"
     bl_label = "Pair"
     bl_options = {'REGISTER', 'UNDO'}
@@ -1513,47 +1745,55 @@ class AC9_OT_SimPair(bpy.types.Operator):
     def poll(cls, context):
         return store.get(context)[0] is not None and len(selected_pieces(context)) == 2
 
-    def execute(self, context):
-        sync(context)
+    @PB.prepared_consumer
+    def execute(self, context, *, preparation=None):
+        sync(context, preparation=preparation)
         spec, outlines = store.get(context)
         a, b = selected_pieces(context)
         lead = SEL.lead(context)
         if lead == b:
             a, b = b, a                       # the active piece leads, the other is placed as its mirror image
-        if any({a, b} == set(t) for t in S.twins(spec)):
-            self.report({'INFO'}, "Already a mirrored pair (drawn as a mirrored copy): Unlink Pair sets it apart")
+        if any({a, b} == set(t) for t in S.pair_relations(spec, any_state=True)):
+            return bpy.ops.ac9_cloth_sim.unpair('EXEC_DEFAULT', source=a, other=b)
+        if any({a, b}.intersection(t) for t in S.pair_relations(spec, any_state=True)):
+            self.report({'WARNING'}, MSG.message('A piece belongs to another pattern family'))
             return {'CANCELLED'}
         spec2 = S.loads(S.dumps(spec))
         prs = [p for p in spec2.get('pairs', []) if set(p) != {a, b}]
-        if len(prs) != len(spec2.get('pairs', [])):
-            spec2['pairs'] = prs
-            for pc in spec2['pieces']:            # a single piece again: no plane of a pair
-                if pc['name'] in (a, b):
-                    for k in ('mirror_plane', S.MIRROR_LAYOUT, S.MIRROR_AT):
-                        pc.pop(k, None)
-            store.put(context, spec2)
-            self.report({'INFO'}, rpt("{0} / {1}: unpaired", a, b))
-            return {'FINISHED'}
         wa, wb = np.ptp(outlines[a].B, axis=0), np.ptp(outlines[b].B, axis=0)
         if np.abs(wa - wb).max() > 0.1 * max(wa.max(), wb.max()):
-            self.report({'WARNING'}, rpt("{0} and {1} differ in size by more than 10 %: paired anyway", a, b))
+            self.report({'WARNING'}, MSG.message("{0} and {1} differ in size by more than 10 %: paired anyway", a, b))
         prs.append([a, b])
         spec2['pairs'] = prs
+        for pc in spec2['pieces']:
+            if pc['name'] in (a,b):
+                pc.pop('pair_detached', None)
+                pc['pattern_unlinked'] = True
+                pc.pop('placement_unlinked', None)
+                spec2.get('placement', {}).get(pc['name'], {}).pop('unlinked', None)
         from .core import draft as DR
         layout, _, _ = DR.set_pair_layout(spec2, a, b, self.plane)
         note = _layout_note(spec2, a, b, layout)
         if a in spec2.get('placement', {}):
             set_pair_middle(spec2, a, b)
             spec2['placement'], _ = S.mirror_twins(spec2, sources={a})
-        store.put(context, spec2)
-        # b goes where a's mirror image is, still moved by its own hand move (b-5: Mirror Placement copies a's); a's
-        # object stays as it is
+        backup = PLV.PreparedResetBackup(context, spec)
+        try:
+            PLV.detach_result_pairs(context, spec, {a,b})
+            store.put(context, spec2)
+            PB.replan_source(preparation)
+            _align_pair_placement(context, spec, spec2, a, b, preparation=preparation)
+        except Exception as exc:
+            backup.rollback()
+            store.put(context, spec)
+            PB.cancel(preparation)
+            self.report({'WARNING'}, MSG.exception_message(exc))
+            return {'CANCELLED'}
+        finally:
+            backup.close()
         r = [note] if note else []
-        obs = PLV.objects(spec2)
-        if b in obs and obs[b] is not obs.get(a):
-            r += _remake_one(context, spec2, b)
         self.report({'WARNING'} if r else {'INFO'},
-                    rpt("{0} / {1}: paired ({2} placed as {3}'s mirror image)", a, b, b, a) + "".join(rpt("; ") + x for x in r))
+                    MSG.message("{0} / {1}: paired ({2} placed as {3}'s mirror image)", a, b, b, a) + MSG.join('', (MSG.message("; ") + x for x in r)))
         return {'FINISHED'}
 
 
@@ -1566,11 +1806,7 @@ def active_placed(context):
 def mirror_partner(spec, name):
     """The piece `name` is placed as a mirror image of, but does not follow on its own: its Pair partner, or its twin
     set apart by Unlink (user 2026-10-14 b-5). None for a linked twin (it follows by itself) or a single piece."""
-    for a, b in spec.get('pairs', []):
-        if name in (a, b):
-            return b if name == a else a
-    pl = spec.get('placement', {})
-    for a, b in S.twins(spec):
+    for a, b in S.pair_relations(spec):
         if name in (a, b) and S.pair_unlinked(spec, a, b):
             return b if name == a else a
     return None
@@ -1658,7 +1894,7 @@ class AC9_OT_SimMirrorPose(bpy.types.Operator):
         b = mirror_partner(spec, a)
         pl = spec.get('placement', {})
         if a not in pl:
-            self.report({'WARNING'}, rpt("{0} is not placed", a))
+            self.report({'WARNING'}, MSG.message("{0} is not placed", a))
             return {'CANCELLED'}
         sp = S.loads(S.dumps(spec))
         if b in sp['placement']:
@@ -1680,9 +1916,9 @@ class AC9_OT_SimMirrorPose(bpy.types.Operator):
                     res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
                     PLV.build(context, sp, res['pat'], res['tris'], res['X'], res['pairs'])
                 except ValueError as exc:
-                    r = [tx("placed object not made again ({0}): place the piece again", exc)]
+                    r = [MSG.message("placed object not made again ({0}): place the piece again", exc)]
         overlay.invalidate()
-        self.report({'WARNING'} if r else {'INFO'}, rpt("{0} placed as {1}'s mirror image", b, a) + "".join(rpt("; ") + x for x in r))
+        self.report({'WARNING'} if r else {'INFO'}, MSG.message("{0} placed as {1}'s mirror image", b, a) + MSG.join('', (MSG.message("; ") + x for x in r)))
         return {'FINISHED'}
 
 
@@ -1690,7 +1926,7 @@ def side_pairs(spec, names):
     """The pairs (twins linked or set apart, Pair) touching `names`, both sides On and placed."""
     pl = spec.get('placement', {})
     out, seen = [], set()
-    for a, b in list(S.placement_pairs(spec)) + list(S.twins(spec)):
+    for a, b in S.pair_relations(spec):
         if frozenset((a, b)) in seen or not ({a, b} & set(names)):
             continue
         seen.add(frozenset((a, b)))
@@ -1732,10 +1968,10 @@ class AC9_OT_SimSwapSides(bpy.types.Operator):
         # made again as Place makes a piece placed again (the start shape; on a dressed garment Reset, user 2026-10-26
         # b-1 as Place's), its folds made again from the spec
         r = rebuild_placement(context, sp, names)
-        r += [tx("{0}: {1} dropped (placed again)", n, ', '.join(k)) for n, k in sorted(lost.items())]
+        r += [MSG.message("{0}: {1} dropped (placed again)", n, MSG.join(', ', k)) for n, k in sorted(lost.items())]
         overlay.invalidate()
         self.report({'WARNING'} if r else {'INFO'},
-                    rpt("Swapped sides: {0}", ', '.join(f"{a} / {b}" for a, b in pairs)) + "".join(rpt("; ") + x for x in r))
+                    MSG.message("Swapped sides: {0}", MSG.join(', ', (f"{a} / {b}" for a, b in pairs))) + MSG.join('', (MSG.message("; ") + x for x in r)))
         return {'FINISHED'}
 
 
@@ -1756,7 +1992,7 @@ class AC9_OT_SimPairPlane(bpy.types.Operator):
             cls.poll_message_set(tx("Not while a simulation runs"))
             return False
         sel = set(selected_pieces(context))
-        if not any(a in sel or b in sel for a, b in list(S.twins(spec)) + [tuple(p) for p in spec.get('pairs', [])]):
+        if not any(a in sel or b in sel for a, b in S.pair_relations(spec)):
             cls.poll_message_set(tx("Select a piece of a pair"))
             return False
         return True
@@ -1777,7 +2013,7 @@ class AC9_OT_SimPairPlane(bpy.types.Operator):
         if turned is None:
             if off_center(spec, name):          # the plane is set but the pair laid flat has no center yet
                 return bpy.ops.ac9_cloth_sim.center_align()
-            self.report({'INFO'}, rpt("{0}: mirrored that way already", name))
+            self.report({'INFO'}, MSG.message("{0}: mirrored that way already", name))
             return {'CANCELLED'}
         src = DR.twin_of(sp, turned)
         pl = sp.get('placement', {})
@@ -1799,15 +2035,15 @@ class AC9_OT_SimPairPlane(bpy.types.Operator):
         sp = store.get(context)[0]
         r = rebuild_placement(context, sp, placed) if placed and PLV.objects(sp) else []
         overlay.invalidate()
-        msg = rpt("{0} / {1}: mirrored {2}", src, turned, tx(PLANE_DONE[self.plane]))
-        self.report({'WARNING'} if r or note else {'INFO'}, msg + "".join(rpt("; ") + x for x in r + ([note] if note else [])))
+        msg = MSG.message("{0} / {1}: mirrored {2}", src, turned, MSG.message(PLANE_DONE[self.plane]))
+        self.report({'WARNING'} if r or note else {'INFO'}, msg + MSG.join("", (MSG.message("; ") + x for x in r + ([note] if note else []))))
         return {'FINISHED'}
 
     def _pair(self, context, spec, sel):
         """A Pair's plane (user 2026-11-17): set on both, the pattern left as drawn; the partner placed again as the
         active one's mirror image across the new plane, the right way up however it is drawn."""
         from .core import draft as DR
-        a, b = next(tuple(p) for p in spec.get('pairs', []) if set(p) & set(sel))
+        a, b = next(p for p in S.pair_relations(spec) if set(p) & set(sel))
         lead = SEL.lead(context)
         if lead == b or (lead not in (a, b) and b in sel and a not in sel):
             a, b = b, a
@@ -1816,7 +2052,7 @@ class AC9_OT_SimPairPlane(bpy.types.Operator):
         if not changed:
             if off_center(spec, a):          # the plane is set but the pair laid flat has no center yet
                 return bpy.ops.ac9_cloth_sim.center_align()
-            self.report({'INFO'}, rpt("{0}: mirrored that way already", a))
+            self.report({'INFO'}, MSG.message("{0}: mirrored that way already", a))
             return {'CANCELLED'}
         note = _layout_note(sp, a, b, layout)
         pl = sp.get('placement', {})
@@ -1834,15 +2070,15 @@ class AC9_OT_SimPairPlane(bpy.types.Operator):
         placed = [n for n in placed if n == b] if a in pl else placed
         r = rebuild_placement(context, sp, placed) if placed and PLV.objects(sp) else []
         overlay.invalidate()
-        msg = rpt("{0} / {1}: mirrored {2}", a, b, tx(PLANE_DONE[self.plane]))
+        msg = MSG.message("{0} / {1}: mirrored {2}", a, b, MSG.message(PLANE_DONE[self.plane]))
         lines = ([note] if note else []) + r
-        self.report({'WARNING'} if r else {'INFO'}, msg + "".join(rpt("; ") + x for x in lines))
+        self.report({'WARNING'} if r else {'INFO'}, msg + MSG.join('', (MSG.message("; ") + x for x in lines)))
         return {'FINISHED'}
 
 
 def pair_of(spec, name):
     """(a, b) the pair `name` is in (a Mirror Copy's or a Pair's; a: its first, the one placed from), or None."""
-    for a, b in list(S.twins(spec)) + [tuple(p) for p in spec.get('pairs', [])]:
+    for a, b in S.pair_relations(spec):
         if name in (a, b):
             return a, b
     return None
@@ -1933,8 +2169,8 @@ class AC9_OT_SimCenterAlign(bpy.types.Operator):
         PLV.garment_center_empty(context, sp)
         overlay.invalidate()
         self.report({'WARNING'} if r else {'INFO'},
-                    rpt("Mirrored about the center: {0}", ', '.join(f"{a} / {b}" for a, b in done))
-                    + "".join(rpt("; ") + x for x in r))
+                    MSG.message("Mirrored about the center: {0}", MSG.join(', ', (f"{a} / {b}" for a, b in done)))
+                    + MSG.join('', (MSG.message("; ") + x for x in r)))
         return {'FINISHED'}
 
 
@@ -2074,6 +2310,9 @@ def set_ends(context, names, ends=_KEEP, overlap=_KEEP):
             p['ends'] = ends
             if ends == 'open':
                 p.pop('ring', None)
+            else:                                 # Wrap is for open pieces (a closed one's radius is its length's)
+                p.pop('wrap', None)
+                p.pop('wrap_b', None)
         if overlap is not _KEEP:
             if overlap is None:
                 p.pop('overlap', None)
@@ -2082,6 +2321,68 @@ def set_ends(context, names, ends=_KEEP, overlap=_KEEP):
         sp['placement'][n] = p
     sp['placement'], _ = S.mirror_twins(sp, sources=set(lead))
     return lead, _remade(context, spec, sp, lead)
+
+
+def set_wrap(context, names, top=_KEEP, bottom=_KEEP):
+    """The open placed pieces `names` given Wrap `top` and / or Wrap, Bottom `bottom` (shares: 1.0 round their guide's
+    cylinder, 0.0 flat where placed; bottom None: the same as the top) -- AC9 Piece's Wrap (user 2026-11-30: a long
+    skirt's hem went round its other panels; less wrap below lays it flatter, a cone, never stretched). 100 % and
+    the same below drops both keys (as the files before). Their pairs follow. (pieces, report lines), or (None, why)."""
+    spec, lead = _placed_lead(context, names)
+    if not lead:
+        return None, tx("Place the piece first")
+    PLV.leave_edit(context)
+    sp = S.loads(S.dumps(spec))
+    lead = [n for n in lead if not S.is_flat(sp['placement'][n])
+            and sp['placement'][n].get('ends', 'open') == 'open']
+    if not lead:
+        return None, tx("Wrap is for open pieces on a guide")
+    for n in lead:
+        p = dict(sp['placement'][n])
+        if top is not _KEEP:
+            p['wrap'] = round(min(1.0, max(0.0, float(top))), 4)
+        if bottom is not _KEEP:
+            if bottom is None:
+                p.pop('wrap_b', None)
+            else:
+                p['wrap_b'] = round(min(1.0, max(0.0, float(bottom))), 4)
+        if float(p.get('wrap', 1.0)) == 1.0:
+            p.pop('wrap', None)
+            if 'wrap_b' in p and float(p['wrap_b']) == 1.0:
+                p.pop('wrap_b', None)
+        sp['placement'][n] = p
+    sp['placement'], _ = S.mirror_twins(sp, sources=set(lead))
+    return lead, _remade(context, spec, sp, lead)
+
+
+def fit_wrap(context, names):
+    """Wrap, Bottom of the open placed pieces `names` from their pattern (body_axes.fit_bottom: a fan-shaped piece
+    rolled into a cone with its top edge level), their Wrap kept -- AC9 Piece's Fit to Pattern (user 2026-11-30: the
+    values that suited a long skirt's two panels, 62 % and 71 %, were hard to find by hand). Pressed only, nothing
+    follows by itself. (pieces, report lines), or (None, why)."""
+    from .core import body_axes as BA
+    spec, outlines = store.get(context)
+    if spec is None:
+        return None, tx("Place the piece first")
+    pl = spec.get('placement', {})
+    todo = [n for n in names if n in pl and n in outlines and not S.is_flat(pl[n])
+            and pl[n].get('ends', 'open') == 'open']
+    if not todo:
+        return None, tx("Wrap is for open pieces on a guide")
+    done, lines = [], []
+    for n in todo:
+        p = pl[n]
+        B = np.asarray(S.spun(p, outlines[n].B), float) - np.asarray(p['anchor'], float)
+        wt = BA.wrap_of(p)[0]
+        wb = round(BA.fit_bottom(B, wt), 2)
+        r = set_wrap(context, [n], bottom=wb)
+        if r[0] is None:
+            lines.append(r[1])
+            continue
+        done += r[0]
+        lines += list(r[1] or [])
+        lines.append(tx("{0}: Wrap, Bottom {1}%", n, f"{wb * 100:.0f}"))
+    return (done or None), lines
 
 
 def move_placed(context, names, theta=None, h=None, *, absolute=False):
@@ -2130,7 +2431,35 @@ class AC9_OT_SimFlipUpDown(bpy.types.Operator):
             self.report({'WARNING'}, r)
             return {'CANCELLED'}
         self.report({'WARNING'} if r else {'INFO'},
-                    rpt("Flipped up/down: {0}", ', '.join(done)) + "".join(rpt("; ") + x for x in r))
+                    MSG.message("Flipped up/down: {0}", MSG.join(', ', done)) + MSG.join('', (MSG.message("; ") + x for x in r)))
+        return {'FINISHED'}
+
+
+class AC9_OT_SimFitWrap(bpy.types.Operator):
+    """Set Wrap, Bottom of the selected open placed pieces from their pattern: a fan-shaped piece (a flared skirt's panel) rolled into a cone with its top edge level. Their pairs follow"""
+    bl_idname = "ac9_cloth_sim.fit_wrap"
+    bl_label = "Fit to Pattern"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    @classmethod
+    def poll(cls, context):
+        spec = store.get(context)[0]
+        if spec is None:
+            return False
+        if _dress_running():
+            cls.poll_message_set(tx("Not while a simulation runs"))
+            return False
+        if not any(n in spec.get('placement', {}) for n in selected_pieces(context)):
+            cls.poll_message_set(tx("Place the piece first"))
+            return False
+        return True
+
+    def execute(self, context):
+        done, r = fit_wrap(context, selected_pieces(context))
+        if done is None:
+            self.report({'WARNING'}, r if isinstance(r, str) else MSG.join('; ', r))
+            return {'CANCELLED'}
+        self.report({'INFO'}, MSG.join('; ', r))
         return {'FINISHED'}
 
 
@@ -2160,12 +2489,12 @@ class AC9_OT_SimTurnFlat90(bpy.types.Operator):
             self.report({'WARNING'}, r)
             return {'CANCELLED'}
         self.report({'WARNING'} if r else {'INFO'},
-                    rpt("Turned 90 degrees: {0}", ', '.join(done)) + "".join(rpt("; ") + x for x in r))
+                    MSG.message("Turned 90 degrees: {0}", MSG.join(', ', done)) + MSG.join('', (MSG.message("; ") + x for x in r)))
         return {'FINISHED'}
 
 
 class AC9_OT_SimMoveOutside(bpy.types.Operator):
-    """Move the selected pieces 8 mm outside the cloth they overlap, keeping their shape (a pair moves with its mirror), before or after simulation. A piece already outside is not moved; where it cannot get out, it says why and moves nothing"""
+    """Keep the selected pieces' shape and move them 8 mm beyond the outermost overlapping cloth, passing through intervening layers. A pair moves with its mirror. Cloth intersections and body penetration at the destination are avoided by moving farther in the same direction. Pieces already outside are not moved"""
     bl_idname = "ac9_cloth_sim.move_outside"
     bl_label = "Move Outside"
     bl_options = {'REGISTER', 'UNDO'}
@@ -2187,23 +2516,23 @@ class AC9_OT_SimMoveOutside(bpy.types.Operator):
             rows, already = OUT.move_selected(context, names)
         except ValueError as exc:
             overlay.invalidate()
-            self.report({'WARNING'}, tx(str(exc)))
+            self.report({'WARNING'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         overlay.invalidate()
-        said = [rpt("{0} {1} out (crossings {2} -> 0)", n, U.fmt(context, r['distance']), r.get('cross_before', 0))
-                if not r.get('ring') else rpt("{0} left where it is (clear of the cloth)", n) for n, r in rows.items()]
-        said += [rpt("{0} is already {1} outside the cloth it overlaps: not moved", n, U.fmt(context, c))
+        said = [MSG.message("{0} {1} out (crossings {2} -> 0)", n, U.fmt(context, r['distance']), r.get('cross_before', 0))
+                if not r.get('ring') else MSG.message("{0} left where it is (clear of the cloth)", n) for n, r in rows.items()]
+        said += [MSG.message("{0} is already {1} outside the cloth it overlaps: not moved", n, U.fmt(context, c))
                  for n, c in already.items()]
         if not rows:
-            self.report({'INFO'}, "; ".join(said))
+            self.report({'INFO'}, MSG.join('; ', said))
             return {'CANCELLED'}
-        self.report({'INFO'}, rpt("Moved outside: {0}", "; ".join(said)))
+        self.report({'INFO'}, MSG.message("Moved outside: {0}", MSG.join('; ', said)))
         return {'FINISHED'}
 
 
 CLASSES = (AC9_OT_SimDetectGuides, AC9_OT_SimPlace, AC9_OT_SimClearPlacement, AC9_OT_SimUnplace, AC9_OT_SimShowPlaced,
-           AC9_OT_SimResetPlaced, AC9_OT_SimUnlinkPair, AC9_OT_SimPair, AC9_OT_SimSetPose,
-           AC9_OT_SimMirrorPose, AC9_OT_SimSwapSides, AC9_OT_SimFlipUpDown, AC9_OT_SimTurnFlat90, AC9_OT_SimMoveOutside,
+           AC9_OT_SimResetPlaced, AC9_OT_SimUnlinkPair, AC9_OT_SimUnpair, AC9_OT_SimPair, AC9_OT_SimSetPose,
+           AC9_OT_SimMirrorPose, AC9_OT_SimSwapSides, AC9_OT_SimFlipUpDown, AC9_OT_SimFitWrap, AC9_OT_SimTurnFlat90, AC9_OT_SimMoveOutside,
            AC9_OT_SimPairPlane, AC9_OT_SimCenterSelect, AC9_OT_SimCenterAlign)
 
 

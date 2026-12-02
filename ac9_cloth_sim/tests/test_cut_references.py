@@ -19,6 +19,46 @@ def side(a, b, direction=1):
 
 
 class CutReferences(unittest.TestCase):
+    def test_two_point_crossing_line_refuses_without_mutation(self):
+        for points in ([[10,40],[90,40]],[[10,40],[40,40],[90,40]]):
+            sp,line=fixture();D.add_internal(sp,'A',points,mirror=False,authored=True)
+            self.assertEqual(D.problems(sp,['A','B']),[]);before=copy.deepcopy(sp)
+            with self.assertRaisesRegex(ValueError,'crosses the cut'):C.cut(sp,'A',line,twins=False)
+            self.assertEqual(sp,before)
+
+    def test_line_touching_cut_and_outer_boundary_remains_in_its_half(self):
+        for points in ([[0,40],[50,40]],[[50,40],[100,40]],[[0,40],[40,40]],[[60,40],[100,40]]):
+            sp,line=fixture();lid=D.add_internal(sp,'A',points,mirror=False,authored=True)
+            self.assertEqual(D.problems(sp,['A','B']),[]);C.cut(sp,'A',line,twins=False)
+            owners=[p for p in sp['pieces'] if any(i['id']==lid for i in p.get('internals',[]))]
+            self.assertEqual(len(owners),1);self.assertEqual(D.internal(owners[0],lid)['pts'],points)
+            self.assertEqual(D.problems(sp,[p['name'] for p in sp['pieces']]),[])
+
+    def test_crossing_grain_baseline_keeps_existing_both_halves_exception(self):
+        sp,line=fixture();lid=D.add_internal(sp,'A',[[0,40],[100,40]],kind='baseline',mirror=False)
+        C.cut(sp,'A',line,twins=False)
+        self.assertEqual(sum(any(i['id']==lid for i in p.get('internals',[])) for p in sp['pieces']),2)
+
+    def test_bent_cut_crosses_a_single_segment_twice(self):
+        for kind in ('line','baseline'):
+            sp=S.new_spec('Bent cut')
+            D.add_polygon(sp,[[0,0],[400,0],[400,400],[0,400]],name='A')
+            line=D.add_internal(sp,'A',[[100,0],[100,90],[230,120],[100,150],[100,400]],mirror=False,authored=True)
+            lid=D.add_internal(sp,'A',[[180,15],[180,350]],kind=kind,mirror=False,authored=True)
+            self.assertEqual(D.problems(sp,['A']),[]);before=copy.deepcopy(sp)
+            if kind=='line':
+                with self.assertRaisesRegex(ValueError,'crosses the cut'):C.cut(sp,'A',line,twins=False)
+                self.assertEqual(sp,before)
+            else:
+                C.cut(sp,'A',line,twins=False)
+                self.assertEqual(sum(any(i['id']==lid for i in p.get('internals',[])) for p in sp['pieces']),2)
+
+    def test_touching_and_overlapping_cut_does_not_cross(self):
+        for points in ([[10,40],[50,40],[10,60]],[[50,20],[50,80]],[[10,20],[50,20],[50,80],[10,80]]):
+            sp,line=fixture();D.add_internal(sp,'A',points,mirror=False,authored=True)
+            self.assertEqual(D.problems(sp,['A','B']),[])
+            C.cut(sp,'A',line,twins=False)
+
     def test_contained_intervals_keep_points_and_owner(self):
         for a,b,direction in ((.1,.4,1),(.6,.9,1),(.9,.6,-1),(.4,.1,-1)):
             with self.subTest(a=a,b=b,direction=direction):

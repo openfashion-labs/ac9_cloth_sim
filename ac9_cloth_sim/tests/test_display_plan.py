@@ -17,7 +17,7 @@ class DisplayPlanContract(unittest.TestCase):
             ({}, 'proxy'),
             ({'unplaced': True}, 'none'),
         ]
-        for state in ('active', 'freeze', 'off_pattern', 'off_all'):
+        for state in S.PIECE_STATES:
             for options, expected_source in cases:
                 with self.subTest(state=state, source=expected_source):
                     pc = {'name': 'A'}
@@ -26,7 +26,7 @@ class DisplayPlanContract(unittest.TestCase):
                     p = DS.plan(spec, **{k: v for k, v in options.items() if k != 'unplaced'})['A']
                     self.assertEqual(p['source'], expected_source)
                     self.assertEqual(p['solid'], state in ('active', 'freeze'))
-                    self.assertEqual(p['dashed'], state in ('off_pattern', 'off_all'))
+                    self.assertEqual(p['dashed'], state == 'off_all')
                     self.assertEqual(p['seams'], state != 'off_all')
                     self.assertEqual(p['missing'], state in ('active', 'freeze') and expected_source in ('proxy', 'none'))
 

@@ -65,11 +65,19 @@ class CarryCoarseToFine(unittest.TestCase):
         self.assertGreater(float(area_ratio(X, FINE_V, FINE_T).min()), 0.1)
 
     def test_from_last_result_uses_the_extending_carry(self):
-        # the Live / Continue start goes through carry_shape with its default (extend), not the clamped mapper
-        import inspect
-        src = inspect.getsource(D._from_last_result)
-        self.assertIn('carry_shape(V, Vr, T, Xr)', src)
-        self.assertTrue(inspect.signature(D.carry_shape).parameters['extend'].default)
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from ac9_cloth_sim import result_reference as RR
+        saved = SimpleNamespace(names=['panel'], index={
+            'flat': COARSE_V, 'F': COARSE_T, 'fp': np.zeros(len(COARSE_T), int), 'offs': [0]},
+            dressed_spec_text=lambda: None, last_shape=lambda **kw: self.Xc * 0.001)
+        with patch.object(RR, 'open_result', return_value=saved):
+            shapes, carried = D._from_last_result('synthetic-read-only',
+                {'names': ['panel'], 'V0': FINE_V}, [np.zeros((len(FINE_V), 3))])
+        self.assertEqual(carried, ['panel'])
+        self.assertEqual(self.squashed(shapes[0]), {})
+        self.assertGreater(np.linalg.norm(shapes[0][2] - shapes[0][1]), 10.0)
+        self.assertGreater(float(area_ratio(shapes[0], FINE_V, FINE_T).min()), 0.1)
 
 
 if __name__ == '__main__':

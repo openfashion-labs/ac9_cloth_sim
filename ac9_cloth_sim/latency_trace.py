@@ -7,6 +7,7 @@ receipt is entry to POST_PIXEL, not a GPU fence or proof of display presentation
 import functools
 import json
 import os
+import subprocess
 from pathlib import Path
 import sys
 import threading
@@ -33,6 +34,9 @@ class Recorder:
         self.stream = None
         self.part = 0
         self.error = None
+        self.disk_process = None
+        self.disk_control = None
+        self.disk_exit_reported = False
         self.main_thread = threading.get_ident()
         self.last_pulse = time.perf_counter()
         self.active = {}
@@ -101,6 +105,7 @@ class Recorder:
 
     def close(self):
         self.stop_event.set()
+        self.stop_disk_observer()
         self.write('session_end')
         with self.lock:
             self.closed = True
@@ -109,6 +114,88 @@ class Recorder:
                     self.stream.close()
                 except (OSError, ValueError) as exc:
                     self.error = str(exc)
+
+    def observe_disks(self, drives):
+        """Start only for an explicitly enabled recorder; no bpy access in the child."""
+        if os.name != 'nt' or self.disk_process is not None:
+            return
+        python = Path(sys.prefix) / 'bin' / 'python.exe'
+        self.disk_control = dict(token=uuid.uuid4().hex, parent=os.getpid(),
+                                 drives=sorted({self.folder.drive.upper(),*drives}))
+        control = self.folder / 'disk.control.json'
+        try:
+            control.write_text(json.dumps(self.disk_control), encoding='utf-8')
+            self.disk_process = subprocess.Popen(
+                [str(python), '-I', str(Path(__file__).with_name('disk_observer.py')),
+                 '--control', str(control), '--token', self.disk_control['token']],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                creationflags=subprocess.CREATE_NO_WINDOW)
+            self.write('disk_observer_spawned', child_pid=self.disk_process.pid,
+                       limitation='disk samples prove readiness; per-process disk attribution unavailable')
+        except (OSError, ValueError) as exc:
+            self.error = str(exc)
+            self.write('disk_observer_error', error=str(exc))
+
+    def stop_disk_observer(self):
+        process, self.disk_process = self.disk_process, None
+        if process is None:
+            return
+        try:
+            self.disk_control['stop'] = True
+            # The observer stops on a missing/unreadable control as well.
+            (self.folder / 'disk.control.json').write_text(json.dumps(self.disk_control), encoding='utf-8')
+        except (OSError, ValueError):
+            try:
+                process.terminate()
+            except OSError:
+                pass
+        def retire():
+            try:
+                process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                try:
+                    process.terminate()
+                    process.wait(timeout=2)
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
+        try:
+            threading.Thread(target=retire, name='AC9 disk observer cleanup', daemon=True).start()
+        except RuntimeError as exc:
+            # Shutdown may reject new threads. Never prevent recorder/Blender cleanup.
+            self.error = str(exc)
+            try:
+                process.terminate()
+            except OSError:
+                pass
+
+    def include_disk(self, drive):
+        if self.disk_process is None or not drive:
+            return
+        drive = drive.upper()
+        if drive not in self.disk_control['drives']:
+            self.disk_control['drives'].append(drive)
+            try:
+                pending = self.folder/'disk.control.pending'
+                pending.write_text(json.dumps(self.disk_control),encoding='utf-8')
+                for attempt in range(3):
+                    try:
+                        os.replace(pending,self.folder/'disk.control.json')
+                        break
+                    except PermissionError:
+                        if attempt == 2:
+                            raise
+                        time.sleep(.005)
+            except OSError as exc:
+                self.error = str(exc)
+
+    def check_disk_observer(self):
+        if self.disk_process is not None and not self.disk_exit_reported:
+            code = self.disk_process.poll()
+            if code is not None:
+                self.disk_exit_reported = True
+                if code:
+                    self.error = 'Disk observer exited: ' + str(code)
+                self.write('disk_observer_exited', code=code)
 
 
 def root():
@@ -123,6 +210,50 @@ def allowed(context=None):
     return bool(prefs and prefs.experimental and getattr(prefs, 'latency_recording', False))
 
 
+CLICKS_NAME = 'clicks.log'        # in the recording session's folder, beside the timing log
+LIFECYCLE_NAME = 'lifecycle'      # the solver lifecycle log's folder in it
+
+
+def _set_related(folder):
+    """The click log and the solver lifecycle log follow this one switch and write into the same recording session's
+    folder (folder None: off)."""
+    from . import click_log
+    from .solver import lifecycle_trace
+    on = folder is not None
+    click_log.set_enabled(on, Path(folder) / CLICKS_NAME if on else None)
+    lifecycle_trace.set_enabled(on, Path(folder) / LIFECYCLE_NAME if on else None)
+
+
+KEEP_DAYS = 7
+
+
+def _prune_worker(timing_root, keep):
+    """Older than KEEP_DAYS: recording sessions (timing, clicks, lifecycle together), and what earlier versions wrote
+    always on to the temporary folder. File operations only."""
+    from . import click_log
+    from .solver import lifecycle_trace
+    try:
+        lifecycle_trace.prune(str(timing_root), keep_days=KEEP_DAYS, keep=keep)
+        lifecycle_trace.prune(lifecycle_trace.LEGACY_PARENT, keep_days=KEEP_DAYS)
+        click_log.prune(click_log.LEGACY_PATH, keep_days=KEEP_DAYS)
+    except Exception:
+        pass
+
+
+def prune_old():
+    """Delete old diagnostic logs on a worker thread (thousands of folders could otherwise hold up startup). The
+    current recording session's folder is kept."""
+    try:
+        keep = []
+        if _recorder is not None:
+            keep.append(str(_recorder.folder))
+        t = threading.Thread(target=_prune_worker, args=(root(), keep), name='ac9-prune-logs', daemon=True)
+        t.start()
+        return t
+    except Exception:
+        return None
+
+
 def sync(_self=None, context=None):
     global _recorder, _draw_handle, _last_error
     if allowed(context):
@@ -131,8 +262,10 @@ def sync(_self=None, context=None):
                 _last_error = None
                 folder = root() / (time.strftime('%Y%m%d_%H%M%S') + '_' + str(os.getpid()) + '_' + uuid.uuid4().hex[:8])
                 _recorder = Recorder(folder)
+                _set_related(folder)
                 import bpy
                 _recorder.write('context', blender=bpy.app.version_string, filepath=bpy.data.filepath)
+                _recorder.observe_disks([Path(sys.prefix).drive.upper(), Path(bpy.data.filepath).drive.upper()])
                 from .solver import lifecycle_trace
                 _recorder.write('related_log', lifecycle_directory=lifecycle_trace.directory())
                 if not bpy.app.background:
@@ -149,6 +282,10 @@ def sync(_self=None, context=None):
 
 def stop():
     global _recorder, _draw_handle, _last_error
+    try:
+        _set_related(None)
+    except Exception:
+        pass
     recorder, _recorder = _recorder, None
     _pending.clear()
     try:
@@ -237,6 +374,7 @@ def _pulse():
     recorder = _recorder
     if recorder is not None:
         recorder.pulse()
+        recorder.check_disk_observer()
     return .2
 
 
@@ -260,10 +398,12 @@ def _load_post(*_args):
     if _recorder is not None:
         import bpy
         _recorder.write('load_end', filepath=bpy.data.filepath)
+        _recorder.include_disk(Path(bpy.data.filepath).drive)
 
 
 def _startup():
     sync()
+    prune_old()
     return None
 
 

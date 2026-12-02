@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+from .i18n import tip
 """Hide a piece in the 3D view only: an eye, apart from its state.
 
 A hidden piece is still simulated, still collides and its seams still pull; it is only not drawn in 3D (its placed
@@ -11,6 +12,7 @@ Kept on the scene, one list per owning Text (saved with the file, undone with Ct
 Name-only files are qualified once at an operation boundary when ownership is unique.
 Nothing here is read by the solver, the recipe or the spec.
 """
+from . import messages as MSG
 import json
 
 import bpy
@@ -141,8 +143,8 @@ class AC9_OT_HidePieces(bpy.types.Operator):
     @classmethod
     def description(cls, context, props):
         if props.unselected:
-            return tx("Hide every piece but the selected ones in the 3D view only (still simulated)")
-        return tx(cls.__doc__)
+            return tip("Hide every piece but the selected ones in the 3D view only (still simulated)")
+        return tip(cls.__doc__)
 
     @classmethod
     def poll(cls, context):
@@ -155,12 +157,18 @@ class AC9_OT_HidePieces(bpy.types.Operator):
         spec = _spec(context)
         picked = set(SEL.pieces(context))
         if spec is None or not picked:
-            self.report({'WARNING'}, "Select pattern pieces in the viewport first")
+            self.report({'WARNING'}, MSG.message("Select pattern pieces in the viewport first"))
             return {'CANCELLED'}
         target = (hideable(spec) - picked) if self.unselected else picked
+        if not self.unselected and picked <= names(context.scene, spec):
+            # every picked piece already hidden: pressed again it shows them (user 2026-11-29)
+            n = set_hidden(context, spec, picked, hide=False)
+            if n:
+                self.report({"INFO"}, MSG.message("{0} piece(s) shown again", n))
+            return {'FINISHED'}
         n = set_hidden(context, spec, target, hide=True)
         if n:
-            self.report({"INFO"}, rpt("{0} piece(s) hidden in 3D (still simulated)", n))
+            self.report({"INFO"}, MSG.message("{0} piece(s) hidden in 3D (still simulated)", n))
         return {'FINISHED'}
 
 
@@ -215,7 +223,7 @@ class AC9_OT_ShowAllPieces(bpy.types.Operator):
                 from . import display_state as DS
                 DS.apply(context, spec)
         if n:
-            self.report({"INFO"}, rpt("{0} piece(s) shown again", n))
+            self.report({"INFO"}, MSG.message("{0} piece(s) shown again", n))
         return {'FINISHED'}
 
 

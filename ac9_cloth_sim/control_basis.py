@@ -79,6 +79,8 @@ def adopt(context, g, selected=None):
         if n in values:
             values[n] = RESULT
     publish(context, g, values)
+    from . import piece_move
+    piece_move.adopted(context, g)
 
 
 def result_names(g, context=None):

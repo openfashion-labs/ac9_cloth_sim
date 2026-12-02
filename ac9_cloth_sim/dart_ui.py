@@ -5,6 +5,7 @@ dart's leg or apex with Edit Pieces, or Move in the seam box) pivots it to the o
 its line (Shift), showing the result under the cursor first; it leaves no corner where the dart was (the seams
 there join up again, user 2026-10-21 B-3). The selected seam's box shows a dart's angle and legs, Move, Fold
 (the mouth folded shut, dotted) and True Mouth (draw_dart_rows)."""
+from . import messages as MSG
 import bpy
 import gpu
 import numpy as np
@@ -68,19 +69,30 @@ class AC9_OT_SimAddDart(bpy.types.Operator):
     piece: bpy.props.StringProperty(options={'HIDDEN'})
     edge: bpy.props.StringProperty(options={'HIDDEN'})
     t: bpy.props.FloatProperty(options={'HIDDEN'})
+    # the Tool tab names the edge and where on it (its middle) instead of the cursor (user 2026-11-29)
+    menu_target: bpy.props.BoolProperty(options={'HIDDEN', 'SKIP_SAVE'})
 
     @classmethod
     def poll(cls, context):
         return store.get(context)[0] is not None
 
     def invoke(self, context, event):
+        if self.menu_target:
+            spec, _ = store.get(context)
+            try:
+                pc = D.piece(spec, self.piece)
+                D.edge_index(pc, self.edge)
+            except (StopIteration, ValueError, KeyError, IndexError):
+                self.report({'WARNING'}, MSG.message("the edge is gone"))
+                return {'CANCELLED'}
+            return T.parameter_open(self, context)
         if not T.AC9_OT_SimPatternDrag.poll(context):
-            self.report({'WARNING'}, "Use it on the flat pattern in a 3D view")
+            self.report({'WARNING'}, MSG.message("Use it on the flat pattern in a 3D view"))
             return {'CANCELLED'}
         spec, outlines = store.get(context)
         h = T.pick(context, spec, outlines, PV.layout_matrix(context), event.mouse_region_x, event.mouse_region_y)
         if not h or h[0] != 'edge':
-            self.report({'WARNING'}, "Point at an edge of the outline")
+            self.report({'WARNING'}, MSG.message("Point at an edge of the outline"))
             return {'CANCELLED'}
         self.piece, self.edge, self.t = h[1], h[2], h[3]
         return T.parameter_open(self,context)
@@ -142,7 +154,7 @@ class AC9_OT_SimAddDart(bpy.types.Operator):
         try:
             sp, _names, out, moved, cut = self._make(spec)
         except (ValueError, StopIteration) as exc:
-            self.report({'WARNING'}, str(exc) or "the edge is gone")
+            self.report({'WARNING'}, MSG.exception_message(exc) or MSG.message("the edge is gone"))
             return {'CANCELLED'}
         type(self)._memo = None
         # the cloth outside the dart did not move: every point of the new pieces is where it was (the seams split at
@@ -150,10 +162,10 @@ class AC9_OT_SimAddDart(bpy.types.Operator):
         same = {p: _identity for p in out}
         msg = T.commit(context, sp, list(out), old_spec=old, rigid=same)
         _select_seam(context, out[self.piece])
-        self.report({'INFO'}, rpt("Dart {0} on {1}", out[self.piece], self.piece)
-                    + (rpt(" ({0} mark(s) moved off its mouth)", moved) if moved else "")
-                    + (rpt("; length cut to {0} mm to fit the piece", round(cut)) if cut else "")
-                    + (rpt("; {0}", msg) if msg else ""))
+        self.report({'INFO'}, MSG.message("Dart {0} on {1}", out[self.piece], self.piece)
+                    + (MSG.message(" ({0} mark(s) moved off its mouth)", moved) if moved else "")
+                    + (MSG.message("; length cut to {0} mm to fit the piece", round(cut)) if cut else "")
+                    + (MSG.message("; {0}", msg) if msg else ""))
         return {'FINISHED'}
 
 
@@ -191,7 +203,7 @@ class AC9_OT_SimMoveDart(bpy.types.Operator):
         if self.piece is not None and self.piece not in VV.pattern_names(context, spec):
             return {'CANCELLED'}
         if dt is None:
-            self.report({'WARNING'}, "Point at a dart's leg or apex, or pick the dart in the Seams list")
+            self.report({'WARNING'}, MSG.message("Point at a dart's leg or apex, or pick the dart in the Seams list"))
             return {'CANCELLED'}
         self.seam = dt['seam']
         _select_seam(context, self.seam)
@@ -338,17 +350,17 @@ class AC9_OT_SimMoveDart(bpy.types.Operator):
         try:
             out, side, turned, maps = self._move(sp, eid, t)
         except (ValueError, StopIteration) as exc:
-            self.report({'WARNING'}, str(exc) or "cannot move there")
+            self.report({'WARNING'}, MSG.exception_message(exc) or MSG.message("cannot move there"))
             return {'CANCELLED'}
         bad = D.problems(sp, list(out))
         if bad:
-            self.report({'WARNING'}, rpt("Not moved: ") + bad[0])
+            self.report({'WARNING'}, MSG.message("Not moved: ") + bad[0])
             return {'CANCELLED'}
         msg = T.commit(context, sp, list(out), old_spec=old, rigid=maps)   # the 3D: the turned part turned back
         _select_seam(context, out[self.piece])
-        how = "slid along its line" if side == 'shift' else tx("{0} side turned", side) + (
-            tx(", {0} internal line(s) with it", turned) if turned else "")
-        self.report({'INFO'}, rpt("Dart moved ({0})", how) + (rpt("; {0}", msg) if msg else ""))
+        how = "slid along its line" if side == 'shift' else MSG.message("{0} side turned", side) + (
+            MSG.message(", {0} internal line(s) with it", turned) if turned else "")
+        self.report({'INFO'}, MSG.message("Dart moved ({0})", how) + (MSG.message("; {0}", msg) if msg else ""))
         return {'FINISHED'}
 
 
@@ -370,14 +382,14 @@ class AC9_OT_SimCloseDart(bpy.types.Operator):
         try:
             out, info = DT.true_dart(sp, piece, dt['seam'])
         except (ValueError, StopIteration) as exc:
-            self.report({'WARNING'}, str(exc) or "cannot close")
+            self.report({'WARNING'}, MSG.exception_message(exc) or MSG.message("cannot close"))
             return {'CANCELLED'}
         bad = D.problems(sp, list(out))
         if bad:
             self.report({'WARNING'}, bad[0])
             return {'CANCELLED'}
         msg = T.commit(context, sp, list(out), old_spec=old)
-        self.report({'INFO'}, info + (rpt("; {0}", msg) if msg else ""))
+        self.report({'INFO'}, info + (MSG.message("; {0}", msg) if msg else ""))
         return {'FINISHED'}
 
 

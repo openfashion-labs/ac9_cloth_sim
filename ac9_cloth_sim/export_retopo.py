@@ -8,6 +8,7 @@ to 0.1 mm. So the Guide here is the last frame with every stitched pair moved on
 leaves them up to a few mm apart), UV = the flat pattern at real scale in meters (the flat-to-real ratio Cloth
 Retopo measures is then 1), Basis = the drape, 'UVMap_Flattened' = the flat pattern.
 """
+from . import messages as MSG
 import json
 import os
 from .i18n import rpt
@@ -208,8 +209,8 @@ class AC9_OT_SimExportRetopo(bpy.types.Operator):
         except Exception as exc:                    # noqa: BLE001 -- a result folder missing a file is said, not raised
             self.report({'ERROR'}, D.refusal(exc))
             return {'CANCELLED'}
-        self.report({'INFO'}, rpt("{0}: {1} verts; seams closed (were up to {2} apart)", ob.name, info['verts'], U.fmt(context, info['stitch_gap_before_mm']))
-                    + (rpt("; set as the Cloth Retopo Guide") if info['linked_to_retopo'] else ""))
+        self.report({'INFO'}, MSG.message("{0}: {1} verts; seams closed (were up to {2} apart)", ob.name, info['verts'], U.fmt(context, info['stitch_gap_before_mm']))
+                    + (MSG.message("; set as the Cloth Retopo Guide") if info['linked_to_retopo'] else ""))
         return {'FINISHED'}
 
 

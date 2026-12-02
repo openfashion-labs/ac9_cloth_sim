@@ -23,6 +23,7 @@ SELF_TOL = 0.5        # mm: a piece is symmetric about its center line when its 
 TWIN_TOL = 0.1        # mm: corners of twins match within this after mirroring (pattern_build.mirror_into's fit)
 LINE_END_ON_EDGE = 1.0  # mm: an internal line's end this close to an outline edge rides on it when the edge moves
 MIN_EDGE = 2.1        # mm: shortest edge allowed (pattern_build merges outline samples closer than MERGE * h = 2.1 mm)
+SELF_MIRROR_KEY = 'self_mirror_peer'  # authored local line IDs, never proximity-inferred on generated offsets
 
 
 # ---------------------------------------------------------------- small helpers
@@ -1170,6 +1171,8 @@ def mirror_copy(spec, name, gap=50.0, x_axis=None, plane='x'):
     by default just right of the piece (mirror_group: right of every piece). What the piece buttons onto (closes_onto) is not copied: mirror_group sets
     the copy's. plane 'y' (front / back, user 2026-11-11): the copy turned upside down above the piece (x_axis is
     then the horizontal line, its y; the Mirror Copy operator then moves the copies beside the originals), and both pieces hold mirror_plane 'y'."""
+    if any(name in p for p in S.pair_relations(spec, any_state=True)):
+        raise ValueError(rpt('A piece belongs to another pattern family'))
     pc = piece(spec, name)
     k = 1 if plane == 'y' else 0
     if x_axis is None:
@@ -1184,9 +1187,17 @@ def mirror_copy(spec, name, gap=50.0, x_axis=None, plane='x'):
         q[:, k] = 2 * x_axis - q[:, k]
         return q
     edges = mirrored_edges(pc['edges'], M)            # mirroring turns the outline clockwise: run it backwards
-    fam =pc.get('family') or pc.get('bom', {}).get('family') or pc['name']
+    if pc.get('pair_detached'):
+        used = {family_of(p) for p in spec['pieces']}
+        fam = pc['name']
+        while fam in used:
+            fam += '_pair'
+        pc.pop('pair_detached', None)
+        pc.pop('pattern_unlinked', None)
+    else:
+        fam = family_of(pc) or pc['name']
     pc['family'] = fam
-    cp = {k: v for k, v in pc.items() if k not in ('edges', 'internals', 'name', 'bom', 'mirrored', 'closes_onto')}
+    cp = {k: v for k, v in pc.items() if k not in ('edges', 'internals', 'name', 'bom', 'mirrored', 'closes_onto', 'material_frame', 'pattern_unlinked', 'pair_detached')}
     from . import fold_hand as FH
     internals = []
     for it in pc.get('internals', []):
@@ -1215,14 +1226,17 @@ def mirror_copy(spec, name, gap=50.0, x_axis=None, plane='x'):
 
 
 def family_of(pc):
-    return pc.get('bom', {}).get('family') or pc.get('family')
+    return pc.get('family') or pc.get('bom', {}).get('family')
 
 
 def has_partner(spec, name):
     """Another piece shares name's family, On or Off: name has its mirrored twin already (twin_of misses an Off
     twin, and a third copy would end the family's pair)."""
+    if any(name in p for p in S.pair_relations(spec, any_state=True)):
+        return True
     f = family_of(piece(spec, name))
-    return bool(f) and any(family_of(p) == f for p in spec['pieces'] if p['name'] != name)
+    return (not piece(spec, name).get('pair_detached') and bool(f)
+            and any(family_of(p) == f and not p.get('pair_detached') for p in spec['pieces'] if p['name'] != name))
 
 
 def mirror_group(spec, names, gap=50.0, plane='x'):
@@ -1323,14 +1337,18 @@ def _transform_material_points(spec, name, transform):
 def transform_piece(spec, name, deg=0.0, shift=(0.0, 0.0), center=None, spin=False):
     """Move a whole piece in the layout: rotate by deg about center (its bbox center by default), then shift (mm).
     Its outline, handles, internal lines and placement anchor move together; the shape does not change, nor does any
-    seam or fold (they refer to edge ids and fractions). spin: a turn the user gave it in the layout, kept in its
-    placement ('spin', core/spec.spun) so that where it is placed in 3D does not turn (user 2026-11-11). Returns the
+    seam or fold (they refer to edge ids and fractions). spin marks an explicit editor G/R: its material
+    correspondence is persisted; placement spin cancels only subsequent layout rotation. Returns the
     rigid map (R, t), new = R @ old + t."""
     pc = piece(spec, name)
     c = piece_center(pc) if center is None else np.asarray(center, float)
     a = np.radians(deg)
     R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
     t = c - R @ c + np.asarray(shift, float)
+
+    if spin and (abs(deg) > 1e-9 or np.max(np.abs(t)) > 1e-9):
+        from . import material_frame as MF
+        MF.record(pc, R, t, deg)
 
     def f(P):
         return _r(np.asarray(P, float).reshape(-1, 2) @ R.T + t)
@@ -1344,8 +1362,9 @@ def transform_piece(spec, name, deg=0.0, shift=(0.0, 0.0), center=None, spin=Fal
     pl = spec.get('placement', {}).get(name)
     if pl and 'anchor' in pl:
         pl['anchor'] = f([pl['anchor']])[0]
+        # Preserve the saved baseline; never migrate an old frame angle into spin.
         if spin and abs(deg) > 1e-9:
-            pl['spin'] = round((float(pl.get('spin', 0.0)) + deg + 180.0) % 360.0 - 180.0, 6)
+            pl['spin'] = round(float(pl.get('spin', 0.0)) + deg, 6)
     if pc.get('mirror_axis') or pc.get('mirror_edit'):   # the center line turns with it (user 2026-10-27)
         ax = pc.get('mirror_axis') or [*outline_centroid(pc), 0.0]
         q = R @ np.asarray(ax[:2], float) + t
@@ -1491,7 +1510,7 @@ def transform_group(spec, pieces=(), lines=(), deg=0.0, k=(1.0, 1.0), shift=(0.0
     return list(dict.fromkeys(changed)), (rigid if not scaled and not jobs and not connected_changed else None)
 
 
-DUP_SKIP = ('name', 'bom', 'family', 'mirrored', 'closes_onto')
+DUP_SKIP = ('name', 'bom', 'family', 'mirrored', 'closes_onto', 'material_frame')
 
 
 def duplicate_group(spec, names, gap=50.0):
@@ -1848,8 +1867,16 @@ def self_mirror_line(pc, lid):
         return None, 0
     it = internal(pc, lid)
     P = self_reflect(pc)(it['pts'])
+    if SELF_MIRROR_KEY in it:
+        peer = next((x for x in pc.get('internals', []) if x['id'] == it[SELF_MIRROR_KEY]), None)
+        if (peer is None or peer.get(SELF_MIRROR_KEY) != lid or peer.get('kind') == 'baseline'
+                or bool(peer.get('closed')) != bool(it.get('closed'))):
+            return None, 0
+        w = _line_mirrors_onto(P, peer['pts'], it.get('closed'))
+        return (peer['id'], w) if w else (None, 0)
     for x in sorted(pc.get('internals', []), key=lambda x: x['id'] != lid):
-        if x.get('kind') == 'baseline' or bool(x.get('closed')) != bool(it.get('closed')):
+        if (SELF_MIRROR_KEY in x or x.get('kind') == 'baseline'
+                or bool(x.get('closed')) != bool(it.get('closed'))):
             continue
         w = _line_mirrors_onto(P, x['pts'], it.get('closed'))
         if w:
@@ -1871,11 +1898,29 @@ def mirror_lines(spec, name, lid):
         pb = piece(spec, tl[0])
         Mt = mirror_fn(pa, pb)
         out.append((tl[0], tl[1], Mt))
+        from . import internal_sync as IS
+        if ms is not None and ms != lid and IS.KEY in internal(pa, ms):
+            peer = twin_line(spec, name, ms)
+            if peer:
+                Ms = self_reflect(pa)
+                out.append((peer[0], peer[1], lambda q, Mt=Mt, Ms=Ms: Mt(Ms(q))))
         m2, _ = self_mirror_line(pb, tl[1])
         if m2 is not None and m2 != tl[1]:
             Ms = self_reflect(pb)
             out.append((tl[0], m2, lambda q, Mt=Mt, Ms=Ms: Ms(Mt(q))))
-    return out
+            if IS.KEY in internal(pb, m2):
+                back = twin_line(spec, tl[0], m2)
+                if back:
+                    Mi = mirror_fn(pb, pa)
+                    out.append((back[0], back[1], lambda q, Mt=Mt, Ms=Ms, Mi=Mi: Mi(Ms(Mt(q)))))
+    seen = set()
+    unique = []
+    for target in out:
+        key = target[:2]
+        if key not in seen:
+            seen.add(key)
+            unique.append(target)
+    return unique
 
 
 def carry_fold(spec, name, lid, tls=None):
@@ -1979,14 +2024,14 @@ def add_internal(spec, name, P, kind='line', closed=False, mirror=True, authored
     if mirror and symmetric_edit(pc) is not None:
         Q = self_reflect(pc)(P)
         lid = add_internal(spec, name, P, kind, closed, mirror=False, authored=authored)
+        mid = None
         if not _line_mirrors_onto(np.asarray(internal(pc, lid)['pts'], float), Q, closed):
             from . import fold_hand as FH
             mid = add_internal(spec, name, Q, kind, closed, mirror=False, authored=authored)
             FH.carry(internal(pc, lid), internal(pc, mid), self_reflect(pc))   # its A the mirror image of lid's A
         from . import internal_sync as IS
         IS.new_peer(spec, name, lid)
-        ms = self_mirror_line(pc, lid)[0]
-        if ms and ms != lid:IS.new_peer(spec, name, ms)
+        if mid is not None:IS.new_peer(spec, name, mid)
         return lid
     used = {it['id'] for it in pc.get('internals', [])}
     k = len(used) + 1
@@ -2036,19 +2081,20 @@ def _seg_hits(A, B, P, Q):
     return u[ok & (v >= -1e-9) & (v <= 1 + 1e-9)]
 
 
-def offset_line(pc, eids, dist):
+def offset_line(pc, eids, dist, *, editable=False):
     """The points of an internal line parallel to the outline edges eids (one run next to each other) `dist` mm inside
     the piece, its ends run on (or cut back) to where they meet the outline (user 2026-10-27: an internal line as the
     other tool makes it, from an outline edge). Raises ValueError where it does not fit."""
     if dist <= 0:
         raise ValueError(rpt("the distance must be above 0"))
     ks = [edge_index(pc, e) for e in eids]
-    P = np.vstack([np.asarray(pc['edges'][k]['pts'], float)[:-1] for k in ks]
-                  + [np.asarray(pc['edges'][ks[-1]]['pts'], float)[-1:]])
-    return _offset(pc, P, dist, 1.0 if signed_area(S.Outline(pc).B) > 0 else -1.0, True)
+    from . import parallel_curve as OC
+    source=[(pc['edges'][k]['pts'],pc['edges'][k].get('ctrl')) for k in ks]
+    geometry=OC.build(pc,source,dist*(1.0 if signed_area(S.Outline(pc).B)>0 else -1.0),True)
+    return geometry if editable else np.asarray(geometry['pts'],float)
 
 
-def offset_internal(pc, line_id, dist, side=1.0, extend=True):
+def offset_internal(pc, line_id, dist, side=1.0, extend=True, *, editable=False):
     """The points of a line parallel to internal line line_id, `dist` mm to its left (side 1) or right (side -1) as
     it runs from its start; extend: its ends run on (or cut back) to the outline, else as long as the line (user
     2026-11-11: a parallel line from an internal line too). Raises ValueError where it does not fit."""
@@ -2057,14 +2103,54 @@ def offset_internal(pc, line_id, dist, side=1.0, extend=True):
     it = internal(pc, line_id)
     if it.get('closed'):
         raise ValueError(rpt("a closed shape has no parallel line"))
-    return _offset(pc, np.asarray(it['pts'], float), dist, float(side), extend, rpt("that line"))
+    from . import iline as IL, parallel_curve as OC
+    _,C,_,own=IL.shape(it)
+    if own or IL.editable(it):source=list(zip(IL.span_points(it),C))
+    else:source=[(it['pts'],None)]
+    geometry=OC.build(pc,source,dist*float(side),extend)
+    return geometry if editable else np.asarray(geometry['pts'],float)
 
 
-def _offset(pc, P, dist, sgn, extend, what=None):
+def add_offset_internal(spec, name, geometry):
+    """Publish a sampled offset with logical vertices on all mirrored counterparts."""
+    from . import internal_sync as IS
+    before = {(p['name'], it['id']) for p in spec['pieces'] for it in p.get('internals', [])}
+    lid = add_internal(spec, name, geometry['pts'])
+    src = internal(piece(spec, name), lid)
+    src.update(copy.deepcopy(geometry))
+    # add_internal creates counterparts before the authored shape is available.
+    # Copy after authoring so the first draw, not just a later edit, has vertices.
+    pc = piece(spec, name)
+    local = [it for it in pc.get('internals', []) if (name, it['id']) not in before]
+    if len(local) == 2:
+        local[0][SELF_MIRROR_KEY], local[1][SELF_MIRROR_KEY] = local[1]['id'], local[0]['id']
+    for dst in local:
+        if dst['id'] != lid:
+            IS.copy_geometry(src, dst, self_reflect(pc))
+    peers = []
+    for origin in local:
+        if IS.KEY not in origin:
+            continue
+        # new_peer binds an exact token; the reflected local line has its own
+        # counterpart and must not receive the original local line's geometry.
+        peer = IS.match(spec, name, origin['id'])
+        if peer is not None and peer not in before:
+            other, ident = peer
+            dst = internal(piece(spec, other), ident)
+            IS.copy_geometry(origin, dst, mirror_fn(pc, piece(spec, other)))
+            peers.append(dst)
+    if len(local) == 2 and len(peers) == 2:
+        peers[0][SELF_MIRROR_KEY], peers[1][SELF_MIRROR_KEY] = peers[1]['id'], peers[0]['id']
+    return lid
+
+
+def _offset(pc, P, dist, sgn, extend, what=None, *, nodes=None):
     """P (a polyline, mm) offset dist mm to the side sgn * its left; extend: the ends run on or cut back to the
     outline, the stretch round the middle kept."""
     what = what or rpt("that edge")
     keep = np.r_[True, np.linalg.norm(np.diff(P, axis=0), axis=1) > 1e-6]
+    if nodes is not None:
+        node_ids = sorted(set((np.cumsum(keep) - 1)[np.asarray(nodes, int)].tolist()))
     P = P[keep]
     if len(P) < 2:
         raise ValueError(rpt("the edge is too short"))
@@ -2079,7 +2165,7 @@ def _offset(pc, P, dist, sgn, extend, what=None):
     if not extend:
         if len(Q) > 2 and _dist_to_polyline(Q[len(Q) // 2:len(Q) // 2 + 1], P)[0] < 0.5 * dist:
             raise ValueError(rpt("{0} bends too tightly for a line {1} away", what, len_text(dist)))
-        return Q
+        return _offset_shape(Q, node_ids) if nodes is not None else Q
     # run the ends on along their direction, then keep the stretch between the outline crossings round its middle
     B = S.Outline(pc).B
     Ps, Qs = B, np.roll(B, -1, 0)
@@ -2106,11 +2192,32 @@ def _offset(pc, P, dist, sgn, extend, what=None):
         ab = b - a
         if abs(ab[0] * (out[i] - a)[1] - ab[1] * (out[i] - a)[0]) / max(np.linalg.norm(ab), 1e-12) > 1e-3:
             kept.append(i)
-    out = out[kept + [len(out) - 1]]
+    legacy_kept = kept + [len(out) - 1]
+    legacy_out = out[legacy_kept]
     # it must lie dist mm from the edge (a tight curve folds the offset over itself)
-    if _dist_to_polyline(out[len(out) // 2:len(out) // 2 + 1], P)[0] < 0.5 * dist:
+    if _dist_to_polyline(legacy_out[len(legacy_out) // 2:len(legacy_out) // 2 + 1], P)[0] < 0.5 * dist:
         raise ValueError(rpt("{0} bends too tightly for a line {1} away", what, len_text(dist)))
-    return out
+    if nodes is None:
+        return legacy_out
+    stations = cum[1:-1][node_ids]
+    protected = {0, len(out) - 1}
+    for station in stations:
+        if lo + 1e-6 < station < hi - 1e-6:
+            # ss contains these exact stations; no spatial nearest-point search
+            # which could jump to another branch of a hairpin.
+            protected.add(int(np.searchsorted(ss, station)))
+    chosen = sorted(set(legacy_kept) | protected)
+    ids = [j for j, i in enumerate(chosen) if i in protected]
+    return _offset_shape(out[chosen], ids)
+
+
+def _offset_shape(P, nodes):
+    """Retain the exact offset samples; curve conversion is an explicit C edit."""
+    from . import iline as IL
+    it = {}
+    parts = [P[a:b + 1] for a, b in zip(nodes, nodes[1:])]
+    IL.set_spans(it, parts, [None] * len(parts))
+    return it
 
 
 def internal_mesh_notes(spec, name, h, lids=None):
@@ -2302,6 +2409,103 @@ def _ids_along(old, new):
     cost = [float(np.linalg.norm(np.roll(A, -r, axis=0) - Bn, axis=1).sum()) for r in range(n)]
     r = int(np.argmin(cost))
     return [old[(j + r) % n]['id'] for j in range(n)]
+
+
+def unlink_pattern_pair(spec, name, other, *, forget=False):
+    """Keep geometry and BOM provenance; stop shape propagation, optionally forgetting the relationship."""
+    if not any(set(p) == {name, other} for p in S.pair_relations(spec, any_state=True)):
+        raise ValueError(rpt('Select a pair before restoring symmetry'))
+    for pc in spec['pieces']:
+        if pc['name'] in (name, other):
+            pc['pattern_unlinked'] = True
+            if forget:
+                pc['pair_detached'] = True
+                pc.pop('placement_unlinked', None)
+                spec.get('placement', {}).get(pc['name'], {}).pop('unlinked', None)
+    spec['pairs'] = [p for p in spec.get('pairs', []) if not {name, other}.intersection(p)]
+    if not forget and not any(set(p) == {name, other} for p in S.pair_relations(spec, any_state=True)):
+        spec['pairs'].append([name, other])
+    return [name, other]
+
+
+def restore_pair(spec, name, other):
+    """Keep one outline and restore its mate in place, without deleting either ID.
+
+    As with single-piece Symmetrize, internal lines and settings retain their
+    own identity. An incompatible retained line refuses the entire operation.
+    """
+    if spec.get('symmetry') == 'off':
+        raise ValueError(rpt('Pair links are paused by the garment symmetry setting'))
+    related = S.pair_relations(spec, any_state=True)
+    if name == other or not any(set(p) == {name, other} for p in related):
+        raise ValueError(rpt('Select a pair before restoring symmetry'))
+    if any({name, other}.intersection(p) and set(p) != {name, other} for p in related):
+        raise ValueError(rpt('A piece belongs to another pattern family'))
+    candidate = copy.deepcopy(spec)
+    pa, pb = piece(candidate, name), piece(candidate, other)
+    if len(pa['edges']) != len(pb['edges']) and any(
+            side.get('piece') == other for zipper in candidate.get('zippers', [])
+            for side in (zipper.get('a', {}), zipper.get('b', {}))):
+        raise ValueError(rpt('The zipper edges cannot be matched to the restored outline'))
+    fresh_family = False
+    for pc in (pa, pb):
+        family = family_of(pc)
+        if family and any(family_of(p) == family and p['name'] not in (name, other)
+                          for p in candidate['pieces']):
+            # Family/BOM provenance can outlive Unpair and a subsequent Pair.
+            # Only current relationships above are conflicts; isolate the new
+            # shape family from former partners without changing their data.
+            fresh_family = True
+    family = family_of(pa) or family_of(pb) or name
+    if fresh_family:
+        used = {family_of(p) for p in candidate['pieces']}
+        family = name
+        while family in used:
+            family += '_pair'
+    for pc in (pa, pb):
+        pc['family'] = family
+        pc.pop('pattern_unlinked', None)
+        pc.pop('pair_detached', None)
+    pb['mirrored'] = not pa.get('mirrored', False)
+    match_twin(candidate, name)
+    # The rebuilt outline keeps the target's edge IDs where correspondence is
+    # known. Notches copied from the source must use those target IDs too.
+    edge_map = {a['id']: b['id'] for a, b in zip(reversed(pa['edges']), pb['edges'])}
+    pb['notches'] = [dict(n, edge=edge_map[n['edge']], t=round(1-float(n['t']), 6))
+                     for n in pa.get('notches', [])]
+    from . import cut as CUT, dart as DT
+    region = S.Outline(pb).B
+    boundary = np.vstack([region, region[0]])
+    def keep_material_points(points):
+        points = np.asarray(points, float)
+        if not (DT._inside(region, points) | (_dist_to_polyline(points, boundary) <= 1e-6)).all():
+            raise ValueError(rpt('The restored outline would leave an attachment outside the piece'))
+        return points.tolist()
+    _transform_material_points(candidate, other, keep_material_points)
+    for line in pb.get('internals', []):
+        points = np.asarray(line['pts'], float)
+        if line.get('closed') and len(points) and np.linalg.norm(points[-1]-points[0]) > 1e-9:
+            points = np.vstack([points, points[0]])
+        samples = CUT._side_samples(boundary, points)
+        inside = DT._inside(region, samples) | (_dist_to_polyline(samples, boundary) <= 1e-6)
+        if line.get('kind') not in ('grain', 'baseline') and not inside.all():
+            raise ValueError(rpt('The restored outline would leave an internal line outside the piece'))
+    bad = problems(candidate, [name, other]) + S.check(candidate)
+    if bad:
+        raise ValueError(bad[0])
+    candidate['pairs'] = [p for p in candidate.get('pairs', []) if set(p) != {name, other}]
+    # Unlinked editing can remove one of a line's stored counterparts. Keep the
+    # surviving line editable, without inventing a missing line on the other side.
+    from . import internal_sync as IS
+    left = {it.get(IS.KEY) for it in pa.get('internals', []) if it.get(IS.KEY)}
+    right = {it.get(IS.KEY) for it in pb.get('internals', []) if it.get(IS.KEY)}
+    for pc in (pa, pb):
+        for it in pc.get('internals', []):
+            if it.get(IS.KEY) not in left.intersection(right):
+                it.pop(IS.KEY, None)
+    spec.clear()
+    spec.update(candidate)
+    return [name, other]
 
 
 def match_twin(spec, name):

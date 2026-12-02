@@ -43,6 +43,36 @@ def _near_line(P, Q, tol):
     return d.min(1) < tol
 
 
+def _side_samples(cut, line):
+    """Sample every open interval between intersections, including collinear overlaps.
+
+    A bent cut can cross one authored segment twice while its ends and midpoint stay in one half.
+    """
+    samples = list(line)
+    p = cut[:-1]
+    w = cut[1:] - p
+    for a, b in zip(line[:-1], line[1:]):
+        v = b - a
+        vv = float(v @ v)
+        if vv < 1e-20:
+            continue
+        d = p - a
+        den = v[0] * w[:, 1] - v[1] * w[:, 0]
+        tol = 1e-10 * np.maximum(np.linalg.norm(w, axis=1) * np.sqrt(vv), 1.0)
+        regular = np.abs(den) > tol
+        t = np.divide(d[:, 0] * w[:, 1] - d[:, 1] * w[:, 0], den,
+                      out=np.zeros(len(den)), where=regular)
+        u = np.divide(d[:, 0] * v[1] - d[:, 1] * v[0], den,
+                      out=np.zeros(len(den)), where=regular)
+        cuts = [0.0, 1.0] + list(t[regular & (t > 0) & (t < 1) & (u >= -1e-10) & (u <= 1 + 1e-10)])
+        collinear = ~regular & (np.abs(d[:, 0] * v[1] - d[:, 1] * v[0]) <= tol)
+        for start, step in zip(d[collinear], w[collinear]):
+            cuts.extend(float(np.clip(q @ v / vv, 0, 1)) for q in (start, start + step))
+        cuts = sorted(set(cuts))
+        samples.extend(a + v * ((lo + hi) / 2) for lo, hi in zip(cuts[:-1], cuts[1:]) if hi - lo > 1e-12)
+    return np.asarray(samples, float)
+
+
 def _interval_parts(ol, side, arc_ids):
     """Resolve every nonempty part, including intervals crossing the outline origin."""
     start, span = ol.s_of(*side['from']), ol.span(side)
@@ -266,12 +296,15 @@ def _cut_one(spec, name, line_id, new_name, keep_point=None):
         if not len(Q):
             line_half[jt['id']] = keep
             continue
-        if len(Q) > 1 and not jt.get('closed'):
-            # its inner points and the middles of its segments: the ends of a line drawn from outline to outline lie
-            # on the outline, either half (a symmetric piece's center line, 2026-10-27)
-            Q = np.vstack([Q[1:-1], 0.5 * (Q[:-1] + Q[1:])])
+        if len(Q) > 1:
+            if jt.get('closed') and not np.array_equal(Q[0], Q[-1]):
+                Q = np.vstack([Q, Q[0]])
+            Q = _side_samples(P, Q)
         free = ~_near_line(P, Q, ON_LINE_MM)
-        ins = DT._inside(regions[keep], Q[free]) if free.any() else np.ones(1, bool)
+        region = regions[keep]
+        # Outer-boundary endpoints belong to their half as well as its interior.
+        ins = (DT._inside(region, Q[free]) | _near_line(np.vstack([region, region[0]]), Q[free], ON_LINE_MM)
+               if free.any() else np.ones(1, bool))
         if ins.all():
             line_half[jt['id']] = keep
         elif not ins.any():

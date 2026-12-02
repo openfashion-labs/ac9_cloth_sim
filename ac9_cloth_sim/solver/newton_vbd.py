@@ -2330,6 +2330,33 @@ R = int(cfg.get('filter_rings', 0))      # 0: only the stitched vertex; 1: its o
 vfilter = {}
 R_int = int(cfg.get('internal_filter_rings', R))   # for seams ending on a piece's inside (pockets on panels)
 GATE_ROWS = []                           # per stitch: [(vertex, triangles)] its exemption adds (cfg stitch_gate_mm)
+# Several layers sewn on one line (2026-12-02, experiments/op_waist_gather_2026-12-02): two overlapping plackets sewn to
+# the same points of a waistband. Each placket was stitched to the band but not to the other at those points, so the
+# exemption above left their contact on: the stitches pulled both to one point while the contact pushed them a cloth
+# thickness apart, and the centre front never came to rest (it climbed 40 mm into an inverted V and kept moving).
+# Stitches join points into groups (directly or through a third piece); a pair in a group of 3+ points that no stitch
+# joins directly gets the exemption too, at ring 0 only (cfg 'stitch_group_rings'): the stitch rings (2) on these pairs
+# let a skirt's top edge slip under its band at the 4-piece corner in 2 of 5 runs (0 of 5 before); at ring 0, 5 of 5
+# looked as before. On the dress the centre front then stays still (0.00 mm/frame, 2 of 2). cfg 'stitch_group_filter'
+# false = the old exemption.
+E_FILT = [(int(a), int(b)) for a, b in E]      # the stitches, then the added pairs (index >= len(E))
+_GRP_EXTRA = []
+_RG = int(cfg.get('stitch_group_rings', 0))
+if cfg.get('stitch_group_filter', True):
+    if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from stitch_groups import stitch_group_pairs as _stitch_group_pairs
+    _GRP_EXTRA, _grp_info = _stitch_group_pairs(
+        E_FILT, None if cfg.get('bind_filter', False) else (lambda a, b: (a, b) in RT_LOCAL or (b, a) in RT_LOCAL))
+    E_FILT = E_FILT + _GRP_EXTRA
+    log['stitch_group_filter'] = dict(_grp_info, rings=_RG)
+for a, b in _GRP_EXTRA:
+    for u, w in ((a, b), (b, a)):
+        us = {u} | (ring[u] if _RG >= 1 else set())
+        ws = {w} | (ring[w] if _RG >= 1 else set())
+        tris = set(t for x in ws for t in tri_of[x])
+        for x in us:
+            vfilter.setdefault(x, set()).update(tris)
 for a, b in E:
     GATE_ROWS.append([])
     if not cfg.get('bind_filter', False) and ((int(a), int(b)) in RT_LOCAL or (int(b), int(a)) in RT_LOCAL):
@@ -2363,8 +2390,8 @@ if cfg.get('stitch_edge_filter') and model.edge_count:
                 _v2e[_p].append(_e)
             if 0 <= _q < len(X0):
                 _v2e[_q].append(_e)
-    for a, b in E:
-        Rs = R_int if (interior[a] or interior[b]) else R
+    for _i, (a, b) in enumerate(E_FILT):
+        Rs = (R_int if (interior[a] or interior[b]) else R) if _i < len(E) else _RG
         for u, w in ((int(a), int(b)), (int(b), int(a))):
             us = {u} | (ring[u] if Rs >= 1 else set())
             ws = {w} | (ring[w] if Rs >= 1 else set())
@@ -2378,8 +2405,8 @@ if cfg.get('stitch_edge_filter') and model.edge_count:
     # w's set of one stitch (pants crossings 8-14 -> 658-686 and Dress reporting them, 96-100 % of them such pairs,
     # experiments/bend_hyst_2026-10-18/cross_where.py)
     SEAM_TRI = {}
-    for _k, (a, b) in enumerate(E):
-        Rs = R_int if (interior[a] or interior[b]) else R
+    for _k, (a, b) in enumerate(E_FILT):
+        Rs = (R_int if (interior[a] or interior[b]) else R) if _k < len(E) else _RG
         for _sd, x0 in enumerate((int(a), int(b))):
             for x in {x0} | (ring[x0] if Rs >= 1 else set()):
                 for t_ in tri_of[x]:
@@ -2458,6 +2485,11 @@ if BOUND_COUPLING and cfg.get('one_layer_self_contact', _ol_contact_default) and
     _fold_pieces = np.where(np.isin(v_piece[sel], [pat_names.index(g['piece']) for g in OL]), v_piece[sel], -1)
     log['one_layer_contact_restored'] = _NRF_fold.restore_fold_contacts(
         solver.trimesh_collision_detector, _fold_bound, _fold_pieces, vfilter, efilter)
+# cfg 'edge_filter_symmetric' (default on, 2026-12-02): the edge-edge filter is made symmetric on its final table, or a
+# contact listed from one edge only pushes that edge with nothing pushing back (nring_filter.symmetrize_edge_filter)
+if cfg.get('edge_filter_symmetric', True) and cfg.get('self_contact', True) and getattr(solver, 'trimesh_collision_detector', None) is not None:
+    import nring_filter as _NRF_sym
+    log['edge_filter_symmetric'] = _NRF_sym.symmetrize_edge_filter(solver.trimesh_collision_detector)
 log['friction_epsilon'] = float(solver.friction_epsilon)
 # cfg 'fric_anchor' (2026-10-18, sew-rethink; Fable REVIEW_fable_energy_convergence T1): the body friction measures the
 # slip from an anchor kept per particle across substeps (Cundall-Strack) instead of from the substep's start, so a
@@ -5816,8 +5848,8 @@ for f in range(_RESUME_FRAME + 1, frames + 1):
         except OSError:
             pass
         # cfg 'live' (Live, user 2026-10-07: runs until stopped): the stop is its normal end
+        log['stopped_at'] = f
         if cfg.get('live'):
-            log['stopped_at'] = f
             _trace('checkpoint_begin', frame=f)
             try:
                 from live_checkpoint import save as _save_live_checkpoint

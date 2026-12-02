@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Blend across a seam (core/blend.py), a sub-panel of Seams: the kink at each end of the active seam (the two pieces
 laid together along it), and Blend to make the edges going on past that end run on in line."""
+from . import messages as MSG
 import bpy
 from .i18n import CTX, rpt, tx
 
@@ -40,14 +41,14 @@ class AC9_OT_SimBlend(bpy.types.Operator):
         try:
             ch, k0, k1, msg = BL.blend(sp, sm['id'], self.end)
         except (ValueError, StopIteration, KeyError) as exc:
-            self.report({'WARNING'}, str(exc) or "cannot blend there")
+            self.report({'WARNING'}, MSG.exception_message(exc) or MSG.message("cannot blend there"))
             return {'CANCELLED'}
         bad = D.problems(sp, ch)
         if bad:
-            self.report({'WARNING'}, rpt("Not blended: ") + bad[0])
+            self.report({'WARNING'}, MSG.message("Not blended: ") + bad[0])
             return {'CANCELLED'}
         carry = T.commit(context, sp, ch, old_spec=old)
-        self.report({'INFO'}, rpt("{0} {1}: kink {2:.1f} -> {3:.1f} deg", sm['id'], self.end, k0, k1) + (rpt("; {0}", carry) if carry else ""))
+        self.report({'INFO'}, MSG.message("{0} {1}: kink {2:.1f} -> {3:.1f} deg", sm['id'], self.end, k0, k1) + (MSG.message("; {0}", carry) if carry else ""))
         return {'FINISHED'}
 
 

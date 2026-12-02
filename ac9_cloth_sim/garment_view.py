@@ -12,6 +12,7 @@ through another piece's vertices).
 Whoever reads the garment's result asks here first (fits / ensure_fits) instead of trusting ac9_job: when the folder
 does not describe the mesh, the run goes on from the mesh (dress.job_from_mesh), as for a .blend whose folder is lost.
 """
+from . import messages as MSG
 _fit_cache = {}
 NOTES = []           # lines for the press that made a folder from the mesh (dress.AC9_OT_SimDress reports them)
 
@@ -154,9 +155,9 @@ class AC9_OT_UseShownGarment(bpy.types.Operator):
         invalidate()
         overlay.invalidate()
         if not line:
-            self.report({'WARNING'}, rpt("The shown garment could not be read as a result"))
+            self.report({'WARNING'}, MSG.message("The shown garment could not be read as a result"))
             return {'CANCELLED'}
-        self.report({'INFO'}, rpt("The next run starts from the garment as shown"))
+        self.report({'INFO'}, MSG.message("The next run starts from the garment as shown"))
         return {'FINISHED'}
 
 
@@ -171,9 +172,9 @@ class AC9_OT_CheckShapes(bpy.types.Operator):
         from .i18n import rpt
         lines = check_lines(context, store.get(context)[0])
         if not lines:
-            self.report({'INFO'}, rpt("No start-shape warnings found"))
+            self.report({'INFO'}, MSG.message("No start-shape warnings found"))
         for level, ln, args in lines:
-            self.report({level}, rpt(ln, *args))
+            self.report({level}, MSG.message(ln, *args))
         return {'FINISHED'}
 
 
@@ -195,9 +196,9 @@ class AC9_OT_RecheckGarmentOwner(bpy.types.Operator):
         display_state._sync_all()
         count = len(legacy_garment.notices(context))
         if count:
-            self.report({'WARNING'}, rpt("Ownership is still unclear for {0} garment result(s)", count))
+            self.report({'WARNING'}, MSG.message("Ownership is still unclear for {0} garment result(s)", count))
         else:
-            self.report({'INFO'}, rpt("Garment ownership checked; {0} result(s) linked", len(bound)))
+            self.report({'INFO'}, MSG.message("Garment ownership checked; {0} result(s) linked", len(bound)))
         return {'FINISHED'}
 
 

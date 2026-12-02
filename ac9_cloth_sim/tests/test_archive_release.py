@@ -3,6 +3,8 @@ import ast
 from pathlib import Path
 from types import SimpleNamespace as NS
 import unittest
+from message_fixture import load_messages
+MSG = load_messages()
 
 
 class Object(dict):
@@ -19,7 +21,7 @@ class ArchiveRelease(unittest.TestCase):
         self.J=NS(_EPOCH=1,finish=lambda *a,**kw:self.calls.append((a,kw)),capture=lambda *a:dict(accepted=True))
         self.bpy=NS(context=self.context,data=NS(objects={'cloth':self.obj}),
                     app=NS(timers=NS(register=lambda fn,**kw:self.timers.append(fn))))
-        ns=dict(JA=self.J,bpy=self.bpy,tx=lambda s,*a:s.format(*a),_trace=lambda *a,**kw:None)
+        ns=dict(JA=self.J,bpy=self.bpy,MSG=MSG,tx=lambda s,*a:s.format(*a),_trace=lambda *a,**kw:None)
         exec(compile(ast.Module(body=methods,type_ignores=[]),'<real release methods>','exec'),ns)
         self.lease=dict(writer_released=False,gui_complete=False)
         self.owner=NS(_archive_lease=self.lease,info={'dir':'job'},ob_name='cloth',ob=self.obj,log=NS(closed=True))

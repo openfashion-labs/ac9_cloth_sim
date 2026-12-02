@@ -35,6 +35,26 @@ class ExtensionMenu(unittest.TestCase):
         prop=bpy.ops.ac9_cloth_sim.extend_outline.get_rna_type().properties['move_seams']
         self.assertFalse(prop.default)
 
+    def test_panel_keeps_extension_and_complete_selected_edges(self):
+        T._esel[:]=[('P','E1'),('Q','E1')]
+        T._isel.update(piece='P',line=self.lid)
+        rows=T.panel_rows(self.sp,[('edge','P','E1')],can_run=lambda op:True)
+        extensions=[r for r in rows if r and r[1]==TP.EXTENSION['operator']]
+        self.assertEqual(len(extensions),1)
+        self.assertEqual(json.loads(extensions[0][3]['items']),[['edge','P','E1'],['edge','Q','E1']])
+        self.assertEqual(extensions[0][3]['ignored'],1)
+
+    def test_panel_keeps_vertex_separation(self):
+        # An internal endpoint attached to an outline corner has two movable branches.
+        lid=D.add_internal(self.sp,'P',[[0,0],[40,30]],mirror=False,authored=True)
+        hit=('corner','P',0)
+        expected=[r for r in T.menu_items(self.sp,hit,'EDIT_PATTERN')
+                  if r and r[1]=='ac9_cloth_sim.separate_vertex']
+        self.assertEqual(len(expected),1)
+        actual=[r for r in T.panel_rows(self.sp,[hit],can_run=lambda op:True)
+                if r and r[1]=='ac9_cloth_sim.separate_vertex']
+        self.assertEqual(actual,expected)
+
     def test_axis_execution_and_existing_defaults(self):
         props=bpy.ops.ac9_cloth_sim.extend_outline.get_rna_type().properties
         self.assertEqual(props['method'].default,'XY');self.assertEqual(props['axis'].default,'Y')

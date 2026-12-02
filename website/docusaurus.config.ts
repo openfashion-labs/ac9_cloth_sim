@@ -26,6 +26,7 @@ const hasDocsJa = fs.existsSync(path.resolve(__dirname, '../docs/ja'));
 
 // Generate inspectable Markdown/HTML from the overlaid catalog before loading docs.
 require('./plugins/installation-pages.cjs').generateInstallationPages(path.resolve(__dirname, '..'));
+require('./plugins/changelog-pages.cjs').generateChangelogPages(path.resolve(__dirname, '..'));
 
 const config: Config = {
   title: SITE.title,

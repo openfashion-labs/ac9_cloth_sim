@@ -23,7 +23,8 @@ from ac9_cloth_sim.core import spec as S                     # noqa: E402
 
 ROOT = Path(ac9_cloth_sim.__file__).resolve().parent
 OLD = ("Off (All)", "Off (Pattern)", "Off All", "Off Pattern", "型紙から外す", "全部オフ", "オフ（全部）", "オフ（型紙）")
-JA_NAMES = {'active': "アクティブ", 'freeze': "フリーズ", 'off_pattern': "非アクティブ", 'off_all': "オフ"}
+JA_NAMES = {'active': "アクティブ", 'freeze': "フリーズ", 'off_all': "オフ"}
+REMOVED = ("Inactive", "非アクティブ")     # the state removed 2026-11-30 (an old file's Inactive piece opens as Off)
 
 
 def setUpModule():
@@ -43,14 +44,19 @@ class _Layout:
         self.out = out
         self.enabled = True
 
+        self.rows = []                                       # the operator texts of each row(), in order
+
     def label(self, **_k):
         pass
 
     def grid_flow(self, **_k):
         return self
 
-    def row(self, **_k):
+    def column(self, **_k):
         return self
+
+    def row(self, **_k):
+        return _Row(self)
 
     def operator(self, _idname, text="", **_k):
         op = types.SimpleNamespace()
@@ -58,10 +64,56 @@ class _Layout:
         return op
 
 
+class _Row:
+    """A row: its buttons are recorded in the layout's list and in the row's own (a nested row adds to its parent's)."""
+    def __init__(self, top, parent=None):
+        self.top, self.parent, self.texts = top, parent, []
+        self.enabled = self.alert = True
+        if parent is None:
+            top.rows.append(self.texts)
+
+    def row(self, **_k):
+        return _Row(self.top, self)
+
+    def operator(self, idname, text="", **k):
+        (self.parent.texts if self.parent is not None else self.texts).append(text)
+        return self.top.operator(idname, text=text, **k)
+
+
 class StateNames(unittest.TestCase):
     def test_table_covers_every_state(self):
         self.assertEqual(set(S.STATE_NAMES), set(S.PIECE_STATES))
-        self.assertEqual([S.state_name(k) for k in S.PIECE_STATES], ["Active", "Freeze", "Inactive", "Off"])
+        self.assertEqual([S.state_name(k) for k in S.PIECE_STATES], ["Active", "Freeze", "Off"])
+
+    def test_tool_tab_rows(self):
+        # Active across the first row, Freeze | Off below: two buttons a row at most (user 2026-11-30)
+        lay = _Layout([])
+        UI.draw_selected_states(lay, current='active', title=None)
+        self.assertEqual([r for r in lay.rows if r], [["Active"], ["Freeze", "Off"]])
+
+    def test_old_inactive_piece_opens_as_off(self):
+        # an old file's Inactive piece (frozen, contact false) is Off after loads(), and the keys are Off's
+        import json
+        old = {'name': 'A', 'enabled': True, 'frozen': True, 'contact': False}
+        self.assertEqual(S.piece_state(dict(old)), 'off_all')
+        text = json.dumps({'version': S.SPEC_VERSION, 'pieces': [dict(old), {'name': 'B', 'frozen': True}]})
+        a, b = S.loads(text)['pieces']
+        self.assertEqual((a['enabled'], a['frozen'], 'contact' in a), (False, False, False))
+        self.assertEqual(S.piece_state(b), 'freeze')
+        with self.assertRaises(ValueError):
+            S.set_piece_state({'name': 'C'}, 'off_pattern')
+
+    def test_removed_state_is_gone(self):
+        # no button, menu row, translation or manual names the removed state (the CHANGELOG may)
+        hits = []
+        files = [p for p in [*ROOT.rglob('*'), *(ROOT.parent / 'docs').rglob('*'), *ROOT.parent.glob('README*.md')]
+                 if p.suffix in ('.py', '.md') and '__pycache__' not in p.parts and p.name != Path(__file__).name
+                 and 'solver' not in p.relative_to(ROOT.parent).parts and p.name != 'translation_ledger.md']
+        for p in files:
+            s = p.read_text('utf-8', errors='replace')
+            if '非アクティブ' in s or re.search(r'["*（(]Inactive["*）)]', s):
+                hits.append(str(p.relative_to(ROOT.parent)))
+        self.assertEqual(hits, [])
 
     def test_operator_enum_reads_the_table(self):
         self.assertEqual([(k, n, d) for k, n, d in OP.STATE_ITEMS],

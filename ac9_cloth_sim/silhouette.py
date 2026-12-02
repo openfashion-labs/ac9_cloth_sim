@@ -8,6 +8,7 @@ epochs are shared with the existing overlay's geometry/undo/load watcher.
 import time
 import traceback
 import bpy
+from bpy.app.handlers import persistent
 import gpu
 import numpy as np
 from mathutils import Matrix, Vector
@@ -22,8 +23,17 @@ _handles = []
 _cache = {}
 _shader = None
 _active = None
+# Migration compatibility for pre-existing undo steps that have no saved position. Values, never RNA references;
+# survives F3, is scoped by Scene identity, and is discarded before another document is loaded.
+_legacy_positions = globals().get('_legacy_positions', {})
 stats = {'builds': 0, 'mask_builds': 0, 'draw_ms': 0.0, 'build_ms': 0.0, 'mask_build_ms': 0.0, 'error': None}
 
+
+
+def _eye(p):
+    """The pattern's Overlays eye (the silhouettes draw on the pattern only)."""
+    from . import overlay
+    return overlay.master(p, 'PATTERN')
 
 def sources(context):
     """Registered sources, independent of local collections in the flat view."""
@@ -90,19 +100,34 @@ def snapshot(context):
     ref = meshes[body.session_uid][0] if body is not None and len(meshes[body.session_uid][0]) else allv
     origin = C.frame(ref)
     columns = C.arrangement(allv, origin)
-    height = float(np.ptp(ref[:, 2]))
-    # Default placement aligns the torso with the middle of the flat pattern.
-    inv = PV.layout_matrix(context).inverted_safe()
-    corners = [inv @ (ob.matrix_world @ Vector(c))
-               for ob in set(PV.piece_objects().values()) for c in ob.bound_box
-               if context.scene.objects.get(ob.name) == ob]
-    centre = (np.asarray(corners).min(0) + np.asarray(corners).max(0)) / 2 if corners else (0, 0, 0)
-    default = (float(centre[0]), float(centre[1]) - height * 0.55)
     _cache.update(key=key, meshes=meshes, objects=objects, body=body, empty=False,
-                  origin=origin, columns=columns, default=default, masks={})
+                  origin=origin, columns=columns, masks={})
     stats['builds'] += 1
     stats['build_ms'] = (time.perf_counter() - start) * 1000
     return _cache
+
+
+def layout_bounds(context):
+    """(low, high) corners, in the pattern layout's coordinates (m), of the silhouettes as drawn now; None when none
+    are drawn. CPU only (no masks): the Work Screen frames the pattern view on it."""
+    p = getattr(context.scene, 'ac9_cloth_sim', None)
+    if not p or not _eye(p) or not (p.show_silhouette_avatar or p.show_silhouette_collisions):
+        return None
+    data = snapshot(context)
+    if data['empty']:
+        return None
+    ids = enabled_ids(context, data)
+    pts = [data['meshes'][uid][0] for uid in ids if len(data['meshes'][uid][0])]
+    if not pts:
+        return None
+    v = np.vstack(pts)
+    pos = position(context, data)
+    corners = []
+    for direction in C.DIRECTIONS:
+        q = C.project(v, data['origin'], direction)
+        corners += C.quad((q.min(0), q.max(0)), pos, data['columns'][direction])
+    c = np.asarray(corners)[:, :2]
+    return c.min(0), c.max(0)
 
 
 def enabled_ids(context, data):
@@ -110,6 +135,83 @@ def enabled_ids(context, data):
     return tuple(ob.session_uid for ob in data['objects']
                  if (ob == data['body'] and p.show_silhouette_avatar)
                  or (ob != data['body'] and p.show_silhouette_collisions))
+
+
+def position(context, data):
+    """Read only. A cache rebuild can change reference geometry, never a saved position."""
+    p = context.scene.ac9_cloth_sim
+    if p.silhouette_positioned:
+        return p.silhouette_position
+    legacy = _legacy_positions.get(context.scene.session_uid)
+    return legacy if legacy is not None else _initial_position(context, data)
+
+
+def _initial_position(context, data):
+    """One-time layout choice, separate from the geometry-only projection cache."""
+    body = data['body']
+    ref = data['meshes'][body.session_uid][0] if body is not None else np.empty((0, 3))
+    if not len(ref):
+        ref = np.vstack([v for v, t in data['meshes'].values() if len(v) and len(t)])
+    height = float(np.ptp(ref[:, 2]))
+    inv = PV.layout_matrix(context).inverted_safe()
+    corners = [inv @ (ob.matrix_world @ Vector(c))
+               for ob in set(PV.piece_objects().values()) for c in ob.bound_box
+               if context.scene.objects.get(ob.name) == ob]
+    centre = (np.asarray(corners).min(0) + np.asarray(corners).max(0)) / 2 if corners else (0, 0, 0)
+    return (float(centre[0]), float(centre[1]) - height * 0.55)
+
+
+def initialize_position(context, *, scene=None, migration=False):
+    """Commit the initial position at document/source creation, outside draw and undo restoration.
+
+    The existing fields also hold the initial placement: it has the same persistence and undo semantics as an
+    explicit placement. No projection cache is an authority for an already positioned scene.
+    """
+    if scene is not None and scene != context.scene:
+        if not scene.view_layers:
+            return False
+        with bpy.context.temp_override(scene=scene, view_layer=scene.view_layers[0]):
+            return initialize_position(bpy.context, migration=migration)
+    p = context.scene.ac9_cloth_sim
+    if p.silhouette_positioned or context.scene.library is not None:
+        return False
+    data = snapshot(context)
+    if data['empty']:
+        return False
+    uid = context.scene.session_uid
+    # A migrated Scene already has its initial position, including when an old undo step has no RNA value.
+    # Adding, replacing or removing sources is not a new document. A true first reference has no migration entry.
+    value = _legacy_positions.get(uid)
+    if value is None:
+        value = _initial_position(context, data)
+    p.silhouette_position = value
+    if migration:
+        _legacy_positions[uid] = tuple(p.silhouette_position)
+    p.silhouette_positioned = True
+    return True
+
+
+@persistent
+def _initialize_positions(*_args):
+    """Migrate loaded/enabled legacy documents once. Never registered as an undo/redo or depsgraph handler."""
+    scenes = list(bpy.data.scenes)
+    alive = {scene.session_uid for scene in scenes}
+    for uid in set(_legacy_positions) - alive:
+        del _legacy_positions[uid]
+    for scene in scenes:
+        if scene.library is None and scene.view_layers:
+            try:
+                with bpy.context.temp_override(scene=scene, view_layer=scene.view_layers[0]):
+                    initialize_position(bpy.context, migration=True)
+            except Exception as exc:
+                print('AC9 Cloth Sim: silhouette initialization deferred:', exc)  # i18n-skip: console only
+
+
+@persistent
+def _new_document(*_args):
+    _legacy_positions.clear()
+    _free_masks()
+    _cache.clear()
 
 
 def _free_masks():
@@ -205,7 +307,7 @@ def _image_shader():
 def draw():
     context = bpy.context
     p = getattr(context.scene, 'ac9_cloth_sim', None)
-    if (not p or not p.show_overlays or not (p.show_silhouette_avatar or p.show_silhouette_collisions)
+    if (not p or not _eye(p) or not (p.show_silhouette_avatar or p.show_silhouette_collisions)
             or not pattern_view(context)):
         return
     start = time.perf_counter()
@@ -215,7 +317,7 @@ def draw():
         if data['empty']:
             return
         shadow = masks(context, data)
-        pos = p.silhouette_position if p.silhouette_positioned else data['default']
+        pos = position(context, data)
         if _active is not None and _active['area'] == context.area.as_pointer() and _active['pos'] is not None:
             pos = _active['pos']
         m = PV.layout_matrix(context)
@@ -267,7 +369,7 @@ class AC9_OT_SilhouettePosition(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         p = getattr(context.scene, 'ac9_cloth_sim', None)
-        return bool(_active is None and p and p.show_overlays and
+        return bool(_active is None and p and _eye(p) and
                     (p.show_silhouette_avatar or p.show_silhouette_collisions) and pattern_view(context)
                     and any(sources(context)))
 
@@ -329,10 +431,24 @@ class AC9_OT_SilhouettePosition(bpy.types.Operator):
 def register():
     bpy.utils.register_class(AC9_OT_SilhouettePosition)
     _handles.append(bpy.types.SpaceView3D.draw_handler_add(draw, (), 'WINDOW', 'POST_VIEW'))
+    bpy.app.handlers.load_post.append(_initialize_positions)
+    bpy.app.handlers.save_pre.append(_initialize_positions)
+    bpy.app.handlers.load_pre.append(_new_document)
+    # addon_utils.enable runs registration with _RestrictData; migrate after it releases that scope.
+    if hasattr(bpy.data, 'scenes'):
+        _initialize_positions()
+    else:
+        bpy.app.timers.register(_initialize_positions, first_interval=0.0)
 
 
 def unregister():
     global _shader, _active
+    if bpy.app.timers.is_registered(_initialize_positions):
+        bpy.app.timers.unregister(_initialize_positions)
+    for handlers in (bpy.app.handlers.load_post, bpy.app.handlers.save_pre, bpy.app.handlers.load_pre):
+        for handler in list(handlers):
+            if handler.__module__ == __name__ and handler.__name__ in {'_initialize_positions', '_new_document'}:
+                handlers.remove(handler)
     if _active is not None and _active.get('window') is not None:
         try:
             _active['window'].cursor_modal_restore()

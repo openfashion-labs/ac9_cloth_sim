@@ -84,13 +84,36 @@ def set_unit(context, key):
     us.length_unit = length
 
 
-def set_mm_if_default(context):
-    """A new or imported pattern: the scene's Length unit to Millimeters when it is still Blender's default (Meters).
-    Only how lengths are shown: sizes and the Unit Scale stay (user 2026-10-20; 5.2: a cube stays 2 m, scale 1.0)."""
+def _prefs(context):
+    try:
+        a = context.preferences.addons.get(__package__)
+        return a.preferences if a else None
+    except Exception:
+        return None
+
+
+def preferred(context):
+    """The unit last pressed in Setup's Units row, kept in the add-on's Preferences (user 2026-11-28): a new file
+    starts in it. 'MM' when none was kept."""
+    key = getattr(_prefs(context), 'default_unit', 'MM')
+    return key if any(c[0] == key for c in CHOICES) else 'MM'
+
+
+def remember(context, key):
+    """Keep `key` as the unit a new garment starts in (Preferences; saved with them)."""
+    p = _prefs(context)
+    if p is not None and getattr(p, 'default_unit', key) != key:
+        p.default_unit = key
+
+
+def set_preferred_if_default(context):
+    """A new or imported pattern: the scene's units to the preferred one (`preferred`) when they are still Blender's
+    default (Metric, Meters, scale 1.0). A scene whose units someone set is left. Only how lengths are shown: sizes
+    and the Unit Scale stay (user 2026-10-20; 5.2: a cube stays 2 m, scale 1.0)."""
     try:
         us = context.scene.unit_settings
         if us.system == 'METRIC' and us.length_unit == 'METERS' and abs(us.scale_length - 1.0) < 1e-9:
-            us.length_unit = 'MILLIMETERS'
+            set_unit(context, preferred(context))
     except Exception:
         pass
 

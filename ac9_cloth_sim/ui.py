@@ -10,6 +10,7 @@ import bpy
 from . import store
 from . import selection as SEL
 from . import diagnosis as DIAG
+from . import messages as MSG
 
 
 class AC9_UL_SimSeams(bpy.types.UIList):
@@ -84,33 +85,61 @@ PREP_PHASES = {'imports': "Loading the solver", 'device': "Starting the GPU", 'm
                'kernels': "Preparing the compute programs"}
 
 
-def draw_solver_preload(layout, context):
-    """A cached preload snapshot; the timer owns all I/O and compatibility checks. One line at most: a bar while
-    it loads, a line when it failed or waits for the GPU, nothing once ready (the usual state is not news)."""
+def draw_solver_preload(layout, context, running=False):
+    """A cached preload snapshot; the timer owns all I/O and compatibility checks. Always exactly one row (user
+    2026-12-01: a bar that came and went moved everything under it up and down, and it only ever showed 0 % or
+    done): Preparing... / Ready in words, the failure or GPU wait when so, and an empty row otherwise (nothing to
+    prepare, released after idling). While a run goes the same row shows the run's own progress (_draw_run_progress):
+    the bar that showed up under the buttons at the press moved the panel too."""
     from . import dress as D
-    shown = D.solver_preload_status()
-    state = shown['state']
+    if running:
+        _draw_run_progress(layout, D)
+        return
+    state = D.solver_preload_status()['state']
     if state == 'loading':
-        done, total = shown['completed'], shown['total']
-        layout.progress(factor=done / total, type='BAR', text=tx('Preparing the solver {0:.0f} %',
-                                                                 done * 100 / total))
+        layout.label(text=tx('Preparing the simulation...'), icon='SORTTIME')
+    elif state == 'ready':
+        layout.label(text=tx('Simulation ready'), icon='CHECKMARK')
     elif state == 'failed':
         layout.label(text=tx('Solver preload failed (Sim still starts)'), icon='ERROR')
     elif state == 'gpu_wait':
         layout.label(text=tx('Waiting for GPU memory'), icon='INFO')
+    else:
+        layout.label(text="", translate=False)
 
+
+def _draw_run_progress(layout, D):
+    """The one row while a run goes: the compute programs built so far (a first run on this PC), the run's own
+    preparation step in words (it only jumps between steps), the run's share done as a bar, else an empty row."""
+    run = D.AC9_OT_SimDress.running()
+    shown = D.AC9_OT_SimDress._shown if run else {}
+    prep = D.run_preparing() if run else None
+    built = D.run_kernels_built() if prep is not None else 0
+    if built:
+        # the modules built so far move the bar, which otherwise held at one step for the whole wait
+        from .core import kernel_cache as KC
+        layout.progress(factor=min(built / KC.EXPECTED_MODULES, 0.97), type='BAR',
+                        text=tx("Building the compute programs for this PC ({0})", built))
+    elif prep is not None and prep[1] is not None:
+        phase = prep[1][2]
+        layout.label(text=tx(PREP_PHASES.get(phase, PREP_PHASES['imports'])), icon='SORTTIME')
+    elif shown.get('frac') is not None and not shown.get('starting'):
+        layout.progress(factor=shown['frac'], type='BAR', text=tx("{0:.0f} % of the run", shown['frac'] * 100))
+    else:
+        layout.label(text="", translate=False)
 
 # While Simulate or Local Sim runs, only the values it reads as it runs take effect at once (core/recipe.live_params,
 # solver _live_apply): gravity, an internal line's fold angle / direction / end taper, a folded seam's fold angle /
 # direction (the seams folded when the run began, user 2026-11-22), a seam's On / Off, a piece's
 # Active / Freeze, Strengthen and a whole piece's Elastic. Every other field is read when a run starts, so it is
 # grayed while one of these runs, and the fields that act at once carry LIVE_ICON (user 2026-11-16: which values
-# can be moved during Simulate was not visible). A new key in live_params needs its field marked here too.
+# can be moved during Simulate was not visible). A new key in live_params needs its field marked here too. The marks and
+# the gray are the whole message: the list of those fields under the run buttons came at the press and moved the
+# panel down (user 2026-12-01).
 LIVE_ICON = 'REC'
 LIVE_STATES = ('active', 'freeze')
 # the folds' fields come from core/fold_effect (when each fold field takes effect)
 from .core import fold_effect as _FE
-LIVE_FIELDS = ("Gravity", *_FE.live_names(), "Seam On / Off", "Active / Freeze", "Strengthen", "Elastic (piece)")
 
 
 def live_running():
@@ -124,22 +153,10 @@ def live_icon(live):
     return LIVE_ICON if live else 'NONE'
 
 
-def draw_live_note(layout, context):
-    """Under the run buttons while Live / Local Sim runs: what it takes now, and that the rest waits."""
-    col = layout.column(align=True)
-    first = True
-    for ln in wrap(tx("Takes effect now: {0}", ", ".join(tx(f) for f in LIVE_FIELDS)), _wrap_width(context)):
-        col.label(text=ln, icon=LIVE_ICON if first else 'BLANK1')
-        first = False
-    r = col.row()
-    r.active = False
-    r.label(text_ctxt=CTX, text="Grayed fields: at the next run", icon='BLANK1')
-
-
 def draw_run(layout, context, status=True):
     """The run buttons, one place (user 2026-10-14, REVIEW_fable_run_buttons_2026-10-14): Simulate (dresses in
     stages and stops; goes on from the result) and Live (from the shape on screen until stopped, Ctrl+drag pulls),
-    then Reset (back to the adjusted shapes: the selected pieces, or the whole garment) and Fix by Hand / Back to
+    then Reset (back to the adjusted shapes: the selected pieces, or the whole garment) and Fix This Frame / Back to
     Frames. While a run goes the button that started it reads Stop (pressing it again stops as Esc does) and the
     others are off. Drawn by the Tool tab's AC9 Run (tool_tab.py; user 2026-10-20: the only place in the new
     layout). status: the run's state under the buttons (draw_run_status)."""
@@ -172,7 +189,6 @@ def draw_run(layout, context, status=True):
     sub.ui_units_x = 4.5                 # the button takes the rest; "Gravity" whole at the default width
     sub.prop(p, "live_gravity", text="Gravity", icon=live_icon(L))
     if L:
-        draw_live_note(layout, context)
         if D.AC9_OT_SimDress.held_pieces():
             # Freeze Garment While Sewing: the garment tinted as Freeze until the re-placed piece is sewn on
             layout.label(text_ctxt=CTX, text="Garment frozen until the piece is sewn on", icon='FREEZE')
@@ -192,34 +208,52 @@ def draw_run(layout, context, status=True):
     draw_fix_by_hand(layout, context, g, enabled=run is None)
     # pieces a Reset put back: what the next Simulate does with them (an id property, cheap to read in a draw)
     n = len(D.reset_pieces(g))
-    if n and run is None:
+    if n:                               # kept while the run goes: a line leaving at the press moved the panel
         layout.label(text=tx("Next: {0} piece(s) from placed", n), icon='INFO')
-    # hidden pieces are still simulated: said where the runs are, every time (a piece meant to be left out but only
-    # hidden, or the reverse, is the mistake this line prevents)
-    draw_hidden_note(layout, context, spec)
-    # the solver's preload: a bar while it loads, nothing once ready (2026-11-04: three lines at rest were too many).
-    # Not while a run goes: the preload's progress is not updated then and its last share stayed on screen ("25 %"
-    # through a whole Sim); the run's own state is under the buttons
-    if run is None:
-        draw_solver_preload(layout, context)
+    # the hidden pieces' line is with the garment's counts (AC9 Garment), not here (user 2026-11-29)
+    # the solver's preload: one row that is always there (user 2026-12-01: a bar coming and going shifted the panel).
+    # Empty while a run goes: the preload's state is not updated then ("25 %" stayed through a whole Sim); the run's
+    # own state is under the buttons
+    draw_solver_preload(layout, context, running=run is not None)
     if status and spec is not None:
         draw_run_status(layout, context, spec)
-    # Settings, closed: always there (no button that shows up only now and then, 10/28)
+    # Settings, closed: always there (no button that shows up only now and then, 10/28). Laid out (user 2026-11-29,
+    # REVIEW_fable_sim_frames_settings_2026-11-29 4): what a run leaves (the frames), what is set before a run (floor,
+    # freeze, the brush), then two folded: the log and the saved runs, and the research controls
     head, body = layout.panel("ac9_cloth_sim_run_settings", default_closed=True)
     head.label(text_ctxt=CTX, text="Settings")
     if body is None:
         return
+    draw_frames_rows(body, context)
     # the floor at Z = 0 for every run (user 2026-11-10); off while one runs (read at its start)
     col = body.column(align=True)
     col.enabled = run is None
     col.prop(p, "floor", text="Floor (Z = 0)")
     col.prop(p, "hold_while_sewing")
+    # the stroke brush (Ctrl+Shift+drag while Simulate runs, user 2026-11-02): set once before a run; what it is and
+    # its keys said above its two fields
+    body.label(text_ctxt=CTX, text="Smoothing Brush (Ctrl+Shift+Drag)")
+    row = body.row(align=True)
+    row.prop(p, "stroke_radius_len", text="Radius")
+    row.prop(p, "stroke_strength", text="Strength")
+    from . import tool_tab as TT_
+    if spec is not None:
+        sub = TT_.fold(body, "ac9_cloth_sim_run_log", "Log and Saved Runs")
+        if sub is not None:
+            draw_run_log(sub, context)
     # Research controls only under Experimental Features (user 2026-11-14). Native 3 has no switch (always on, user
     # 2026-11-22); the research solver still takes Simulate over while it is on
     from .core import watch_record as WR
     watch_state = WR.panel_state(p.preset, p)
+    if not (exp or watch_state['explicit'] or watch_state['mode'] == 'INVALID'):
+        return
+    sub = TT_.fold(body, "ac9_cloth_sim_run_research", "Experimental")
+    if sub is None:
+        return
+    col = sub.column(align=True)
+    col.enabled = run is None
     if watch_state['mode'] == 'INVALID':
-        col.label(text=tx('Cannot read research settings'), icon='ERROR')
+        col.label(text=tx('Cannot read experimental settings'), icon='ERROR')
     elif exp and watch_state['editable']:
         col.prop(p, 'watch', text='Record Run Anomalies', text_ctxt=CTX)
     elif watch_state['explicit']:
@@ -228,21 +262,15 @@ def draw_run(layout, context, status=True):
         else:
             col.label(text=tx('Record Run Anomalies'),
                       icon='CHECKBOX_HLT' if watch_state['mode']=='ON' else 'CHECKBOX_DEHLT')
-            col.label(text=tx('Set by research settings'))
+            col.label(text=tx('Set by experimental settings'))
     if exp or watch_state['explicit']:
         col.label(text=tx('Records candidates only (Experimental)'), icon='INFO')
-        col.label(text=tx('Results: Settings > Log'))
+        col.label(text=tx('Results: Log and Saved Runs > Log'))
     if exp:
-        col.prop(p, "accurate_research", text="Accurate (Research)")
+        col.prop(p, "accurate_research", text="Accurate (Experimental)")
         if p.accurate_research:
             col.label(text=tx("{0} only", tx(S.run_name('LIVE'))), icon='INFO')
             col.label(text_ctxt=CTX, text="May be slower")
-    # the stroke brush (Ctrl+Shift+drag while Live runs, user 2026-11-02): set once before a run
-    row = body.row(align=True)
-    row.prop(p, "stroke_radius_len", text="Smooth")
-    row.prop(p, "stroke_strength", text="Strength")
-    if spec is not None:
-        draw_run_log(body, context)
     # Diagnostic reporting is withheld until its content and intake workflow are agreed.
 
 
@@ -256,60 +284,70 @@ def _run_button(row, run, btn, mode, text, icon):
 
 
 def draw_hidden_note(layout, context, spec):
-    """'n hidden (still simulated)' and Show All, when pieces of this garment are hidden in 3D (piece_hide)."""
+    """'n hidden (still simulated)', when pieces of this garment are hidden in 3D (piece_hide)."""
     from . import piece_hide as PH
     k = len(PH.names(context.scene, spec)) if spec is not None else 0
     if not k:
         return
+    # the count only: showing them is select + Hide, as the states (user 2026-11-29); Alt+H shows all
+    layout.label(text=tx("{0} hidden (still simulated)", k), icon='HIDE_ON')
+
+
+def draw_hide_buttons(layout, piece=None, context=None):
+    """One Hide button for the selected pieces, pressed again it shows them: the same way as the state buttons (select,
+    press; Invert Selection for the others), red while the selection is part hidden (user 2026-11-29). Hide Others and
+    Show All stay as the keys Shift+H and Alt+H in the viewport."""
+    hidden = mixed = False
+    if context is not None:
+        from . import piece_hide as PH
+        from . import store as ST_
+        from . import selection as SEL_
+        spec_ = ST_.get(context)[0]
+        want = {piece} if piece else set(SEL_.pieces(context))
+        if spec_ is not None and want:
+            got = want & PH.names(context.scene, spec_)
+            hidden, mixed = got == want, bool(got) and got != want
     row = layout.row(align=True)
-    row.label(text=tx("{0} hidden (still simulated)", k), icon='HIDE_ON')
-    row.operator("ac9_cloth_sim.show_all_pieces", text="Show All")
-
-
-def draw_hide_buttons(layout, piece=None):
-    """Hide / Hide Others / Show All for the selected pieces (H, Shift+H, Alt+H in the viewport)."""
-    # two buttons a row (a sidebar row of three cut their words)
-    col = layout.column(align=True)
-    row = col.row(align=True)
+    row.alert = mixed
     if piece:
-        row.operator("ac9_cloth_sim.hide_piece", text="Hide", icon='HIDE_ON').piece = piece
-        op = row.operator("ac9_cloth_sim.hide_piece", text="Hide Others")
-        op.piece, op.others = piece, True
+        row.operator("ac9_cloth_sim.hide_piece", text="Hide", icon='HIDE_ON' if hidden else 'HIDE_OFF',
+                     depress=hidden).piece = piece
     else:
-        row.operator("ac9_cloth_sim.hide_pieces", text="Hide", icon='HIDE_ON')
-        row.operator("ac9_cloth_sim.hide_pieces", text="Hide Others").unselected = True
-    col.operator("ac9_cloth_sim.show_all_pieces", text="Show All", icon='HIDE_OFF')
+        row.operator("ac9_cloth_sim.hide_pieces", text="Hide", icon='HIDE_ON' if hidden else 'HIDE_OFF',
+                     depress=hidden)
 
 
-def draw_cache_row(layout, context):
-    """Delete Cache and Keep Cache (the frames on the timeline: deleted now, or not kept after each run, user
-    2026-10-22). Under the run's Settings: not touched every run, and Delete Cache asks first."""
+def draw_frames_rows(layout, context):
+    """Keep Simulate Frames and Delete Frames, the first rows of the run's Settings (user 2026-11-29: one switch for
+    what a run leaves on the timeline; whether Fix This Frame shows and whether a run can be played back are both
+    this). Delete Frames is gray with no frames and asks first. Names from dress's table."""
     from . import dress as D
-    row = layout.row(align=True)
-    sub = row.row(align=True)
-    sub.enabled = D.AC9_OT_SimDress.running() is None
-    sub.operator("ac9_cloth_sim.delete_cache", text="Delete Cache", icon='TRASH')
     prefs = D.addon_prefs(context)
+    col = layout.column(align=True)
     if prefs is not None:
-        row.prop(prefs, "keep_cache", text="Keep Cache")
-        # every frame of a Live run, not only the sewing ones (user 2026-11-23)
-        r2 = layout.row(align=True)
-        r2.enabled = bool(prefs.keep_cache)
-        r2.prop(prefs, "keep_all_frames", text=D.KEEP_ALL_FRAMES_NAME)
-    # this file's run folders (user 2026-11-22): how much they take, and the older runs deleted now
+        col.prop(prefs, "keep_frames", text=D.KEEP_FRAMES_NAME)
+    sub = col.row(align=True)
+    sub.enabled = D.AC9_OT_SimDress.running() is None
+    sub.operator("ac9_cloth_sim.delete_cache", text=D.DELETE_FRAMES_NAME, icon='TRASH')
+
+
+def draw_saved_runs(layout, context):
+    """This file's run folders (user 2026-11-22): how much they take, and the older runs deleted now. Named Saved Runs
+    / Delete Old Runs (user 2026-11-29: "Runs" read as the run button), apart from Delete Frames."""
+    from . import dress as D
     from . import blend_record as BR
     mb, old = BR.usage()
     row = layout.row(align=True)
-    row.label(text_ctxt=CTX, text=tx("Runs: {0:.0f} MB", mb) if mb is not None else tx("Runs: measuring"), icon='DISK_DRIVE')
+    row.label(text=tx(D.SAVED_RUNS_TEXT, mb) if mb is not None else tx(D.SAVED_RUNS_MEASURING), icon='DISK_DRIVE')
     sub = row.row(align=True)
     sub.enabled = D.AC9_OT_SimDress.running() is None and bool(old)
-    sub.operator("ac9_cloth_sim.clean_up_runs", text=tx("Clean Up ({0:.0f} MB)", old) if old else tx("Clean Up"),
-                 icon='BRUSH_DATA')
+    sub.operator("ac9_cloth_sim.clean_up_runs",
+                 text=tx(D.DELETE_OLD_RUNS_TEXT, old) if old else tx(D.DELETE_OLD_RUNS_NAME), icon='BRUSH_DATA')
     # Check Start Shapes left this row (user 2026-11-23): Placement > Diagnose reports the same lines
 
 
 def draw_fix_by_hand(layout, context, g, enabled=True):
-    """Fix by Hand (Sculpt Mode) and its Edit Mode button, only while the garment's frames play: with no frames its
+    """Fix This Frame (Sculpt Mode) and its Edit Mode button, only while the garment's frames play: with no frames its
     mesh is its shape and Sculpt works on it as it is (REVIEW_fable_edit_frame_ux_2026-11-02 A, D). Red while the
     garment is in Sculpt / Edit Mode with its frames on (B: the hand edits do not show then)."""
     from . import dress as D
@@ -318,7 +356,7 @@ def draw_fix_by_hand(layout, context, g, enabled=True):
     row = layout.row(align=True)
     row.enabled = enabled
     row.alert = D.frames_hide_edits(context)
-    row.operator("ac9_cloth_sim.edit_frame", text="Fix by Hand", icon='SCULPTMODE_HLT').mode = 'SCULPT'
+    row.operator("ac9_cloth_sim.edit_frame", text=D.FIX_FRAME_NAME, icon='SCULPTMODE_HLT').mode = 'SCULPT'
     row.operator("ac9_cloth_sim.edit_frame", text="", icon='EDITMODE_HLT').mode = 'EDIT'
 
 
@@ -344,11 +382,7 @@ def draw_run_status(layout, context, spec):
     if unplaced:
         layout.label(text=tx("Skipping {0} unplaced", len(unplaced)), icon='INFO')
     run = D.AC9_OT_SimDress.running()
-    # P1 #7: the run's share done as a bar (the status below says the stage and frame)
-    shown = D.AC9_OT_SimDress._shown if run else {}
-    # while it starts: a bar only from the run's own preparation, fresh (dress.run_preparing); words otherwise
     prep = D.run_preparing() if run else None
-    built = D.run_kernels_built() if prep is not None else 0
     if prep is not None:
         # an NVIDIA driver missing or older than the bundled CUDA: said while the run prepares (the press's warning in
         # the status bar is soon replaced); read once a session, no cost in the draw (core/driver_check.py)
@@ -359,45 +393,31 @@ def draw_run_status(layout, context, spec):
             col.alert = True
             for i, line in enumerate(wrap(tx(dw[0], *dw[1]), _wrap_width(context))):
                 col.label(text=line, icon='ERROR' if i == 0 else 'BLANK1')
-    if built:
-        # a first run on this PC (or after an update): the modules built so far move the bar, which otherwise held
-        # at one step for the whole wait
-        from .core import kernel_cache as KC
-        layout.progress(factor=min(built / KC.EXPECTED_MODULES, 0.97), type='BAR',
-                        text=tx("Building the compute programs for this PC ({0})", built))
-    elif prep is not None and prep[1] is not None:
-        done, total, phase = prep[1]
-        layout.progress(factor=done / total, type='BAR',
-                        text=tx("{0} {1:.0f} %", tx(PREP_PHASES.get(phase, PREP_PHASES['imports'])), done * 100 / total))
-    if shown.get('frac') is not None and not shown.get('starting'):
-        layout.progress(factor=shown['frac'], type='BAR', text=tx("{0:.0f} % of the run", shown['frac'] * 100))
+    # the bars (compute programs, preparation, share of the run) are in the one row above (draw_solver_preload)
     if props.dress_status:
         # wrapped to the region width: an anomaly stop reads "stage 3: anomaly at the end: ... (13 stitches)". A run
         # that ended well shows its first part (and its anomalies); the rest is the same every time and is under
         # Settings (D.status_brief). Errors, refusals and a running run's line stay whole
         col = layout.column(align=True)
-        for line in wrap(D.status_brief(props.dress_status) or props.dress_status, _wrap_width(context)):
-            col.label(text=line)
+        brief = D.status_brief(props.dress_status, props)
+        status = brief or MSG.status(props)
+        for line in wrap(status, _wrap_width(context)):
+            col.label(text=line, icon='CHECKMARK' if brief and line == status else 'NONE', translate=False)
 
 
 def draw_run_log(body, context):
-    """Under Settings: the whole status when the panel shows it short, the log's last lines, Log, To AC9 Cloth
-    Retopo and the cache."""
+    """Under Settings > Log and Saved Runs: the whole status when the panel shows it short, Log, and the saved runs.
+    The log's last lines are not drawn (user 2026-11-29: the log stays in English, so they put English in the panel;
+    Log opens all of it)."""
     from . import dress as D
     props = context.scene.ac9_cloth_sim
     n = _wrap_width(context)
-    if D.status_brief(props.dress_status):
+    if D.status_brief(props.dress_status, props):
         col = body.column(align=True)
-        for line in wrap(props.dress_status, n):
-            col.label(text=line)
-    # the simulation log's last lines (the mesh each stage ran on, a shape carried from another mesh)
-    if props.log_tail:
-        col = body.box().column(align=True)
-        for entry in props.log_tail.split(chr(10))[-3:]:
-            for i, line in enumerate(wrap(entry, n)[:2]):
-                col.label(text=line if i == 0 else '  ' + line)
+        for line in wrap(MSG.status(props), n):
+            col.label(text=line, translate=False)
     body.operator("ac9_cloth_sim.log", text=tx("Log"), icon='TEXT')
-    draw_cache_row(body, context)
+    draw_saved_runs(body, context)
 
 
 class AC9_PT_SimMissing(bpy.types.Panel):
@@ -451,6 +471,39 @@ class AC9_PT_SimLegacyOwner(bpy.types.Panel):
         box.operator("ac9_cloth_sim.recheck_garment_owner", icon='FILE_REFRESH')
 
 
+def draw_bom_box(layout, context):
+    """The BOM's actions in one box: Import BOM; for a BOM garment, whether the FBX exported with it decided the seams
+    (or why not, with the seams the import switched off) and Update Seams / Add FBX. Where the FBX has to be is in
+    Import BOM's tooltip and dialog (operators.DRAPE_HELP), not drawn here before a BOM is read."""
+    from .operators import DRAPE_HELP, drape_note_text
+    box = layout.box()
+    box.label(text_ctxt=CTX, text="BOM", icon='FILE')
+    box.operator("ac9_cloth_sim.import_bom", icon='IMPORT')
+    spec, _ = store.get(context)
+    width = _wrap_width(context)
+    if spec is None or not S.from_bom(spec):
+        return          # where the FBX has to be: Import BOM's tooltip and dialog, not the panel (user 2026-11-29)
+    dr = spec['source'].get('drape')
+    col = box.column(align=True)
+    if dr:
+        near = len(dr.get('near') or {})
+        found, total = dr.get('seams', 0), len(dr.get('pairs', {}))
+        text = tx("FBX: {0} / {1} seams", found, total) + (tx(", {0} apart (off)", near) if near else "")
+        col.label(text=text, translate=False, icon='CHECKMARK' if found == total and not near else 'INFO')
+    else:
+        for i, ln in enumerate(wrap(drape_note_text(spec), width)):
+            col.label(text=ln, translate=False, icon='INFO' if i == 0 else 'BLANK1')
+        why = (spec['source'].get('drape_note') or {}).get('why', 'none')
+        hint = DRAPE_HELP[1] if why in ('none', 'several') else DRAPE_HELP[2] if why == 'unmatched' else None
+        if hint:
+            for ln in wrap(tx(hint), width):
+                col.label(text=ln, translate=False, icon='BLANK1')
+    row = box.row(align=True)
+    row.operator("ac9_cloth_sim.seams_from_bom", icon='FILE_REFRESH')
+    row.operator("ac9_cloth_sim.read_drape", text=tx("Replace FBX") if dr else tx("Add FBX"), translate=False,
+                 icon='IMPORT')
+
+
 class AC9_PT_SimMain(bpy.types.Panel):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
@@ -482,8 +535,9 @@ class AC9_PT_SimMain(bpy.types.Panel):
         row.operator("ac9_cloth_sim.import_dxf", icon='IMPORT')
         row.operator("ac9_cloth_sim.export_dxf", icon='EXPORT')
         layout.operator("ac9_cloth_sim.import_svg", icon='IMPORT')
-        # The two BOM actions have full-width labels: a truncated "new" concealed the destructive import.
-        layout.operator("ac9_cloth_sim.import_bom", icon='IMPORT')
+        # BOM: its own box, the import, why the seams were or were not decided by the FBX, and the two later steps
+        # (user 2026-11-29: the BOM actions were spread over Setup and the FBX not read was never said)
+        draw_bom_box(layout, context)
         col = layout.column(align=True)                    # the mesh by eyedropper or name (empty: the active one)
         col.prop(props, "from_mesh_object", text="Mesh")
         col.operator("ac9_cloth_sim.from_mesh", icon='MESH_DATA')
@@ -502,21 +556,49 @@ class AC9_PT_SimMain(bpy.types.Panel):
         col = layout.column(align=True)
         col.prop(props, "spec_text", text="Garment")
         col.label(text=tx("{0}: {1} / {2} pieces on", spec['name'], on, len(spec['pieces'])), icon='MESH_GRID')
-        from .core import spec as S
-        if S.from_bom(spec):
-            col.operator("ac9_cloth_sim.seams_from_bom", icon='FILE_REFRESH')
-            col.operator("ac9_cloth_sim.read_drape", icon='IMPORT')
-            dr = spec['source'].get('drape')
-            if dr:
-                col.label(text=tx("3D drape: {0} / {1} BOM seams found", dr.get('seams', 0), len(dr.get('pairs', {}))),
-                          icon='CHECKMARK')
-        col.operator("ac9_cloth_sim.enable_all_pieces", text="All On", icon='CHECKBOX_HLT')
         draw_garments(layout, spec)
         draw_overlay_switch(layout.row(align=True), props)
-        layout.operator("ac9_cloth_sim.refresh", icon='FILE_REFRESH')
         # handing the dressed garment on to the next tool is not a setting of a run (user 2026-11-23): at Setup's foot
         layout.separator()
         layout.operator("ac9_cloth_sim.export_retopo", text="To AC9 Cloth Retopo", icon='EXPORT')
+
+
+class AC9_PT_SimBody(bpy.types.Panel):
+    """Who the garment is dressed on: the body (one per scene, across garments), the guides found on it and, folded
+    under it, its measurements. Right under Setup, so a first garment is Setup and this panel only (user 2026-11-28,
+    REVIEW_fable_first_run_flow_2026-11-27: Add Avatar was in the folded Measure panel at the foot of the tab, the body
+    field and Detect Guides in Placement)."""
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = "AC9 Cloth Sim"
+    bl_label = "Body"
+
+    def draw(self, context):
+        layout = self.layout
+        props = context.scene.ac9_cloth_sim
+        row = layout.row(align=True)
+        row.prop(props, "body")
+        if props.body is not None:      # Blender's eyedropper shows only in the empty field: ours when it is set
+            row.operator("ac9_cloth_sim.pick_object", text="", icon='EYEDROPPER').prop = "body"
+        # the add-on's own avatar, one kind for now: a body of the user's own is the usual way (user 2026-11-28)
+        layout.operator("ac9_cloth_sim.add_avatar", icon='OUTLINER_OB_ARMATURE')
+        spec = store.get(context)[0]
+        if spec is None:
+            return                      # the guides are the garment's: none to find before a garment is there
+        from . import placement as PL
+        state = PL.guide_state(context, spec)
+        row = layout.row(align=True)
+        # found by themselves once a garment and a body are both there (placement.auto_guides); the button finds them
+        # again, e.g. after the body was moved or changed under placed pieces
+        row.operator("ac9_cloth_sim.detect_guides", text="Detect", icon='MESH_CYLINDER')
+        if state == 'missing':
+            draw_state(layout, context, tx("No guides: Detect to find them on the body"), icon='ERROR')
+        elif state == 'other':
+            # placed pieces keep the guides they were placed on (user 2026-11-28 b-3)
+            draw_state(layout, context, tx("Guides are from {0}: Detect to use this body",
+                                           (spec.get('body') or {}).get('object', '')), icon='ERROR')
+        elif state == 'ok':
+            layout.label(text=tx("{0} guides", len(spec.get('guides', {}))), icon='CHECKMARK')
 
 
 def draw_units(layout, context):
@@ -597,17 +679,23 @@ class AC9_PT_SimDraft(bpy.types.Panel):
         # is the active tool, and pressed again goes back to Whole Pieces (user 2026-10-14 / 10-21 / 11-17)
         from . import toolbar as TB
         spec, _ = store.get(context)
+        from . import dress as _D
+        exp = _D.experimental(context)
         row = layout.row(align=True)        # the two pattern tools (user 2026-10-28, DECISIONS cloth-sim-transform-edit-split)
         TB.tool_button(row, context, "ac9_cloth_sim.transform_pattern_tool", "Whole Pieces", 'ORIENTATION_GLOBAL')
         TB.tool_button(row, context, "ac9_cloth_sim.edit_pattern_tool", "Edit Pieces", 'RESTRICT_SELECT_OFF')
-        # Update BOM Seams is a labeled button in Setup; manual regrouping remains available through F3.
+        # Update Seams is a labeled button in Setup's BOM box; manual regrouping remains available through F3.
         for title, tools in (
                 ("Piece", (("draw_piece_tool", "Draw", 'MESH_DATA'), ("rect_tool", "Rectangle", 'MESH_PLANE'),
                            ("ellipse_tool", "Ellipse", 'MESH_CIRCLE'))),
                 ("Internal", (("draw_line_tool", "Line", 'IPO_LINEAR'), ("internal_rect_tool", "Rectangle", 'MESH_PLANE'),
                               ("internal_ellipse_tool", "Ellipse", 'MESH_CIRCLE'))),
                 ("Seams", (("edit_seams_tool", "Edit Seams", 'RESTRICT_SELECT_OFF'), ("add_seam_tool", "Add Seam", 'ADD'),
-                           ("add_seam_mn_tool", "Add M:N", 'ADD')))):
+                           ("add_seam_mn_tool", "Add M:N", 'ADD'))),
+                # buttons: two tools as the seams' (user 2026-11-29, DECISIONS cloth-sim-buttons-tools-2026-11-29),
+                # with Experimental Features only (user 2026-11-29: not tried in the simulation yet)
+                ) + ((("Buttons", (("edit_buttons_tool", "Edit Buttons", 'RESTRICT_SELECT_OFF'),
+                                    ("add_button_tool", "Add Buttons", 'ADD'))),) if exp else ()):
             col = layout.column(align=True)
             row = col.row()
             row.label(text=tx(title))
@@ -615,9 +703,12 @@ class AC9_PT_SimDraft(bpy.types.Panel):
                 row = col.row(align=True)
                 for tid, text, icon in tools[i:i + 2]:
                     TB.tool_button(row, context, "ac9_cloth_sim." + tid, tx(text), icon)
-        if spec is not None:                            # buttons (user 2026-10-22: out of their own panel)
+        if spec is not None and exp:                    # buttons (user 2026-10-22: out of their own panel)
             from . import button_ui as BU
             BU.draw_tools(layout, context, spec)
+        elif spec is not None and spec.get('buttons'):  # kept in the file and simulated, their tools hidden: say so
+            col = layout.column(align=True)
+            col.label(text=tx("Buttons: {0} (Experimental Features to edit)", len(spec['buttons'])), icon='EXPERIMENTAL')
         # what is done to the selected pieces (the Tool tab's AC9 Piece holds their settings; user 2026-10-21)
         layout.separator()
         col = layout.column(align=True)
@@ -662,6 +753,15 @@ def draw_keys(layout, context):
                 sp = col.split(factor=0.3, align=True)
                 sp.label(text_ctxt=CTX, text=(tx(key) if key in ("click", "drag") else key) if i == 0 else "")   # a letter as is
                 sp.label(text=ln)
+    # the other tools: their whole key line (the headers show one short hint each, user 2026-11-29)
+    from . import toolbar as TB
+    col.separator()
+    for ln in wrap(tx("Every AC9 tool: X/Del delete, right-click: menu"), n):
+        col.label(text=ln, translate=False)              # translated before it is wrapped
+    for tool, keys in TB.KEYS.items():
+        col.label(text=tx(TB.NAMES.get(tool, "Tape Around (one point)")), translate=False)
+        for ln in wrap(tx(keys), n):
+            col.label(text=ln, translate=False)
 
 
 def draw_seam_list(layout, context, spec):
@@ -696,13 +796,16 @@ def draw_seam_attrs(layout, context, spec, act, viewport=True):
     n_st = len(SE.stretches(spec, act))
     layout.label(text_ctxt=CTX, text=tx("Seam {0}", act['id']) + (tx("  (M:N, {0} stretches)", n_st) if n_st > 1 else ""))
     if act.get('check'):
-        # wrapped to the region's width: a check reads "shared line: other pieces use the same line number"
-        import textwrap
+        # what happened and what to do (core/seam_checks), wrapped to the region's width. A seam the import switched
+        # off itself is a caution, not an error: a tester read the red flag as broken data (user 2026-11-29)
+        from .core import seam_checks as SC
         n = max(18, int(context.region.width / (7.0 * context.preferences.system.ui_scale))) if context.region else 40
         col = layout.column(align=True)
-        col.alert = True
-        for i, ln in enumerate(wrap(act['check'], n)[:4]):
-            col.label(text=ln, icon='ERROR' if i == 0 else 'BLANK1')
+        auto_off = SC.kind(act['check']) in SC.AUTO_OFF
+        col.alert = not auto_off
+        lines = [ln for s in SC.describe(act['check']) for ln in wrap(s, n)]
+        for i, ln in enumerate(lines[:6]):
+            col.label(text=ln, translate=False, icon=('INFO' if auto_off else 'ERROR') if i == 0 else 'BLANK1')
     dup = SE.duplicates(spec, act)
     if dup:
         # the same two lines sewn by another seam too (user 2026-10-14: an underarm carried twice, its copy drawn
@@ -713,23 +816,35 @@ def draw_seam_attrs(layout, context, spec, act, viewport=True):
         col.label(text_ctxt=CTX, text="(a duplicate: delete one)", icon='BLANK1')
     it = props.seams[props.seam_index]
     lab = {pc['name']: pc.get('label') for pc in spec['pieces']}
+    # one line a side: the piece and its length, the difference on B's (user 2026-11-29: the edge numbers and the
+    # parameters read as noise; the pattern carries the A / B tags)
     for k, Ln in (('a', it.len_a), ('b', it.len_b)):
         sd = act[k]
-        # name first, id in brackets, like the seams list (2026-10-25)
-        nm = f"{lab[sd['piece']]} ({sd['piece']})" if lab.get(sd['piece']) else sd['piece']
-        if 'line' in sd:
-            txt = tx("{0}: {1}  internal {2}  {3:.2f} > {4:.2f}", k.upper(), nm, sd['line'], sd['from'], sd['to'])
-        else:
-            txt = tx("{0}: {1}  {2} {3:.2f} > {4} {5:.2f} ({6})", k.upper(), nm, sd['from'][0], sd['from'][1],
-                     sd['to'][0], sd['to'][1], tx("ccw" if sd['dir'] > 0 else "cw"))
-        layout.label(text=txt)
+        nm = lab.get(sd['piece']) or sd['piece']
         r = layout.row(align=True)
-        r.label(text="    " + U.fmt(context, Ln))
+        r.label(text=k.upper() + "  " + nm, translate=False)
+        val = U.fmt(context, Ln)
+        if k == 'b':
+            val += "  " + tx("diff {0}", U.fmt(context, abs(it.len_a - it.len_b)))
+        sub = r.row()
+        sub.alignment = 'RIGHT'
+        sub.label(text=val, translate=False)
         if viewport:
             mv = r.row(align=True)
             mv.enabled = not L
-            mv.operator("ac9_cloth_sim.seam_move_side", text=tx("Move {0}", k.upper()), icon='FORWARD').side = k
-    _seam_buttons(layout, spec, act, L)
+            mv.operator("ac9_cloth_sim.seam_move_side", text="", icon='FORWARD').side = k
+    if act.get('check'):
+        c_ = layout.row()
+        c_.enabled = not L
+        c_.operator("ac9_cloth_sim.seam_edit", text="Confirm", icon='CHECKMARK').action = 'CONFIRM'
+    if L:
+        # Live takes On / Off as it runs; the rest waits for the run to end
+        layout.operator("ac9_cloth_sim.seam_edit", text="On" if not act.get('enabled', True) else "Off",
+                        icon=LIVE_ICON).action = 'TOGGLE'
+    else:
+        # the right-click menu's rows, one table (user 2026-11-29)
+        from . import tool_tab as TT_
+        TT_.draw_actions(layout, context, spec, [('seam', act['id'], 'a')])
     outer = layout
     layout = layout.column()         # the rest is read when a run starts
     layout.enabled = not L
@@ -744,7 +859,20 @@ def draw_seam_attrs(layout, context, spec, act, viewport=True):
     # to the new angle), not Turns nor a seam it began with unfolded
     folded = L and str(act['id']) in _D.AC9_OT_SimDress.live_seam_folds()
     live_fold = _FE.live_now("ac9_seam_fold_angle", L, folded)
-    f = (outer if live_fold else layout).column()
+    # under the Simulation Properties heading, as on internal lines (the three line panels in one grammar, Fable
+    # a-9 2026-11-29); what a running Live takes stays live, the rest grays
+    ang = context.scene.ac9_seam_fold
+    from . import tool_tab as TT_
+    sb = TT_.fold(outer, "ac9_cloth_sim_seam_sim", "Simulation",
+                  f"{abs(ang):.0f}°" if abs(ang) > 1e-6 else tx("Flat"), default_closed=False)
+    later = outer.column()           # Experimental, below the heading
+    later.enabled = not L
+    if sb is None:
+        _seam_experimental(later, context, spec, act)
+        return
+    layout = sb.column()
+    layout.enabled = not L
+    f = (sb if live_fold else layout).column()
     f.use_property_split = True
     f.use_property_decorate = False
     # an angle and Mountain / Valley, as on internal lines (user 2026-11-22: a signed angle did not say which way the
@@ -761,15 +889,21 @@ def draw_seam_attrs(layout, context, spec, act, viewport=True):
         f.row(align=True).prop(context.scene, "ac9_seam_fold_turn", expand=True)
         from . import place_fold as PF
         PF.draw_why(f, context, PF.seam_turn(spec, act), PF.SEAM_KEY + act['id'])
-    # how the seam is pulled (a test feature, the no-gravity stage of Phase Sim only): Experimental Features
-    from . import dress as _D
-    if _D.experimental(context):
-        _seam_path_rows(layout, spec, act)
     from .core import attach as _AT
     if not _AT.ON_HOLD:
         _seam_attach_rows(layout, spec, act)
-    if not viewport:
-        layout.label(text_ctxt=CTX, text="Move a side: Edit Seams tool on the pattern", icon='INFO')
+    _seam_experimental(later, context, spec, act)
+
+
+def _seam_experimental(layout, context, spec, act):
+    """How the seam is pulled (a test feature, the no-gravity stage of Phase Sim only): under its own folded
+    Experimental heading (user 2026-11-29: it read as an ordinary setting)"""
+    from . import dress as _D
+    if _D.experimental(context):
+        head, body = layout.panel("ac9_cloth_sim_seam_experimental", default_closed=True)
+        head.label(text_ctxt=CTX, text="Experimental", icon='EXPERIMENTAL')
+        if body is not None:
+            _seam_path_rows(body, spec, act)
 
 
 def _sfold_get(self):
@@ -883,31 +1017,6 @@ def _seam_attach_rows(box, spec, act):
                                text="While sewing" if att.get('until') == 'sewn' else "To the end")
 
 
-def _seam_buttons(layout, spec, act, live=False):
-    # the side each button changes, as A / B: the rows above name each side's piece and the pattern carries the A / B
-    # tags (user 2026-10-23; piece names cut short in the sidebar read alike, e.g. two Body_Front...)
-    # live: Live / Local Sim runs, only On / Off acts at once
-    box = layout.column()
-    box.enabled = not live
-    box.label(text_ctxt=CTX, text="Fit the length of")
-    row = box.row(align=True)
-    row.operator("ac9_cloth_sim.match_length", text="A").side = 'a'
-    row.operator("ac9_cloth_sim.match_length", text="B").side = 'b'
-    box.label(text_ctxt=CTX, text="Flip the direction of")
-    row = box.row(align=True)
-    row.operator("ac9_cloth_sim.seam_edit", text="A").action = 'FLIP_A'
-    row.operator("ac9_cloth_sim.seam_edit", text="B").action = 'FLIP_B'
-    row = layout.row(align=True)
-    row.operator("ac9_cloth_sim.seam_edit", text="On" if not act.get('enabled', True) else "Off",
-                 icon=LIVE_ICON if live else ('CHECKBOX_HLT' if act.get('enabled', True) else 'CHECKBOX_DEHLT')
-                 ).action = 'TOGGLE'
-    sub = row.row(align=True)
-    sub.enabled = not live
-    if act.get('check'):
-        sub.operator("ac9_cloth_sim.seam_edit", text="Confirm", icon='CHECKMARK').action = 'CONFIRM'
-    sub.operator("ac9_cloth_sim.seam_edit", text="Delete", icon='TRASH').action = 'DELETE'
-
-
 ROLE_ROWS = 24          # rows of the Piece Roles list (the uncertain ones first)
 
 
@@ -985,15 +1094,11 @@ class AC9_PT_SimPlacement(bpy.types.Panel):
         layout = self.layout
         props = context.scene.ac9_cloth_sim
         spec, _ = store.get(context)
-        row = layout.row(align=True)
-        row.prop(props, "body")
-        if props.body is not None:      # Blender's eyedropper shows only in the empty field: ours when it is set
-            row.operator("ac9_cloth_sim.pick_object", text="", icon='EYEDROPPER').prop = "body"
-        row = layout.row(align=True)
-        row.operator("ac9_cloth_sim.detect_guides", icon='MESH_CYLINDER')
-        row.prop(props, "show_guides", text="", icon='HIDE_OFF')
+        # the body and Detect are in the Body panel (user 2026-11-28); editing the guides and showing them stay here,
+        # beside placing, so placing does not send one back up the tab
         from . import guide_edit as GE
         row = layout.row(align=True)
+        row.prop(props, "show_guides", text="", icon='HIDE_OFF')
         if GE.editing():
             row.alert = True
             row.operator("ac9_cloth_sim.edit_guides", text="Done", icon='CHECKMARK')
@@ -1003,8 +1108,6 @@ class AC9_PT_SimPlacement(bpy.types.Panel):
         else:
             row.operator("ac9_cloth_sim.edit_guides", icon='OBJECT_ORIGIN')
         gd = spec.get('guides', {})
-        if not gd and props.body is not None:
-            layout.label(text_ctxt=CTX, text="Pick the body, then Detect Guides", icon='INFO')
         # Guides are optional: Place also lays pieces flat on a surface or the floor. Keep the tools and
         # body-independent checks/restoration available for bags and other garments without an avatar.
         on = [pc['name'] for pc in spec['pieces'] if pc.get('enabled', True)]
@@ -1018,7 +1121,7 @@ class AC9_PT_SimPlacement(bpy.types.Panel):
         # (b-3): the panel holds buttons and states only
         row = layout.row(align=True)
         from . import toolbar as TB
-        TB.tool_button(row, context, "ac9_cloth_sim.place_tool", "Place", 'PIVOT_CURSOR')
+        TB.tool_button(row, context, "ac9_cloth_sim.place_tool", TB.NAMES['PLACE'], 'PIVOT_CURSOR')
         TB.tool_button(row, context, TB.WHOLE_PIECES_ID, TB.NAMES['TRANSFORM_PATTERN'], 'ORIENTATION_GLOBAL')
         from . import placed_view as PLV
         nob = len({ob.name for ob in PLV.objects(spec).values()})
@@ -1032,8 +1135,11 @@ class AC9_PT_SimPlacement(bpy.types.Panel):
         row = layout.row(align=True)
         row.operator_context = 'INVOKE_DEFAULT'
         row.operator("ac9_cloth_sim.move_to_seam", text="Part to Seam", icon='SNAP_EDGE')
-        # a narrow band laid on the edge it is sewn to, for Live (user 2026-10-22)
-        row.operator("ac9_cloth_sim.lay_on_edge", text="Band on Edge", icon='MOD_CURVE')
+        # a narrow band laid on the edge it is sewn to, for Live (user 2026-10-22); Experimental Features only (user
+        # 2026-11-30: Live sews in zero gravity since 11/19 and Part to Seam -> Live does its job, to be taken out --
+        # experiments/claude_band_vs_ends_2026-11-22)
+        if D.experimental(context):
+            row.operator("ac9_cloth_sim.lay_on_edge", text="Band on Edge", icon='MOD_CURVE')
         # check first, then fix (user 2026-11-23 b-1): Diagnose says what is inside the body or through cloth, red,
         # moving nothing; its line is what the last press found (no shape read here)
         layout.label(text=tx("Adjust Placement"), icon='SELECT_EXTEND')
@@ -1072,16 +1178,12 @@ def lr_state(spec, name):
     from .core import spec as S
     pl = spec.get('placement', {})
     # the second line is a how-to (Show Hints): with hints off only the state shows, none with no pair
-    for a, b in S.twins(spec):
+    for a, b in S.pair_relations(spec):
         if name in (a, b):
             o = b if name == a else a
             if S.pair_unlinked(spec, a, b):
                 return ([tx("Set apart from {0}", o), tx("Link: place as a pair")], 'unlinked')
             return ([tx("Pair: {0} follows", o), tx("as its mirror image")], 'twin')
-    for p in spec.get('pairs', []):
-        if name in p:
-            o = p[1] if name == p[0] else p[0]
-            return ([tx("Paired with {0}", o), tx("Mirror Placement copies a move")], 'paired')
     return ([None, tx("No pair: select two pieces, then Pair")], 'none')
 
 
@@ -1110,7 +1212,7 @@ def draw_state(layout, context, text, icon='INFO'):
 
 # the eye is the 3D display's alone (piece_hide); Off is a cross: it left the simulation, it is not just hidden
 # (user 2026-11-15, the closed eye read as "hidden")
-STATE_ICON = {'active': 'PLAY', 'freeze': 'FREEZE', 'off_pattern': 'GHOST_ENABLED', 'off_all': 'X'}
+STATE_ICON = {'active': 'PLAY', 'freeze': 'FREEZE', 'off_all': 'X'}
 _gsum = {'gen': None, 'cur': None, 'rows': {}}
 
 
@@ -1153,6 +1255,7 @@ def garment_rows(context):
 def draw_garment_rows(layout, context):
     """A row per garment: its name (the current one's dot filled), the state counts, three buttons for all its
     pieces."""
+    from .core import spec as S
     rows = garment_rows(context)
     col = layout.column(align=True)
     for tname, gname, c, is_cur in rows:
@@ -1160,14 +1263,14 @@ def draw_garment_rows(layout, context):
         r = box.row(align=True)
         r.label(text=gname[:22], icon='RADIOBUT_ON' if is_cur else 'RADIOBUT_OFF')
         r = box.row(align=True)
-        for st in ('active', 'freeze', 'off_pattern'):    # the counts by their states' icons (no second name)
+        for st in S.PIECE_STATES:    # the counts by their states' icons (no second name)
             r.label(text=str(c[st]), icon=STATE_ICON[st])
         if is_cur:
             from . import piece_hide as PH
             k = len(PH.names(context.scene, store.get(context)[0]))
             if k:
                 r.label(text=str(k), icon='HIDE_ON')
-        for st in ('active', 'freeze', 'off_pattern'):
+        for st in S.PIECE_STATES:
             op = r.operator("ac9_cloth_sim.piece_state", text="", icon=STATE_ICON[st])
             op.state, op.scope, op.text = st, 'GARMENT', tname
     if len(rows) > 1:
@@ -1175,17 +1278,21 @@ def draw_garment_rows(layout, context):
 
 
 def draw_selected_states(layout, current=None, title="Selected pieces:", states=None, piece=None):
-    """The four state buttons (core/spec.py STATE_NAMES) for the selected pieces (current: the one shown pressed)."""
+    """The three state buttons (core/spec.py STATE_NAMES) for the selected pieces (current: the one shown pressed):
+    Active across the first row (the state a piece goes back to), Freeze | Off below (the two that stop it). Two
+    buttons a row at most: the sidebar's default width cuts a third (user 2026-11-30)."""
     if title:
         layout.label(text=tx(title))
-    g = layout.grid_flow(columns=2, align=True)
+    col = layout.column(align=True)
+    rows = {'active': col.row(align=True)}
+    rows['freeze'] = rows['off_all'] = col.row(align=True)
     L = live_running()
     from .core import spec as S
     states = set(states) if states is not None else {current}
     mixed = len(states) > 1
     for st in S.PIECE_STATES:
         txt = S.state_name(st)
-        c = g.row(align=True)
+        c = rows[st].row(align=True)
         # Live takes Active / Freeze as it runs, for a piece in its stage; not Off, nor a piece Off now
         c.enabled = not L or (st in LIVE_STATES and states <= set(LIVE_STATES))
         c.alert = mixed
@@ -1196,7 +1303,7 @@ def draw_selected_states(layout, current=None, title="Selected pieces:", states=
 
 
 def draw_piece_list(layout, spec, select=False):
-    """The current garment's pieces with their four state buttons. select: the name is a button that selects the
+    """The current garment's pieces with their three state buttons. select: the name is a button that selects the
     piece in the viewport (the Properties editor then shows it)."""
     from .core import spec as S
     # the Off pieces folded into one line: a BOM keeps every piece of the file (a jacket's 133, 8 on), and
@@ -1213,7 +1320,7 @@ def draw_piece_list(layout, spec, select=False):
     L = live_running()
 
     def eye(r, n):
-        # at the row's left, apart from the four states on its right: seen in 3D or not (still simulated)
+        # at the row's left, apart from the three states on its right: seen in 3D or not (still simulated)
         r.operator("ac9_cloth_sim.hide_piece", text="", icon='HIDE_ON' if n in hid else 'HIDE_OFF',
                    emboss=False).piece = n
     for pc in spec['pieces']:
@@ -1228,7 +1335,7 @@ def draw_piece_list(layout, spec, select=False):
                 op.state, op.scope, op.piece = st, 'PIECE', pc['name']
         if select:
             # the rows of every list (REVIEW_fable_lists_ui_2026-10-25 section 2): the name picks (pressed while the
-            # piece is selected), the four states are the row's own toggles
+            # piece is selected), the three states are the row's own toggles
             c = col.row(align=True)
             c.alert = pc['name'] in gone
             eye(c, pc['name'])
@@ -1307,7 +1414,7 @@ def draw_missing_pieces(layout, context, spec):
         box.label(text=tx(key))
 
 
-def draw_fabric(layout, context, spec):
+def draw_fabric(layout, context, spec, fabric=True):
     """Particle Distance, the garment's default fabric, Watch, a settings set: one column of fields (Fable UI review
     2026-10-21: the pieces' own distance is set in AC9 Piece, the fabrics are listed in Lists > Fabrics)."""
     props = context.scene.ac9_cloth_sim
@@ -1325,7 +1432,8 @@ def draw_fabric(layout, context, spec):
         r.active = False
         r.label(text=tx("{0} piece(s) own distance", len(own)))
     # every piece has one fabric, the default one of the list (user 2026-10-20): no Weight / Bending / Physical here
-    col.prop(props, "garment_fabric")
+    if fabric:
+        col.prop(props, "garment_fabric")
     if fixed:
         col.label(text_ctxt=CTX, text="Settings fix the fabric", icon='ERROR')
     if props.preset:
@@ -1503,11 +1611,15 @@ class AC9_PT_SimLists(bpy.types.Panel):
         spec, _ = store.get(context)
         # five tabs do not fit one row of the default sidebar ("Obsta..."): 3 + 2
         col = layout.column(align=True)
-        for tabs in (('SEAMS', 'PIECES', 'FABRICS'), ('OBSTACLES', 'TAPES', 'FASTENERS')):
+        from . import dress as _D
+        exp = _D.experimental(context)  # Fasteners (the garment buttons): Experimental Features only (user 2026-11-29)
+        for tabs in (('SEAMS', 'PIECES', 'FABRICS'), ('OBSTACLES', 'TAPES') + (('FASTENERS',) if exp else ())):
             row = col.row(align=True)
             for t in tabs:
                 row.prop_enum(props, "list_tab", t)
         tab = props.list_tab
+        if tab == 'FASTENERS' and not exp:
+            tab = 'SEAMS'
         if tab == 'SEAMS':
             draw_seam_list(layout, context, spec)
         elif tab == 'PIECES':
@@ -1534,10 +1646,31 @@ class AC9_PT_SimLists(bpy.types.Panel):
             MEE.draw_list(layout, context)
 
 
-def draw_overlay_switch(row, props):
-    """The master switch and the popover with each kind (the header and the sidebar)."""
-    row.prop(props, "show_overlays", text="", toggle=True, icon='HIDE_OFF' if props.show_overlays else 'HIDE_ON')
+def draw_overlay_switch(row, props, view=None):
+    """The eye and the popover with each kind. A Work Screen view ('PATTERN' / 'WORLD') has its own eye (user
+    2026-11-29); elsewhere (the sidebar, a plain 3D view) one eye turns both on or off together."""
+    if view in OP.MASTER_KEYS:
+        key = OP.master_key(view)
+        on = getattr(props, key)
+        row.prop(props, key, text="", toggle=True, icon='HIDE_OFF' if on else 'HIDE_ON')
+    else:
+        on = props.show_overlays or props.show_overlays_pattern
+        row.operator("ac9_cloth_sim.overlays_toggle", text="", icon='HIDE_OFF' if on else 'HIDE_ON', depress=on)
     row.popover(panel="AC9_PT_SimOverlays", text_ctxt=CTX, text=OP.TITLE)
+
+
+class AC9_OT_SimOverlaysToggle(bpy.types.Operator):
+    """Show or hide the AC9 overlays in both views"""
+    bl_idname = "ac9_cloth_sim.overlays_toggle"
+    bl_label = "Show Overlays"
+    bl_options = {'INTERNAL'}
+
+    def execute(self, context):
+        p = context.scene.ac9_cloth_sim
+        on = not (p.show_overlays or p.show_overlays_pattern)
+        p.show_overlays = on
+        p.show_overlays_pattern = on
+        return {'FINISHED'}
 
 
 class AC9_PT_SimOverlays(bpy.types.Panel):
@@ -1546,7 +1679,7 @@ class AC9_PT_SimOverlays(bpy.types.Panel):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'HEADER'
     bl_label = OP.TITLE
-    bl_ui_units_x = 21
+    bl_ui_units_x = 15            # a Work Screen view lists only its rows, without the destination icons (was 17)
 
     def draw(self, context):
         from .display_settings import draw
@@ -1555,16 +1688,160 @@ class AC9_PT_SimOverlays(bpy.types.Panel):
 
 def _header(self, context):
     """Overlays in the 3D viewport header, only in a scene with a garment (a spec): Cloth Retopo adds its own
-    Overlays the same way, and the two add-ons are not used on the same file (user 2026-10-14)."""
+    Overlays the same way, and the two add-ons are not used on the same file (user 2026-10-14). The Work Screen's
+    views draw it first in their own header (_header_tool_settings)."""
     props = getattr(context.scene, 'ac9_cloth_sim', None)
-    if props is None or props.spec_text is None:
+    if props is None or props.spec_text is None or _work_header(context):
         return
     layout = self.layout
     layout.separator()
     draw_overlay_switch(layout.row(align=True), props)
 
 
-CLASSES = (AC9_PT_SimOverlays, AC9_UL_SimSeams, AC9_PT_SimMissing, AC9_PT_SimLegacyOwner, AC9_PT_SimMain, AC9_PT_SimDraft, AC9_PT_SimLists, AC9_PT_SimRoles, AC9_PT_SimDiagnosis, AC9_PT_SimPlacement)
+def _work_header(context):
+    """'PATTERN' / 'WORLD': the Work Screen's pattern view / 3D view with its tool settings row hidden
+    (work_screen.view_rows; Blender hides that row with the header, so the views keep the header and drop the row),
+    in Object Mode; their header is the AC9 one (_header_tool_settings). None elsewhere: Blender's own header."""
+    sd = context.space_data
+    if sd is None or sd.type != 'VIEW_3D' or sd.show_region_tool_header or context.mode != 'OBJECT':
+        return None
+    from . import toolbar
+    return toolbar._work_view(context)
+
+
+def _hint_view(context, tool_id):
+    """The Work Screen view whose header shows the active tool's settings and hint (user 2026-11-29): a 3D-only tool
+    (tool_policy views 'WORLD') in the 3D view, the others in the pattern view, or in the 3D view when the screen
+    has no pattern view (the 3D view maximized)."""
+    from .core import tool_policy as TP
+    row = TP.BY_ID.get(tool_id) if tool_id else None
+    if row is not None and row['views'] == 'WORLD':
+        return 'WORLD'
+    scr = context.screen
+    has_pattern = scr is not None and any(
+        a.type == 'VIEW_3D' and a.spaces.active.region_3d is not None and a.spaces.active.region_3d.lock_rotation
+        for a in scr.areas)
+    return 'PATTERN' if has_pattern else 'WORLD'
+
+
+def _blender_changed(context):
+    """Blender's settings moved into the Blender popover (AC9_PT_ViewBlender) that are not at their defaults: the
+    popover's button carries a mark then, as the placed pieces' move / rotate and the gizmo read them and they are the
+    scene's, changed in another workspace too."""
+    try:
+        ts, sd = context.tool_settings, context.space_data
+        return bool(ts.use_snap or ts.use_proportional_edit_objects or ts.transform_pivot_point != 'MEDIAN_POINT'
+                    or context.scene.transform_orientation_slots[0].type != 'GLOBAL' or not sd.show_gizmo
+                    or not sd.overlay.show_overlays or sd.shading.show_xray)
+    except AttributeError:
+        return False
+
+
+class AC9_PT_ViewBlender(bpy.types.Panel):
+    """Blender's own 3D view settings the Work Screen's 3D view header leaves out: orientation, pivot, snapping,
+    proportional editing, object visibility, gizmos, Blender's overlays, X-ray"""
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'HEADER'
+    bl_label = "Blender"
+    bl_ui_units_x = 12            # the orientation and the popovers' arrows fit (narrower: cut, GUI 2026-11-29)
+
+    @classmethod
+    def poll(cls, context):
+        return context.space_data is not None and context.space_data.type == 'VIEW_3D'
+
+    def draw(self, context):
+        from bl_ui.space_view3d import VIEW3D_HT_header, _toggle_xray_operator
+        layout = self.layout
+        sd = context.space_data
+        row = layout.row(align=True)
+        VIEW3D_HT_header.draw_xform_template(row, context)
+        row = layout.row(align=True)
+        row.popover(panel="VIEW3D_PT_object_type_visibility", icon_value=sd.icon_from_show_object_viewport, text="")
+        sub = row.row(align=True)
+        sub.prop(sd, "show_gizmo", text="", toggle=True, icon='GIZMO')
+        sub.popover(panel="VIEW3D_PT_gizmo_display", text="")
+        sub = row.row(align=True)
+        sub.prop(sd.overlay, "show_overlays", icon='OVERLAY', text="")
+        sub.popover(panel="VIEW3D_PT_overlay", text="")
+        _toggle_xray_operator(row, context, text="")
+
+
+def _header_tool_settings(self, context):
+    """The Work Screen views' header (_work_header; user 2026-11-29: Blender's header items ran long and the pattern
+    tools read none of them). Both: AC9 Overlays first, then the active tool's settings and one-line hint in the view
+    _hint_view picks. The 3D view then has the shading switch and one Blender popover (AC9_PT_ViewBlender) with the
+    rest of Blender's settings, which the placed pieces' move / rotate and the gizmo read. Blender's own header is
+    not drawn (_skip_blender_header), nor the tool's "Drag" popover: an empty drag is the AC9 tools' own box select."""
+    view = _work_header(context)
+    if not view:
+        return
+    layout = self.layout
+    props = getattr(context.scene, 'ac9_cloth_sim', None)
+    if props is not None and props.spec_text is not None:
+        draw_overlay_switch(layout.row(align=True), props, view)
+        layout.separator()
+    from bl_ui.space_toolsystem_common import ToolSelectPanelHelper
+    try:
+        cls = ToolSelectPanelHelper._tool_class_from_space_type('VIEW_3D')
+        item, tool, _icon = cls._tool_get_active(context, 'VIEW_3D', 'OBJECT', with_icon=True)
+    except Exception:          # a newer Blender's toolbar code: no tool settings in the header
+        item = None
+    if item is not None and item.draw_settings is not None and _hint_view(context, item.idname) == view:
+        item.draw_settings(context, layout, tool)
+    elif view == 'WORLD' and item is not None and item.idname == 'ac9_cloth_sim.transform_pattern_tool':
+        # Whole Pieces' settings are in the pattern view; its gizmo is this view's (user 2026-11-29)
+        from . import draft_tool
+        draft_tool.draw_gizmo_switch(layout, context)
+    if view != 'WORLD':
+        return
+    layout.separator_spacer()
+    shading = context.space_data.shading
+    row = layout.row(align=True)
+    row.prop(shading, "type", text="", expand=True)
+    row.popover(panel="VIEW3D_PT_shading", text="")
+    # garments / body / garment wireframe and the fabric thickness: what this view shows, not Overlays (view_show)
+    from . import view_show
+    view_show.draw_buttons(layout, context)
+    # a mark when one of them is not at its default (a popover button does not take the red of row.alert, GUI
+    # 2026-11-29)
+    layout.popover(panel="AC9_PT_ViewBlender", text="Blender", translate=False, text_ctxt=CTX,
+                   icon='LAYER_ACTIVE' if _blender_changed(context) else 'NONE')
+
+
+def _blender_header_unless_work(draw):
+    """Blender's own 3D header draw, skipped in the Work Screen's views (_work_header)."""
+    def own(self, context):
+        if _work_header(context):
+            return
+        draw(self, context)
+    own._ac9_blender_header = draw
+    return own
+
+
+def _skip_blender_header(on):
+    """Swap Blender's own draw in VIEW3D_HT_header's draw list (prepend/append keep it there, made by the prepend in
+    register) for _blender_header_unless_work, or back. Other add-ons' header items stay in their places."""
+    funcs = getattr(bpy.types.VIEW3D_HT_header.draw, '_draw_funcs', None)
+    if not funcs:
+        return
+    for i, f in enumerate(funcs):
+        orig = getattr(f, '_ac9_blender_header', None)
+        if on and orig is not None:            # a reload's leftover wrapper: wrapped again with this module's code
+            funcs[i] = _blender_header_unless_work(orig)
+            return
+        if on and getattr(f, '__qualname__', '') == 'VIEW3D_HT_header.draw':
+            funcs[i] = _blender_header_unless_work(f)
+            return
+        if not on and orig is not None:
+            funcs[i] = orig
+            return
+
+
+# the panels' order in the tab is this order (no bl_order): Setup, Body, Pattern, Placement, Diagnosis, Lists (user
+# 2026-11-28: a first garment is the two panels at the top, then down the tab in the order of the work)
+CLASSES = (AC9_PT_SimOverlays, AC9_OT_SimOverlaysToggle, AC9_UL_SimSeams, AC9_PT_SimMissing, AC9_PT_SimLegacyOwner, AC9_PT_SimMain, AC9_PT_SimBody,
+           AC9_PT_SimDraft, AC9_PT_SimPlacement, AC9_PT_SimDiagnosis, AC9_PT_SimLists, AC9_PT_SimRoles,
+           AC9_PT_ViewBlender)
 
 
 def register():
@@ -1582,17 +1859,21 @@ def register():
     bpy.types.Scene.ac9_seam_fold_dir = bpy.props.EnumProperty(
         name="Direction", translation_context=CTX, items=FOLD_DIRECTIONS, get=_sfdir_get, set=_sfdir_set, options=set())
     bpy.types.Scene.ac9_seam_fold_turn = bpy.props.EnumProperty(
-        name="Turns", items=_sturn_items, get=_sturn_get, set=_sturn_set, options=set(),
+        name="Turns", translation_context=CTX, items=_sturn_items, get=_sturn_get, set=_sturn_set, options=set(),
         description="The piece that turns over the seam on the adjusted shape (the other stays)")
     store.register_handlers()
     bpy.types.VIEW3D_HT_header.append(_header)
+    bpy.types.VIEW3D_HT_header.prepend(_header_tool_settings)
+    _skip_blender_header(True)
 
 
 def unregister():
+    _skip_blender_header(False)
     for k in ('ac9_seam_fold', 'ac9_seam_fold_angle', 'ac9_seam_fold_dir', 'ac9_seam_fold_turn'):
         if hasattr(bpy.types.Scene, k):
             delattr(bpy.types.Scene, k)
     bpy.types.VIEW3D_HT_header.remove(_header)
+    bpy.types.VIEW3D_HT_header.remove(_header_tool_settings)
     store.unregister_handlers()
     for c in reversed(CLASSES):
         bpy.utils.unregister_class(c)

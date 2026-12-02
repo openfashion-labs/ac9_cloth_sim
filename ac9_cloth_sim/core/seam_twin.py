@@ -195,10 +195,7 @@ def _lr_counterpart(spec, p):
     t = twin_in(spec, p, 'x')
     if t is not None:
         return 'twin', t
-    fam = D.family_of(pc)
-    if fam and any(D.family_of(o) == fam for o in spec['pieces'] if o['name'] != p):
-        return 'blocked', f"{p}'s twin is Off" if spec.get('symmetry') != 'off' else "the garment's symmetry is off"
-    for pr in spec.get('pairs', []):
+    for pr in S.pair_relations(spec, any_state=True):
         if p in pr and len(set(pr)) == 2:
             o = next(n for n in pr if n != p)
             op = next((x for x in spec['pieces'] if x['name'] == o), None)

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """A read-only final placement candidate, shared by the overlay and its commit."""
+from . import messages as MSG
 import copy
 import json
 import bpy
@@ -32,9 +33,9 @@ def _require_bindings(context, candidate):
     for name, before in candidate['bindings'].items():
         after = now.get(name)
         if after is None or before[:4] != after[:4] or not np.array_equal(before[4], after[4]):
-            raise ValueError(rpt('The placement source changed; place the piece again'))
+            raise MSG.error(ValueError, 'The placement source changed; place the piece again')
     if 'environment' in candidate and _environment(context, candidate['spec']) != candidate['environment']:
-        raise ValueError(rpt('The placement source changed; place the piece again'))
+        raise MSG.error(ValueError, 'The placement source changed; place the piece again')
 
 
 def _environment(context, spec):
