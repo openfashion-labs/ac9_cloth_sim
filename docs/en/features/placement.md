@@ -1,11 +1,17 @@
 ---
-title: Place Pieces in 3D
+title: Place Pieces in 3D 🎦
 sidebar_position: 9
 ---
 
-# Place Pieces in 3D
+# Place Pieces in 3D 🎦
 
 Place the flat pattern around the body and prepare its starting shape for sewing. Placement does not run a cloth simulation. Check the arrangement before simulating, and use Diagnose when you need to investigate penetration or intersections.
+
+<iframe class="manual-video" width="640" height="360" src="https://www.youtube.com/embed/iIVDpzvoz5w?cc_load_policy=1&amp;cc_lang_pref=en&amp;hl=en&amp;playsinline=1" title="AC9 Cloth Sim: placing pieces in 3D" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+
+[Watch on YouTube](https://www.youtube.com/watch?v=iIVDpzvoz5w)
+
+This video has Japanese and English captions. Choose **Subtitles/CC** in the player settings to change the caption language.
 
 | What you want to do | Where to start |
 |---|---|

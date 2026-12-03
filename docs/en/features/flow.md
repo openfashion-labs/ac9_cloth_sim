@@ -13,7 +13,7 @@ Create a garment from patterns and adjust its shape and appearance in Blender. S
 |---|---|
 | [Import](setup.md) or [draw](pattern.md) | Prepare flat pieces; imported patterns can also be edited |
 | [Add or check sewing](seams.md) | Decide which sections connect; check existing sewing rather than adding it again |
-| [Place in 3D](placement.md) | Prepare the starting location and shape, around a body or on a flat surface |
+| [Place in 3D 🎦](placement.md) | Prepare the starting location and shape, around a body or on a flat surface |
 | [Simulate](run.md) | Sew and dress the cloth, adjust while watching, then stop manually |
 
 You do not need to learn every setting first. Try [Your First Garment](../first-garment.md) for one complete pass. [Save](../before-start.md#save-first) during your work too. To retain intermediate frames, check [recording settings](run.md#recording-progress) before running.

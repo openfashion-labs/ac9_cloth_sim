@@ -1,11 +1,17 @@
 ---
-title: 3Dに配置する
+title: 3Dに配置する 🎦
 sidebar_position: 9
 ---
 
-# 3Dに配置する
+# 3Dに配置する 🎦
 
 平らな型紙を体のまわりへ置き、縫い合わせを始める形を整えます。配置しただけでは布の物理計算は行いません。着せる前に配置を確認し、必要なら「診断」で侵入や交差を調べます。
+
+<iframe class="manual-video" width="640" height="360" src="https://www.youtube.com/embed/iIVDpzvoz5w?cc_load_policy=1&amp;cc_lang_pref=ja&amp;hl=ja&amp;playsinline=1" title="AC9 Cloth Sim の3D配置動画" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+
+[YouTubeで動画を開く](https://www.youtube.com/watch?v=iIVDpzvoz5w)
+
+この動画には日本語・英語の字幕があります。プレーヤーの設定の「字幕」から切り替えられます。
 
 | したいこと | このページの説明 |
 |---|---|
