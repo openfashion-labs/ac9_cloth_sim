@@ -23,9 +23,11 @@ Some screenshots use the Japanese UI. The English captions and surrounding text 
 
 ## Reading order
 
+🎦 marks a page with a video.
+
 | Chapter | When to read it |
 |---|---|
-| [Installation and prerequisites](install.md) | How to install, system requirements, what to do first |
+| [Installation and Requirements 🎦](install.md) | How to install, system requirements, what to do first |
 | [Before you start](before-start.md) | AI help, saving a separate copy, initial settings, shape and frames, backups |
 | [Blender basics](blender-basics.md) | You are new to Blender. How to read the screen, common keys, how modes work |
 | [Your first garment](first-garment.md) | You want to dress one garment from start to finish |

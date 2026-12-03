@@ -1,13 +1,17 @@
 ---
-title: Installation and Requirements
+title: Installation and Requirements 🎦
 sidebar_position: 2
 ---
 
-# Installation and Requirements
+# Installation and Requirements 🎦
 
 ## Installation
 
 ### Install through Extensions (recommended) {#extensions-install}
+
+<iframe class="manual-video" width="640" height="360" src="https://www.youtube.com/embed/-7DFz9I8_Tc?cc_load_policy=1&amp;cc_lang_pref=en&amp;hl=en&amp;playsinline=1" title="AC9 Cloth Sim installation video (English)" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+
+[Watch on YouTube](https://youtu.be/-7DFz9I8_Tc)
 
 **[Open the Installation links](installation.md)**
 
