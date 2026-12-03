@@ -9,6 +9,67 @@ The version number is the one in `blender_manifest.toml`; each release is tagged
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-03
+
+The Work Screen's UI/UX is rebuilt, and self-contact between cloth that seams pull together is fixed, so simulations settle more reliably. The whole interface is available in Japanese.
+
+### Simulation
+
+- **Self-contact between cloth that seams pull together**: point pairs that seams pull together through a third piece are no longer treated as self-contact. They were pushed apart as collisions while the seams pulled them in, so the garment kept moving. On the dress we used for testing, the front center went from moving 1.6 mm every frame to still (0 mm).
+- **Symmetric edge-edge contact**: edge-edge contacts between cloth were chosen from one side only, so the force was one-sided and plackets crept up the body. They are now chosen the same way from both sides. On the same test dress, the plackets used to climb 162 mm and now stay in place (−12 mm).
+- **Keep Simulate Frames**: keeping frames is one switch, off by default.
+
+### UI/UX
+
+- **A minimal Work Screen**: Blender's standard screen has many buttons and menus, which makes it hard for first-time users to know what to touch. The Work Screen is cut down to what making garments needs: the pattern view and the 3D view each have a single row above them. It opens with only the Setup panel unfolded, frames the pattern view on the pieces and silhouettes, and hides armatures.
+- **Separate tools and overlays for 2D and 3D**: the pattern view and the 3D view used to share one toolbar and one set of overlays, so each view listed tools and rows that did nothing there. Tools and overlays are now split into a 2D (pattern view) set and a 3D view set, each listing only what works in that view, with its own overlay visibility switch.
+- **Simulate key**: the default is now Alt+Space instead of F5. Space keeps Blender's playback, tool or search action. The key can be changed in the add-on preferences.
+- **Refusals by the cursor**: when a click, drag, key or right-click action cannot be done, the reason appears next to the cursor for a few seconds as well as in the status bar. Refusals from a step inside another action, which used to show nowhere, are shown too. Turn it off in Preferences > Show Refusals by the Cursor.
+- **Show in 3D**: the 3D view's header hides garments, the body and other objects (Collision and reference objects) separately. A hidden Collision object still collides.
+- **Properties > Tool**: actions from the right-click menus are also listed in the Tool tab for the same targets (Extend Outline on outline edges, separating and moving corners). Sections fold.
+- **Piece states**: Inactive is removed; a piece is Active, Freeze or Off. An Inactive piece in an older file opens as Off.
+- **Overlapping pieces**: clicking the same place again in 3D selects the next piece behind.
+- **Run status**: progress under the run buttons is one row, and a finished run leaves one line such as "Done: 27 s, 47 frames", also after reopening the file.
+- **Japanese**: every interface text is translated. The extra simulation component is called the physics engine (物理エンジン).
+
+### 3D Placement
+
+- **3D Placement starts on the press**: hold for a moment or drag to start placing, and let go to place. A short click only selects and keeps the selection.
+- **Where pieces land**: while an avatar is shown, the floor does not take pieces. Pieces land only on the Body, Collision objects and dressed garments, not on hair or accessories. When nothing can take them, the reason is shown by the cursor.
+- **Wrap, Wrap, Bottom and Fit to Pattern**: an open placed piece with a different wrap at the bottom is placed as a cone. Fit to Pattern takes the wrap from the arcs of a fan-shaped pattern such as a skirt.
+- **Move Outside**: moves the selected pieces beyond the outermost overlapping cloth, and farther in the same direction if the destination would intersect cloth or the body.
+
+### Pattern Editing
+
+- **Pair links**: Pattern Shape and 3D Placement are Linked or Unlinked separately. Unlinking keeps the current shape and position; relinking matches the pair to the selected piece.
+- **Parallel internal lines**: created as editable Bézier curves, with the two halves kept joined at the center line.
+- **3D seams and internal lines**: they stay at the same place on the cloth after outline edges are split or joined.
+- **Silhouettes**: their positions are saved where they were first placed and do not move with pattern edits, frame changes or unrelated Undo.
+- **Deleting internal lines**: every internal line picked whole is deleted, as selected pieces are.
+
+### Setup
+
+- **Body panel**: Body, Add Avatar, Detect Guides and measuring are in one panel under Setup. Edited guides stay with the body and are used again for the next garment. With no body set, guides are not drawn or offered for placement.
+- **BOM and FBX**: pieces are found on the UV by their size and outline, whatever UV setting the FBX was exported with.
+
+### Performance
+
+- **Viewport redraws**: unchanged results are not read again on every redraw; validated reads are reused.
+- **Physics engine start**: preparing the physics engine is separated from Blender's interface, so the screen does not freeze while it starts.
+
+### Bug Fixes
+
+- Undo and Redo no longer replay piece moves or misalign the pair of a split piece.
+- The three right-click actions from the middle of an internal line edge are back.
+- The Tool tab in the Properties editor shows the outline edge actions again.
+- Pattern shapes can be relinked after a pair is reassigned.
+- Import BOM no longer stops when two seams in a row match the BOM's rules.
+
+### Experimental
+
+- Buttons are split into two tools, Edit Buttons and Add Buttons, and are shown only with Experimental Features turned on, because fastening in the simulation has not been tested yet (buttons kept in a file are still fastened).
+- Band on Edge is also shown only with Experimental Features turned on.
+
 ## [0.5.0] - Unreleased
 
 Alpha release in preparation. Split distribution and the changes below are not published yet.

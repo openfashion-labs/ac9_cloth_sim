@@ -12,10 +12,7 @@
     "asset_publication_approved": false,
     "ready": false,
     "remaining": [
-      "changelog_owner_approval",
-      "maintainer_docs_media",
-      "production_install_update_check",
-      "llm_source_inventory_limit"
+      "production_install_update_check"
     ]
   }
 }
