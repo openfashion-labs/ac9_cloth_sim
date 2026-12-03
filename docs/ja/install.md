@@ -1,13 +1,17 @@
 ---
-title: インストールと前提
+title: インストールと前提 🎦
 sidebar_position: 2
 ---
 
-# インストールと前提
+# インストールと前提 🎦
 
 ## インストール
 
 ### Extensionsから入れる（おすすめ） {#extensions-install}
+
+<iframe class="manual-video" width="640" height="360" src="https://www.youtube.com/embed/6aKtait1tNY?cc_load_policy=1&amp;cc_lang_pref=ja&amp;hl=ja&amp;playsinline=1" title="AC9 Cloth Sim のインストール動画（日本語）" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+
+[YouTubeで動画を開く](https://youtu.be/6aKtait1tNY)
 
 **[インストール用リンクを開く](installation.md)**
 
