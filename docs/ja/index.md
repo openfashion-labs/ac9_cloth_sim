@@ -27,7 +27,7 @@ Windows 64ビット / Blender 5.2 / NVIDIA GeForce RTX 20・30・40・50シリ�
 |---|---|
 | [インストールと前提 🎦](install.md) | 入れ方、動作環境、最初にしておくこと |
 | [使い始める前に](before-start.md) | AI相談、作業前の保存、初期設定、形とフレーム、バックアップ |
-| [Blender の基本](blender-basics.md) | Blender を触るのが初めて。画面の見方、よく使うキー、モードの考え方 |
+| [Blender の基本 🎦](blender-basics.md) | Blender を触るのが初めて。画面の見方、よく使うキー、モードの考え方 |
 | [はじめての 1 着](first-garment.md) | とにかく 1 着、最後まで着せてみたい |
 | [目的別の使い方](features/screen.md) | やりたい作業から手順を探すとき |
 | [仕組み（技術メモ）](internals/index.md) | データの持ち方、選択とギズモ、計算の流れを知りたいとき。スクリプトで自動化・改造したいとき |

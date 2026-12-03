@@ -1,15 +1,17 @@
 ---
-title: Blender basics
+title: Blender basics 🎦
 sidebar_position: 3
 ---
 
-# Blender basics
+# Blender basics 🎦
 
 This page gathers only the Blender views and operations you need to use AC9 Cloth Sim. For Blender as a whole, see [the official Blender manual](https://docs.blender.org/manual/en/latest/) and similar resources.
 
 This page uses the English interface.
 
-<!-- video: Blender basics (3 to 5 minutes, recorded in plain Blender with the default screen) -->
+<iframe class="manual-video" width="640" height="360" src="https://www.youtube.com/embed/_flVtsI3Xeg?cc_load_policy=1&amp;cc_lang_pref=en&amp;hl=en&amp;playsinline=1" title="Blender basics video" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+
+[Watch on YouTube](https://youtu.be/_flVtsI3Xeg)
 
 ## Opening the work screen
 

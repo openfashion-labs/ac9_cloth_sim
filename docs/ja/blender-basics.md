@@ -1,15 +1,17 @@
 ---
-title: Blender の基本
+title: Blender の基本 🎦
 sidebar_position: 3
 ---
 
-# Blender の基本
+# Blender の基本 🎦
 
 AC9 Cloth Sim を使うのに必要な、Blender の見方と操作だけをまとめます。Blender 全体については、[Blender の公式マニュアル](https://docs.blender.org/manual/ja/latest/)などを見てください。
 
 日本語表示の画面を使って説明します。「Layout」など、日本語表示でも英語で出る名前は、そのまま書きます。
 
-<!-- video: Blender の基本（3〜5 分、素の Blender の既定の画面で撮る） -->
+<iframe class="manual-video" width="640" height="360" src="https://www.youtube.com/embed/_flVtsI3Xeg?cc_load_policy=1&amp;cc_lang_pref=ja&amp;hl=ja&amp;playsinline=1" title="Blender の基本の動画" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+
+[YouTubeで動画を開く](https://youtu.be/_flVtsI3Xeg)
 
 ## 作業画面にたどり着くまで
 
