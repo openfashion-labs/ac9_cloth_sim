@@ -24,7 +24,7 @@ manifest/JSONはUTF-8で読み書きし、子の配布元生成には `sys.execu
 
 ## 3. 最終承認・合流・タグ
 
-maintainerが `asset_publication_approved=true` とし、公開後の `production_install_update_check` だけを残した最終候補についてCI/Approveを得て、通常の保護ルールに従いsquashマージする。`ready` は本番導入確認までfalseを維持する。設定だけで公開は実行されない。push・PR作成/変更/閉鎖・マージ・公開設定変更は、今回の本人指示に従い各実行前に確認する。
+maintainerが `asset_publication_approved=true` とし、公開後の `production_install_update_check` だけを残した最終候補についてCI/Approveを得て、通常の保護ルールに従いsquashマージする。**許可のコミットはレビュー依頼の直前に積み、Approveの依頼は許可を含む最終headへの1回だけにする。** 許可の前にレビューを頼むと、許可のコミットで再Approveが必要になる。`ready` は本番導入確認までfalseを維持する。設定だけで公開は実行されない。push・PR作成/変更/閉鎖・マージ・公開設定変更は、今回の本人指示に従い各実行前に確認する。
 
 承認は各人の最新の有効状態を使い、対象SHAへのApproveと、そのユーザーIDに一致する**リポジトリのwrite/admin権限**をAPIで照合する。maintainはこのAPI上writeへ対応する。`author_association` は認証環境で見え方が変わるため許可条件に使わない。非権限者・古いSHA・失効承認、API障害・ID不一致には許可を与えない。[GitHubの権限API](https://docs.github.com/en/rest/collaborators/collaborators#get-repository-permissions-for-a-user)
 
