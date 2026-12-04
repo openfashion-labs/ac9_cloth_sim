@@ -26,7 +26,6 @@ OpenFashion operates AC9 and develops AC9 Cloth Sim.
 For bug reports and inquiries about tools published by AC9:  
 [cg-tech@omnisinc.co](mailto:cg-tech@omnisinc.co)
 
-## Official Social Media and Community {#community}
+## Official Social Media {#community}
 
 - X: [Official AC9 account](https://x.com/AC9_official)
-- Discord: Server in preparation

@@ -26,7 +26,6 @@ AC9の運営およびAC9 Cloth Simの開発は、OpenFashionが行っていま�
 AC9が公開するツールの不具合や、ツールに関するお問い合わせ：  
 [cg-tech@omnisinc.co](mailto:cg-tech@omnisinc.co)
 
-## 公式SNS・コミュニティ {#community}
+## 公式SNS {#community}
 
 - X：[AC9公式アカウント](https://x.com/AC9_official)
-- Discord：サーバー準備中

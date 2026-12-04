@@ -54,4 +54,4 @@ Windows 64ビット / Blender 5.2 / NVIDIA GeForce RTX 20・30・40・50シリ�
 
 ## AC9について・お問い合わせ
 
-[AC9について](about.md) ｜ [お問い合わせ](about.md#contact) ｜ [公式X](https://x.com/AC9_official) ｜ [Discord（サーバー準備中）](about.md#community)
+[AC9について](about.md) ｜ [お問い合わせ](about.md#contact) ｜ [公式X](https://x.com/AC9_official)

@@ -56,4 +56,4 @@ These are under consideration; timing and delivery formats have not been decided
 
 ## About AC9 and Contact
 
-[About AC9](about.md) | [Contact](about.md#contact) | [Official X account](https://x.com/AC9_official) | [Discord (server in preparation)](about.md#community)
+[About AC9](about.md) | [Contact](about.md#contact) | [Official X account](https://x.com/AC9_official)
