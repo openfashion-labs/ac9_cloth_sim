@@ -13,6 +13,8 @@ This page uses the English interface.
 
 [Watch on YouTube](https://youtu.be/_flVtsI3Xeg)
 
+If the video plays in Japanese, choose **Settings → Audio track → English** in the player.
+
 ## Opening the work screen
 
 ### 1. Find the 3D Viewport

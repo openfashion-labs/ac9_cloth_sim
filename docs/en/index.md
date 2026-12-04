@@ -29,7 +29,7 @@ AC9 Cloth Sim is currently available as an alpha version. We are working toward 
 
 - Buttons
 - Zippers
-- UV editing and pattern matching for your own textures
+- UV editing and pattern matching
 - Topstitching
 - Piping and edge finishing
 - Animation support
