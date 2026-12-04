@@ -13,10 +13,20 @@ AC9（accelerando）は、株式会社OpenFashionが運営するデジタルフ�
 
 そこで現在は、衣服を制作するツールの開発にも活動を広げています。Blender上で使えるAC9 Cloth Simを無料のオープンソースとして届けることで、バーチャルの衣装を作る人にも、現実の服づくりに取り組む人にも、3Dで試し、作る機会を広げていきます。
 
-## 運営会社：OpenFashion
+## OpenFashion
 
 株式会社OpenFashionは、ファッション業界のデジタル化と生成AIの活用を支援する会社です。システム開発やコンサルティング、3DCG制作などを通じて、ファッションのものづくりやビジネスの変革に取り組んでいます。また、生成AIを活用したデザインコンテスト「TOKYO AI Fashion Week」など、新しい表現やクリエイターの挑戦を支える活動も行っています。
 
 AC9の運営およびAC9 Cloth Simの開発は、OpenFashionが行っています。
 
 [OpenFashion公式サイト](https://jp.open-fashion.com/pages/company)
+
+## お問い合わせ {#contact}
+
+AC9が公開するツールの不具合や、ツールに関するお問い合わせ：  
+[cg-tech@omnisinc.co](mailto:cg-tech@omnisinc.co)
+
+## 公式SNS・コミュニティ {#community}
+
+- X：[AC9公式アカウント](https://x.com/AC9_official)
+- Discord：サーバー準備中

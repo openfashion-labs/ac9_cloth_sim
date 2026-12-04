@@ -38,6 +38,39 @@ Some screenshots use the Japanese UI. The English captions and surrounding text 
 
 The optional [settings reference](preferences.md) and [saving and backup guide](saving.md) are available when needed; they are not prerequisites for your first session.
 
+## Development Roadmap
+
+AC9 Cloth Sim is currently available as an alpha version. We are working toward the following additions and improvements. Development goals may change based on testing and feedback.
+
+### Toward Beta
+
+- Buttons
+- Zippers
+- UV editing and pattern matching for your own textures
+- Topstitching
+- Piping and edge finishing
+- Animation support
+- 2D CAD integration and seam allowances
+- Pressure-based inflation (for padded garments, quilting, and more)
+- Fit heatmaps (tightness, pressure, and more)
+
+### Toward the Full Release
+
+We are considering spring 2027 as a target. The release timing will depend on beta testing.
+
+- Addressing feedback from the beta version
+- Extension features and APIs for external developers
+
+We aim to provide stable extension interfaces that external developers can use to add their own features and integrations.
+
+### Ideas for the Future
+
+These are under consideration; timing and delivery formats have not been decided.
+
+- CPU simulation
+- Avatars and dress forms with adjustable measurements
+- PBR fabric materials
+
 ## About AC9 and Contact
 
-[About AC9](about.md) | [Contact and Social Media](contact.md) | [Official X account](https://x.com/AC9_official)
+[About AC9](about.md) | [Contact](about.md#contact) | [Official X account](https://x.com/AC9_official) | [Discord (server in preparation)](about.md#community)

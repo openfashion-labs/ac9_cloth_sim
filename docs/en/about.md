@@ -13,10 +13,20 @@ We want to expand the use of 3D data, from making virtual clothing to producing 
 
 We are now extending our work to developing tools for garment creation. By offering AC9 Cloth Sim as a free, open-source add-on for Blender, we aim to give people making virtual clothing and people making physical garments more opportunities to experiment and create in 3D.
 
-## Operated by OpenFashion
+## OpenFashion
 
 OpenFashion Inc. supports digital transformation and the use of generative AI in the fashion industry. Through system development, consulting, and 3DCG production, it works to transform fashion production and business. It also supports new forms of expression and creative endeavors through initiatives such as TOKYO AI Fashion Week, a fashion design competition using generative AI.
 
 OpenFashion operates AC9 and develops AC9 Cloth Sim.
 
 [OpenFashion official website](https://jp.open-fashion.com/pages/company)
+
+## Contact {#contact}
+
+For bug reports and inquiries about tools published by AC9:  
+[cg-tech@omnisinc.co](mailto:cg-tech@omnisinc.co)
+
+## Official Social Media and Community {#community}
+
+- X: [Official AC9 account](https://x.com/AC9_official)
+- Discord: Server in preparation

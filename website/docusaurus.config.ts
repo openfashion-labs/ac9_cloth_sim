@@ -128,9 +128,9 @@ const config: Config = {
           title: 'AC9',
           items: [
             {label: 'AC9について', to: '/ja/about/'},
-            {label: 'お問い合わせ・公式SNS', to: '/ja/contact/'},
+            {label: 'お問い合わせ・公式SNS', to: '/ja/about/#contact'},
             {label: 'About AC9', to: '/about/'},
-            {label: 'Contact and Social Media', to: '/contact/'},
+            {label: 'Contact and Social Media', to: '/about/#contact'},
           ],
         },
       ],
