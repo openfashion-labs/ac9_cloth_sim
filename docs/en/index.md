@@ -37,3 +37,7 @@ Some screenshots use the Japanese UI. The English captions and surrounding text 
 | [Glossary](glossary.md) | You want to check what a word means |
 
 The optional [settings reference](preferences.md) and [saving and backup guide](saving.md) are available when needed; they are not prerequisites for your first session.
+
+## About AC9 and Contact
+
+[About AC9](about.md) | [Contact and Social Media](contact.md) | [Official X account](https://x.com/AC9_official)

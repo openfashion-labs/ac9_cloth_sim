@@ -123,6 +123,17 @@ const config: Config = {
     },
     footer: {
       style: 'dark',
+      links: [
+        {
+          title: 'AC9',
+          items: [
+            {label: 'AC9について', to: '/ja/about/'},
+            {label: 'お問い合わせ・公式SNS', to: '/ja/contact/'},
+            {label: 'About AC9', to: '/about/'},
+            {label: 'Contact and Social Media', to: '/contact/'},
+          ],
+        },
+      ],
       copyright: `Copyright © ${new Date().getFullYear()} OpenFashion`,
     },
     prism: {

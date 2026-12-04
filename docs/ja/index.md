@@ -35,3 +35,7 @@ Windows 64ビット / Blender 5.2 / NVIDIA GeForce RTX 20・30・40・50シリ�
 | [用語集](glossary.md) | 言葉の意味を確かめたいとき |
 | [アドオン設定一覧](preferences.md) | 必要なときに、各設定の意味と変える場面を調べる |
 | [保存・フレーム・バックアップ](saving.md) | 必要なときに、残すデータ・移動・削除を調べる |
+
+## AC9について・お問い合わせ
+
+[AC9について](about.md) ｜ [お問い合わせ・公式SNS](contact.md) ｜ [公式X](https://x.com/AC9_official)
