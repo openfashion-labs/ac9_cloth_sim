@@ -7,13 +7,15 @@ sidebar_position: 4
 
 Practice drawing a T-shirt pattern, placing it around the bundled avatar, and sewing it together. The goal is a garment with a front, back, sleeves, and neck ribs, like the example below.
 
-![The T-shirt example used in this chapter](img/fg_dressed_3d.png)
-
 This chapter uses the English interface. If you are new to Blender, read [Blender basics](blender-basics.md) first.
 
 <iframe class="manual-video" width="640" height="360" src="https://www.youtube.com/embed/voQgMve21_4?cc_load_policy=1&amp;cc_lang_pref=en&amp;hl=en&amp;playsinline=1" title="AC9 Cloth Sim: your first garment video" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 
 [Watch on YouTube](https://youtu.be/voQgMve21_4)
+
+If the video plays in Japanese, choose **Settings → Audio track → English** in the player.
+
+![The T-shirt example used in this chapter](img/fg_dressed_3d.png)
 
 ## What you need
 

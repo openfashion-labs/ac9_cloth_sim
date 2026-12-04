@@ -7,13 +7,13 @@ sidebar_position: 4
 
 Tシャツの型紙を描き、付属のアバターのまわりに置いて、縫い合わせるまでを練習します。まずは下のように、身頃・袖・衿ぐりのリブがそろった服を目指します。
 
-![この章で作るTシャツの着装例](img/fg_dressed_3d.png)
-
 日本語表示の画面で説明します。Blenderに慣れていない方は、先に「[Blenderの基本](blender-basics.md)」を読んでください。
 
 <iframe class="manual-video" width="640" height="360" src="https://www.youtube.com/embed/voQgMve21_4?cc_load_policy=1&amp;cc_lang_pref=ja&amp;hl=ja&amp;playsinline=1" title="AC9 Cloth Sim はじめての1着の動画" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 
 [YouTubeで動画を開く](https://youtu.be/voQgMve21_4)
+
+![この章で作るTシャツの着装例](img/fg_dressed_3d.png)
 
 ## 用意するもの
 

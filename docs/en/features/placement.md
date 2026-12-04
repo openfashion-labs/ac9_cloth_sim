@@ -11,7 +11,7 @@ Place the flat pattern around the body and prepare its starting shape for sewing
 
 [Watch on YouTube](https://www.youtube.com/watch?v=iIVDpzvoz5w)
 
-This video has Japanese and English captions. Choose **Subtitles/CC** in the player settings to change the caption language.
+If the video plays in Japanese, choose **Settings → Audio track → English** in the player.
 
 | What you want to do | Where to start |
 |---|---|
