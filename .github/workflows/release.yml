@@ -23,6 +23,9 @@ on:
   pull_request:
     paths:
       - .github/workflows/release.yml
+      # The release body is taken from CHANGELOG.md, so a changelog-only PR
+      # still needs tested ZIPs for publish-distribution.
+      - CHANGELOG.md
       - ac9_cloth_sim/blender_manifest.toml
       - ac9_cloth_sim/THIRD_PARTY_NOTICES.txt
       - ac9_cloth_sim/licenses/**
