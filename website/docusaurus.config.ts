@@ -3,6 +3,7 @@ import path from 'node:path';
 import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
+import type {Options as DocsOptions} from '@docusaurus/plugin-content-docs';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
@@ -23,6 +24,23 @@ const repoUrl = `https://github.com/${SITE.org}/${SITE.repo}`;
 // を "/" に出す。docs がある時は pages プラグインと競合しないよう外す。
 const hasDocs = fs.existsSync(path.resolve(__dirname, '../docs/en'));
 const hasDocsJa = fs.existsSync(path.resolve(__dirname, '../docs/ja'));
+
+// Group user-facing references with task guides without changing their URLs.
+const sidebarItemsGenerator: NonNullable<DocsOptions['sidebarItemsGenerator']> = async (args) => {
+  const items = await args.defaultSidebarItemsGenerator(args);
+  if (args.item.dirName !== '.') return items;
+  const taskGuides = items.find((item) => item.type === 'category' &&
+    item.items.some((child) => child.type === 'doc' && child.id === 'features/screen'));
+  const references = ['saving', 'preferences'].map((id) =>
+    items.find((item) => item.type === 'doc' && item.id === id));
+  if (!taskGuides || taskGuides.type !== 'category' || references.some((item) => !item)) {
+    throw new Error('Task guide category or reference pages missing');
+  }
+  for (const reference of references) {
+    if (reference) taskGuides.items.push(reference);
+  }
+  return items.filter((item) => !references.includes(item));
+};
 
 // Generate inspectable Markdown/HTML from the overlaid catalog before loading docs.
 require('./plugins/installation-pages.cjs').generateInstallationPages(path.resolve(__dirname, '..'));
@@ -70,6 +88,7 @@ const config: Config = {
               path: '../docs/en',
               routeBasePath: '/',
               sidebarPath: './sidebars.ts',
+              sidebarItemsGenerator,
               editUrl: `${repoUrl}/tree/main/docs/en/`,
             }
           : false,
@@ -93,6 +112,7 @@ const config: Config = {
             path: '../docs/ja',
             routeBasePath: 'ja',
             sidebarPath: './sidebars.ts',
+            sidebarItemsGenerator,
             editUrl: `${repoUrl}/tree/main/docs/ja/`,
           },
         ],
