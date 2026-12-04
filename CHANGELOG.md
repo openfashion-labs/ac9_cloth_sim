@@ -9,7 +9,9 @@ The version number is the one in `blender_manifest.toml`; each release is tagged
 
 ## [Unreleased]
 
-## [0.6.0] - 2026-12-03
+## [0.6.0] - 2026-12-04
+
+Alpha release. Features and workflows are still in development.
 
 The Work Screen's UI/UX is rebuilt, and self-contact between cloth that seams pull together is fixed, so simulations settle more reliably. The whole interface is available in Japanese.
 
