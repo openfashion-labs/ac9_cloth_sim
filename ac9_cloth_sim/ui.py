@@ -554,7 +554,9 @@ class AC9_PT_SimMain(bpy.types.Panel):
             return
         on = sum(1 for pc in spec['pieces'] if pc.get('enabled', True))
         col = layout.column(align=True)
-        col.prop(props, "spec_text", text="Garment")
+        # a menu, not the Text field: picking a garment must also show its pieces (ac9_cloth_sim.switch_garment)
+        col.operator_menu_enum("ac9_cloth_sim.switch_garment", "garment", text=tx("Garment: {0}", spec['name']),
+                               translate=False, icon='MATCLOTH')
         col.label(text=tx("{0}: {1} / {2} pieces on", spec['name'], on, len(spec['pieces'])), icon='MESH_GRID')
         draw_garments(layout, spec)
         draw_overlay_switch(layout.row(align=True), props)
