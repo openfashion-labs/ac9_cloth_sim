@@ -74,6 +74,8 @@ JA = {
     'Show or hide in this 3D view (not Overlays: the simulation, collisions and seams do not change)': 'この 3D ビューでの表示を切り替えます（オーバーレイではありません。シミュレーション・コリジョン・縫い目は変わりません）',
     "What the 3D view shows: garments, body, other objects, garment wireframe, fabric thickness": '3D ビューに見せる物: 衣服・ボディ・その他・衣服のワイヤーフレーム・生地の厚み',
     'Other Objects': 'その他',
+    'Other Garments': 'ほかの衣服',
+    'Show the garments other than the one in Setup > Garment in 3D; hidden, they still collide with the garment being simulated': '3D に、セットアップの「衣服」で選んでいる服以外の衣服を表示します。隠してもシミュレーションする服には当たります',
     'Show everything that is not a garment, a piece or the body in 3D (Collision objects, references, an avatar not set as the Body); a hidden Collision object still collides': '3D に衣服・ピース・ボディ以外の物（コリジョンオブジェクト、参考に置いた物、ボディに登録していないアバター）を表示します。隠してもコリジョンは当たります',
     'Click two points': '2 点をクリック',
     'Enter: keep   Backspace: undo': 'Enter: 確定   Backspace: 戻す',

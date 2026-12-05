@@ -11,6 +11,10 @@ Each is its own layer over what AC9 already does, so neither undoes the other:
 - Body: the body and the rest of its avatar hidden on the view layer (hide_set). AC9 never hides the body itself.
   A hidden object is still evaluated (Blender 5.2, measured 2026-11-29: an Array count changed while hidden reads
   back in the evaluated mesh), so the simulation, the guides and the measuring read it as before.
+- Other garments: the results and placed objects of every garment but the one in Setup > Garment, hidden on the view
+  layer (hide_set): they share the garments' collections, so a collection cannot hide one garment. A placed object
+  display_state hides for its own reason keeps that hide; the switch writes what display_state gives back
+  (WAS_HIDDEN) instead. Hidden, they still collide with the simulated garment. Switch Garment carries the switch over.
 - Others (user 2026-11-30): everything else in the view layer, Collision objects included, hidden the body's way
   (hide_set), so a hidden Collision object still collides and the hide carries across workspaces.
 - Wireframe: drawn by AC9 from the cloth before its display thickness (the triangles the simulation moves), like
@@ -134,6 +138,49 @@ def set_others(context, show):
         ob.hide_set(not show)
 
 
+def garment_objects(context, owner, spec):
+    """One garment's result and placed objects in the view layer."""
+    from . import dress as D, placed_view as PLV
+    obs = set(PLV.objects(spec, owner=owner).values())
+    g = D.garment(spec, context, owner=owner)
+    if g is not None:
+        obs.add(g)
+    return [ob for ob in obs if context.view_layer.objects.get(ob.name) == ob]
+
+
+def other_garment_objects(context):
+    """The results and placed objects of every garment but the one in Setup > Garment."""
+    from . import dress as D, store
+    current = store.text(context)
+    return [ob for owner, spec in D.garment_records() if owner != current
+            for ob in garment_objects(context, owner, spec)]
+
+
+def _show_objects(obs, show):
+    from . import display_state as DS
+    for ob in obs:
+        if ob.get(DS.HIDDEN):           # display_state hides it; what it gives back when it shows it again
+            ob[DS.WAS_HIDDEN] = not show
+        else:
+            ob.hide_set(not show)
+
+
+def other_garments_shown(context):
+    """Shown while any of them is (the ones display_state hides do not count); True when there is none."""
+    from . import display_state as DS
+    obs = [ob for ob in other_garment_objects(context) if not ob.get(DS.HIDDEN)]
+    return not obs or any(not ob.hide_get() for ob in obs)
+
+
+def set_other_garments(context, show):
+    _show_objects(other_garment_objects(context), show)
+
+
+def show_current_garment(context, owner, spec):
+    """Switch Garment with the other garments hidden: the garment switched to shown, as the others were."""
+    _show_objects(garment_objects(context, owner, spec), True)
+
+
 def tool_changed(context, tool):
     """b-3: a tool that clicks the body (tool: the active tool's id), picked while the body is hidden, shows it
     again."""
@@ -144,7 +191,8 @@ def tool_changed(context, tool):
 
 
 # the switches read from the scene, in the header's order: what -> the overlay_policy key
-VIEW_KEYS = {'GARMENT': 'show_garment_3d', 'BODY': 'show_body_3d', 'OTHERS': 'show_others_3d'}
+VIEW_KEYS = {'GARMENT': 'show_garment_3d', 'OTHER_GARMENTS': 'show_other_garments_3d', 'BODY': 'show_body_3d',
+             'OTHERS': 'show_others_3d'}
 
 
 class AC9_OT_ViewShow(bpy.types.Operator):
@@ -153,7 +201,8 @@ class AC9_OT_ViewShow(bpy.types.Operator):
     bl_label = "Show"
     bl_options = {'INTERNAL'}
 
-    what: bpy.props.EnumProperty(items=(('GARMENT', "Garment", ""), ('BODY', "Body", ""), ('OTHERS', "Other Objects", "")),
+    what: bpy.props.EnumProperty(items=(('GARMENT', "Garment", ""), ('OTHER_GARMENTS', "Other Garments", ""),
+                                        ('BODY', "Body", ""), ('OTHERS', "Other Objects", "")),
                                  options={'HIDDEN'})
 
     @classmethod
@@ -168,6 +217,8 @@ class AC9_OT_ViewShow(bpy.types.Operator):
     def execute(self, context):
         if self.what == 'GARMENT':
             set_garment(context, not garment_shown(context))
+        elif self.what == 'OTHER_GARMENTS':
+            set_other_garments(context, not other_garments_shown(context))
         elif self.what == 'BODY':
             set_body(context, not body_shown(context))
         else:
@@ -178,6 +229,8 @@ class AC9_OT_ViewShow(bpy.types.Operator):
 def shown(context, key):
     if key == 'show_garment_3d':
         return garment_shown(context)
+    if key == 'show_other_garments_3d':
+        return other_garments_shown(context)
     if key == 'show_body_3d':
         return body_shown(context)
     if key == 'show_others_3d':
