@@ -145,7 +145,7 @@ def garment_objects(context, owner, spec):
     g = D.garment(spec, context, owner=owner)
     if g is not None:
         obs.add(g)
-    return [ob for ob in obs if context.view_layer.objects.get(ob.name) == ob]
+    return [ob for ob in obs if ob.name in context.view_layer.objects]
 
 
 def other_garment_objects(context):

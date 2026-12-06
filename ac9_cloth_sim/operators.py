@@ -528,16 +528,13 @@ class AC9_OT_SimSwitchGarment(bpy.types.Operator):
         props = context.scene.ac9_cloth_sim
         old = props.spec_text
         props.spec_text = text
-        try:
-            spec, outlines = store.get(context)
-            if spec is None:
-                raise ValueError(store.error() or text.name)
-            PV.rebuild(context, spec, outlines, switch_document=True)
-            store.refresh(context, spec)
-        except Exception as exc:
+        spec, outlines = store.get(context)
+        if spec is None:                # a document that does not read: nothing changed yet, so the field goes back
             props.spec_text = old
-            self.report({'WARNING'}, MSG.message("Garment not switched: {0}", exc))
+            self.report({'WARNING'}, MSG.message("Garment not switched: {0}", store.error() or text.name))
             return {'CANCELLED'}
+        PV.rebuild(context, spec, outlines, switch_document=True)
+        store.refresh(context, spec)
         if not others_shown:
             VS.show_current_garment(context, text, spec)
             VS.set_other_garments(context, False)
