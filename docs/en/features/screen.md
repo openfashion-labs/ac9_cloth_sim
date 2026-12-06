@@ -116,7 +116,7 @@ The eye buttons preserve individual values when switched off; selection highligh
 
 The 3D view's header has five buttons and a v on its right: Garment, Other Garments, Body, Other Objects and Garment Wireframe. Each press shows or hides; pressed in means shown. They are not Overlays, so the Overlays eye does not hide them.
 
-[![The four buttons and the v on the right of the 3D view's header](../img/d_view_show.png)](../img/d_view_show.png)
+[![The five buttons and the v on the right of the 3D view's header](../img/d_view_show.png)](../img/d_view_show.png)
 - **Garment**: hides the dressed garments and placed pieces in this 3D view. Simulation, collisions and seams do not change. It is separate from hiding single pieces (H) and does not change it.
 - **Other Garments**: hides the garments other than the one in Setup > Garment (their dressed shapes and placed pieces). Hidden, they still collide with the garment being simulated. It stays as it is when you pick another garment in Setup > Garment.
 - **Body**: hides the body and the rest of its avatar. It still collides and is still measured. Picking a tool that clicks the body (Measure, the tapes, Edit Measure, 3D Placement) shows it again.
