@@ -60,6 +60,18 @@ class SwitchGarment(unittest.TestCase):
         self.assertFalse(check['ok'])
         self.assertEqual(len(check['foreign']), 3)
 
+    def test_switch_recovers_a_mismatched_pattern(self):
+        # a file saved after the field alone was changed: the pattern shows the other garment's pieces and every
+        # edit is refused; picking the garment in the menu (the same one) makes its pieces again
+        a, b = self.doc('SwitchA', 2), self.doc('SwitchB', 3)
+        self.ctx.scene.ac9_cloth_sim.spec_text = a
+        ST.invalidate()
+        self.assertFalse(self.shown()[2]['ok'])
+        self.assertEqual(bpy.ops.ac9_cloth_sim.switch_garment(garment=a.name), {'FINISHED'})
+        names, owners, check = self.shown()
+        self.assertTrue(check['ok'], check)
+        self.assertEqual((names, owners), (['P1', 'P2'], {a}))
+
     def test_switch_shows_each_garments_own_pieces(self):
         a, b = self.doc('SwitchA', 2), self.doc('SwitchB', 3)
         for t, want in ((a, ['P1', 'P2']), (b, ['P1', 'P2', 'P3']), (a, ['P1', 'P2'])):

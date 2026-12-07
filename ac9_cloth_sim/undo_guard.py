@@ -168,6 +168,11 @@ def _pattern_preflight(context, cls):
         return
     if name == 'restore_pieces':
         return  # This operation has its own non-destructive restore_plan before staging any replacement.
+    if name == 'switch_garment':
+        # The way out of the mismatch a plain change of Setup > Garment left (the previous garment's pieces on the
+        # pattern): refused here, a file saved in that state could not be edited again. Its rebuild
+        # (switch_document) still refuses duplicates, invalid, repeated and other-scene objects.
+        return
     from . import pattern_view as PV
     PV.require_integrity(context, allow_missing=name == 'restore_pieces', allow_rebuild=name == 'refresh')
 
