@@ -520,11 +520,9 @@ class AC9_OT_SimSwitchGarment(bpy.types.Operator):
         # pattern display per scene). Switch the way New Garment and the imports start a garment: the field, then the
         # piece objects made again from its spec, then the seam list and the 3D display. Placed objects are per garment
         # already (placed_view.objects filters by owner), so they are not remade here.
-        from . import view_show as VS
         text = bpy.data.texts.get(self.garment)
         if text is None:
             return {'CANCELLED'}
-        others_shown = VS.other_garments_shown(context)      # the Other Garments switch, carried over
         props = context.scene.ac9_cloth_sim
         old = props.spec_text
         props.spec_text = text
@@ -535,9 +533,6 @@ class AC9_OT_SimSwitchGarment(bpy.types.Operator):
             return {'CANCELLED'}
         PV.rebuild(context, spec, outlines, switch_document=True)
         store.refresh(context, spec)
-        if not others_shown:
-            VS.show_current_garment(context, text, spec)
-            VS.set_other_garments(context, False)
         SEL.refresh(context)
         _tag_redraw(context)
         return {'FINISHED'}

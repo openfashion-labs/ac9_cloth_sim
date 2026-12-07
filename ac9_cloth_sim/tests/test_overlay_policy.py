@@ -41,7 +41,7 @@ class DisplayPolicy(unittest.TestCase):
                'show_piece_colors', 'show_fabric_colors', 'show_names', 'show_pattern_grid', 'show_internal_3d',
                'diagnosis_display', 'show_guides', 'show', 'show_body', 'show_silhouette_avatar',
                'show_silhouette_collisions', 'silhouette_position', 'show_thickness', 'thickness_side',
-               'show_garment_3d', 'show_other_garments_3d', 'show_body_3d', 'show_others_3d', 'show_garment_wire'}
+               'show_garment_3d', 'show_body_3d', 'show_others_3d', 'show_garment_wire'}
         self.assertEqual(set(P.BY_KEY), old)
         self.assertEqual(len(P.GROUPS), 5)
         for e in P.ENTRIES:
@@ -95,7 +95,7 @@ class DisplayPolicy(unittest.TestCase):
         # user 2026-11-29: the garments / body / wireframe and the thickness are the 3D header's own switches, never
         # under the Overlays eye; every overlay row has two icon slots so a name never moves right
         show = [e for e in P.ENTRIES if e['group'] == P.SHOW]
-        self.assertEqual([e['key'] for e in show], ['show_garment_3d', 'show_other_garments_3d', 'show_body_3d', 'show_others_3d',
+        self.assertEqual([e['key'] for e in show], ['show_garment_3d', 'show_body_3d', 'show_others_3d',
                                                     'show_garment_wire',
                                                     'show_thickness', 'thickness_side'])
         for e in show:

@@ -77,9 +77,6 @@ ENTRIES = (
            extra=('ui.AC9_PT_SimDiagnosis',)),
     _entry('show_garment_3d', 'Garment', SHOW, 'WORLD', owner='view', kind='VIEW', icon='MOD_CLOTH',
            note='Show the garments and placed pieces in this 3D view; the simulation, collisions and seams do not change'),
-    _entry('show_other_garments_3d', 'Other Garments', SHOW, 'WORLD', owner='view', kind='VIEW', icon='MATCLOTH',
-           note='Show the garments other than the one in Setup > Garment in 3D; hidden, they still collide with the '
-                'garment being simulated'),
     _entry('show_body_3d', 'Body', SHOW, 'WORLD', owner='view', kind='VIEW', icon='ARMATURE_DATA',
            note='Show the body and the rest of its avatar in 3D; it still collides and is still measured'),
     _entry('show_others_3d', 'Other Objects', SHOW, 'WORLD', owner='view', kind='VIEW', icon='MESH_MONKEY',

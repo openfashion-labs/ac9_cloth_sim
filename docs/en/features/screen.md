@@ -114,15 +114,14 @@ The eye buttons preserve individual values when switched off; selection highligh
 
 ### Show in 3D
 
-The 3D view's header has five buttons and a v on its right: Garment, Other Garments, Body, Other Objects and Garment Wireframe. Each press shows or hides; pressed in means shown. They are not Overlays, so the Overlays eye does not hide them.
+The 3D view's header has four buttons and a v on its right: Garment, Body, Other Objects and Garment Wireframe. Each press shows or hides; pressed in means shown. They are not Overlays, so the Overlays eye does not hide them.
 
-[![The five buttons and the v on the right of the 3D view's header](../img/d_view_show.png)](../img/d_view_show.png)
+[![The four buttons and the v on the right of the 3D view's header](../img/d_view_show.png)](../img/d_view_show.png)
 - **Garment**: hides the dressed garments and placed pieces in this 3D view. Simulation, collisions and seams do not change. It is separate from hiding single pieces (H) and does not change it.
-- **Other Garments**: hides the garments other than the one in Setup > Garment (their dressed shapes and placed pieces). Hidden, they still collide with the garment being simulated. It stays as it is when you pick another garment in Setup > Garment.
 - **Body**: hides the body and the rest of its avatar. It still collides and is still measured. Picking a tool that clicks the body (Measure, the tapes, Edit Measure, 3D Placement) shows it again.
 - **Other Objects**: hides everything that is not a garment, a piece or the body (Collision objects, reference objects, an avatar not set as the Body). A hidden Collision object still collides. Use it for items with no body (a bag) to hide an added avatar without deleting it. It hides the objects themselves, so they stay hidden in other workspaces. Cameras and lights are left alone.
 - **Garment Wireframe**: draws the cloth the simulation moves, before its display thickness. Not the Wireframe shading mode (where everything becomes lines).
-- The v holds the same five, **Show Fabric Thickness** and its Direction (Inside, Center, Outside).
+- The v holds the same four, **Show Fabric Thickness** and its Direction (Inside, Center, Outside).
 
 [![The Show in 3D list opened from the v](../img/d_view_show_open.png)](../img/d_view_show_open.png)
 Move Silhouettes is an operation performed on the pattern view.

@@ -25,7 +25,6 @@ All values are shared by views of the same scene. / 設定値は同じシーン�
 | cloth.silhouette_position | 配置・シルエット | Move Silhouettes / シルエットの位置を変更 | Pattern | — | ui.AC9_PT_SimOverlays |
 | cloth.diagnosis_display | 診断の表示 | Diagnosis Display / 診断の表示 | PROBLEMS: Pattern & 3D; STRETCH: 3D; SIDE: 3D | — | ui.AC9_PT_SimOverlays, ui.AC9_PT_SimDiagnosis |
 | view.show_garment_3d | 3D の表示 | Garment / 衣服 | 3D | — | view_show.AC9_PT_View3DShow, view_show.draw_buttons |
-| view.show_other_garments_3d | 3D の表示 | Other Garments / ほかの衣服 | 3D | — | view_show.AC9_PT_View3DShow, view_show.draw_buttons |
 | view.show_body_3d | 3D の表示 | Body / ボディ | 3D | — | view_show.AC9_PT_View3DShow, view_show.draw_buttons |
 | view.show_others_3d | 3D の表示 | Other Objects / その他 | 3D | — | view_show.AC9_PT_View3DShow, view_show.draw_buttons |
 | cloth.show_garment_wire | 3D の表示 | Garment Wireframe / 衣服のワイヤーフレーム | 3D | — | view_show.AC9_PT_View3DShow, view_show.draw_buttons |
