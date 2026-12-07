@@ -18,7 +18,7 @@
 - 表の外（この表に載らない文）: 状態で変わるツールチップ（`description()` の戻り値）のうち見本の状態で通らない分岐、
   Blender 自身の文、実行ログ（`log()`）と問題の記録（`mark()`、英語のまま）、ソルバーの別プロセスの文。
 
-全 2414 行・訳あり 2413・未訳 1・印あり 2386（引き継ぎ 2371・新規 15・英語変更 0・訳変更 8・場所変更 132）・確認済み 28・検査の外 416・最後に変わった版が未公開 8
+全 2414 行・訳あり 2413・未訳 1・印あり 2386（引き継ぎ 2371・新規 15・英語変更 0・訳変更 8・場所変更 132）・確認済み 28・検査の外 416・最後に変わった版が未公開 0
 
 | 印 | 機能 | 種類 | 英語 | 日本語 | 使う場所 | 初めて見た日 | 最後に変わった日 | 初めて出た版 | 最後に変わった版 | 確認日 | 前の英語 | メモ |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -804,10 +804,10 @@
 | 引き継ぎ | dress.py | 報告 | Temporary backup cleanup failed: {0} | 一時バックアップの片付けに失敗しました: {0} | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | the garment's mesh is its shape: fix it, then Simulate | 服のメッシュがそのまま服の形です。直してから、シミュレートを押してください | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | The GPU could not prepare the simulation. This is a problem in the add-on, not in your PC: please send the folder {0} to the developers (details: {1}) | GPU でシミュレーションの準備ができませんでした。お使いの PC ではなくアドオン側の不具合です。フォルダ {0} を開発元へお送りください（詳細: {1}） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | dress.py | 報告 | The GPU could not prepare the simulation: the compiled-program folder {1} has characters other than English letters and digits in its path, which the NVIDIA compiler cannot open. Set the environment variable WARP_CACHE_PATH to a folder whose path has only English letters and digits, restart Blender and try again (details: {0}) | GPU でシミュレーションの準備ができませんでした。コンパイル結果の保存フォルダ {1} のパスに英数字以外の文字が含まれていて、NVIDIA のコンパイラーが開けません。環境変数 WARP_CACHE_PATH を英数字だけのパスのフォルダにして、Blender を再起動してからもう一度お試しください（詳細: {0}） | dress.py | 2026-12-08 | 2026-12-08 | 未公開 | 未公開 | 2026-12-08 |  |  |
-|  | dress.py | 報告 | The GPU could not prepare the simulation: the folder where Blender keeps its add-ons has characters other than English letters and digits in its path, which the NVIDIA compiler cannot open. Put a portable Blender (a folder named portable next to blender.exe) in a folder whose path has only English letters and digits, and install the add-on there (details: {0}) | GPU でシミュレーションの準備ができませんでした。Blender がアドオンを置くフォルダのパスに英数字以外の文字が含まれていて、NVIDIA のコンパイラーが開けません。英数字だけのパスのフォルダにポータブル版の Blender（blender.exe の隣に portable という名前のフォルダを作る）を置き、そこへアドオンを入れてください（詳細: {0}） | dress.py | 2026-12-08 | 2026-12-08 | 未公開 | 未公開 | 2026-12-08 |  |  |
+|  | dress.py | 報告 | The GPU could not prepare the simulation: the compiled-program folder {1} has characters other than English letters and digits in its path, which the NVIDIA compiler cannot open. Set the environment variable WARP_CACHE_PATH to a folder whose path has only English letters and digits, restart Blender and try again (details: {0}) | GPU でシミュレーションの準備ができませんでした。コンパイル結果の保存フォルダ {1} のパスに英数字以外の文字が含まれていて、NVIDIA のコンパイラーが開けません。環境変数 WARP_CACHE_PATH を英数字だけのパスのフォルダにして、Blender を再起動してからもう一度お試しください（詳細: {0}） | dress.py | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 | 2026-12-08 |  |  |
+|  | dress.py | 報告 | The GPU could not prepare the simulation: the folder where Blender keeps its add-ons has characters other than English letters and digits in its path, which the NVIDIA compiler cannot open. Put a portable Blender (a folder named portable next to blender.exe) in a folder whose path has only English letters and digits, and install the add-on there (details: {0}) | GPU でシミュレーションの準備ができませんでした。Blender がアドオンを置くフォルダのパスに英数字以外の文字が含まれていて、NVIDIA のコンパイラーが開けません。英数字だけのパスのフォルダにポータブル版の Blender（blender.exe の隣に portable という名前のフォルダを作る）を置き、そこへアドオンを入れてください（詳細: {0}） | dress.py | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 | 2026-12-08 |  |  |
 | 引き継ぎ | dress.py | 報告 | The GPU could not prepare the simulation: the NVIDIA driver (CUDA {0}) is older than the CUDA {1} this add-on uses. Update the NVIDIA driver and try again (details: {2}) | GPU でシミュレーションの準備ができませんでした。NVIDIA ドライバー（CUDA {0} 相当）が、このアドオンの使う CUDA {1} より古いためです。NVIDIA ドライバーを更新してから、もう一度お試しください（詳細: {2}） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | dress.py | 報告 | The GPU could not prepare the simulation: the temporary folder has characters other than English letters and digits in its path, which the NVIDIA compiler cannot open. Set {1} in the add-on's Preferences to a folder whose path has only English letters and digits, and try again (details: {0}) | GPU でシミュレーションの準備ができませんでした。一時フォルダのパスに英数字以外の文字が含まれていて、NVIDIA のコンパイラーが開けません。アドオンの設定の「{1}」を英数字だけのパスのフォルダにして、もう一度お試しください（詳細: {0}） | dress.py | 2026-12-08 | 2026-12-08 | 未公開 | 未公開 | 2026-12-08 |  |  |
+|  | dress.py | 報告 | The GPU could not prepare the simulation: the temporary folder has characters other than English letters and digits in its path, which the NVIDIA compiler cannot open. Set {1} in the add-on's Preferences to a folder whose path has only English letters and digits, and try again (details: {0}) | GPU でシミュレーションの準備ができませんでした。一時フォルダのパスに英数字以外の文字が含まれていて、NVIDIA のコンパイラーが開けません。アドオンの設定の「{1}」を英数字だけのパスのフォルダにして、もう一度お試しください（詳細: {0}） | dress.py | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 | 2026-12-08 |  |  |
 | 引き継ぎ | dress.py | 報告 | The GPU ran out of memory. Close other programs that use the GPU, or turn off {1} in the add-on's Preferences, or make Particle Distance larger, and try again (details: {0}) | GPU のメモリが足りなくなりました。GPU を使うほかのソフトを閉じるか、アドオンの設定で「{1}」を切るか、粒子間隔を大きくして、もう一度押してください（詳細: {0}） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | The result could not be saved: {0} | 結果を保存できませんでした: {0} | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | The solver process ended abnormally (code 0x{0:08X}) in stage {1}. Press again: it may run the second time. If it keeps happening, please send the folder {2} to the developers (details: {3}) | 段 {1} の途中でソルバーのプロセスが異常終了しました（コード 0x{0:08X}）。もう一度押してください。2 回目は通ることがあります。何度も起きるときは、フォルダ {2} を開発者に送ってください（詳細: {3}） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1079,11 +1079,11 @@
 | 引き継ぎ | operators.py | 画面の文 | elastic {0:g} % | ゴム {0:g} % | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | tip / 実行時の文 | Every piece of this garment that is not {0}: {1} | この服の「{0}」ではないピース全部: {1} | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Fabric Preset | 生地のプリセット | AC9_OT_SimFabricPreset | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | operators.py | 画面の文 | Finish Edit Guides first (Done) | 先にガイドの編集を終えてください（完了） | operators.py | 2026-12-08 | 2026-12-08 | 未公開 | 未公開 | 2026-12-08 |  |  |
+|  | operators.py | 画面の文 | Finish Edit Guides first (Done) | 先にガイドの編集を終えてください（完了） | operators.py | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 | 2026-12-08 |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Fold angle on an internal line: + folds it as a mountain seen from the pattern's face, - as a valley, 0 removes it | 内部線の折り角度: 布の表から見て + は山折り、- は谷折り、0 で折りを取り除きます | AC9_OT_SimSetFold | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Freeze the selected pattern pieces (they stay where they are while the rest drapes), or unfreeze them | 選択した型紙ピースをフリーズします（残りがドレープする間、その場に留まります）。またはフリーズを解除します | AC9_OT_SimFreeze | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Garment from Selection | 選択から衣服を作る | AC9_OT_SimGarmentFromSelection | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-|  | operators.py | 報告 | Garment not switched: {0} | 衣服を切り替えられませんでした: {0} | operators.py | 2026-12-08 | 2026-12-08 | 未公開 | 未公開 | 2026-12-08 |  |  |
+|  | operators.py | 報告 | Garment not switched: {0} | 衣服を切り替えられませんでした: {0} | operators.py | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 | 2026-12-08 |  |  |
 | 引き継ぎ | operators.py | 画面の文 | Garment {0} | 衣服 {0} | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | operators.py | 画面の文 | Go round the {0} guide's axis | {0} のガイドの軸を回って通します | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Held in every stage | どの段でも留めます | AC9_OT_SimSeamAttachUntil.until | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1150,7 +1150,7 @@
 | 引き継ぎ | operators.py | ボタン名 | Remove Interlining | 芯地を消す | AC9_OT_SimInterliningRemove | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | operators.py | 実行時の文 | Remove the seam | 縫い目を消します | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Rename Garment | 衣服の名前を変える | AC9_OT_SimRenameGarment | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-|  | operators.py | 画面の文 | Return to Object Mode first | 先にオブジェクトモードへ戻ってください | operators.py | 2026-12-08 | 2026-12-08 | 未公開 | 未公開 | 2026-12-08 |  |  |
+|  | operators.py | 画面の文 | Return to Object Mode first | 先にオブジェクトモードへ戻ってください | operators.py | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 | 2026-12-08 |  |  |
 | 引き継ぎ | operators.py | 選択肢 | Round: Auto | 回る側: 自動 | AC9_OT_SimSeamPath.side | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | operators.py | 選択肢 | Round: Back | 回る側: 後ろ | AC9_OT_SimSeamPath.side | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | operators.py | 選択肢 | Round: Front | 回る側: 前 | AC9_OT_SimSeamPath.side | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -1183,7 +1183,7 @@
 | 引き継ぎ | operators.py | 項目名 | Stretch warp N/m | 伸び 縦 N/m | AC9_OT_SimFabricEdit.stretch_warp | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 項目名 | Stretch weft N/m | 伸び 横 N/m | AC9_OT_SimFabricEdit.stretch_weft | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Switch every pattern piece on | 型紙のピースを全部オンにします | AC9_OT_SimEnableAllPieces | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | operators.py | ボタン名 | Switch Garment | 衣服を切り替える | AC9_OT_SimSwitchGarment | 2026-12-08 | 2026-12-08 | 未公開 | 未公開 | 2026-12-08 |  |  |
+|  | operators.py | ボタン名 | Switch Garment | 衣服を切り替える | AC9_OT_SimSwitchGarment | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 | 2026-12-08 |  |  |
 | 新規 | operators.py | 実行時の文 | Switch the seam on or off (an off seam is kept but not sewn) | 縫い目をオン・オフします（オフの縫い目は残りますが、縫い合わせません） | operators.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Switch the selected pattern pieces on or off, leaving the others as they are (an off piece is not sewn: add an accessory later and Simulate) | 選択した型紙ピースをオン／オフします。他はそのままです（オフのピースは縫われません。付属品は後で追加してシミュレートします） | AC9_OT_SimPiecesOnOff | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Take this fabric off the garment's list; its pieces go to the default. The default stays (make another one the default first) | この生地を服のリストから外します。そのピースはデフォルトの生地になります。デフォルトの生地は外せません（先に別の生地をデフォルトにしてください） | AC9_OT_SimFabricRemove | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1210,7 +1210,7 @@
 | 引き継ぎ | operators.py | ボタン名 | Use Selected Pieces | 選択を使う | AC9_OT_SimUseSelectedPieces | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 項目名 | Weight +g/m² | 目付 +g/m² | AC9_OT_SimInterliningEdit.weight_gsm | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 項目名 | Weight g/m² | 目付 g/m² | AC9_OT_SimFabricEdit.weight_gsm | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | operators.py | ツールチップ | Work on another garment of this file: its pattern pieces are shown again with its seams and placement | このファイルの別の衣服に切り替えます。型紙ピースが、縫い目と配置とともに表示されます | AC9_OT_SimSwitchGarment | 2026-12-08 | 2026-12-08 | 未公開 | 未公開 | 2026-12-08 |  |  |
+|  | operators.py | ツールチップ | Work on another garment of this file: its pattern pieces are shown again with its seams and placement | このファイルの別の衣服に切り替えます。型紙ピースが、縫い目と配置とともに表示されます | AC9_OT_SimSwitchGarment | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 | 2026-12-08 |  |  |
 | 引き継ぎ | operators.py | 実行時の文 / 画面の文 | {0} (preset) | {0}（プリセット） | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 画面の文 | {0} FBX files beside the BOM: none read | BOM と同じフォルダに FBX が {0} 本あるため読んでいません | operators.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | operators.py | 報告 | {0} piece(s) now {1} | ピース {0} 枚を {1} にしました | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
