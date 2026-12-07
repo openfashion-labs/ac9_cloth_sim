@@ -582,6 +582,11 @@ class AC9_OT_SimPieceLabel(bpy.types.Operator):
         self.label = S.piece_index(spec)[name].get('label', '')
         return context.window_manager.invoke_props_dialog(self, title=tx("Name piece {0}", name))
 
+    def draw(self, context):
+        # the name field takes the typing as the dialog opens (as Blender's own F2 rename), no click on it first
+        self.layout.activate_init = True
+        self.layout.prop(self, "label")
+
     def execute(self, context):
         current = store.text(context)
         if current is None:
