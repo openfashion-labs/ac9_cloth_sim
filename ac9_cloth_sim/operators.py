@@ -483,6 +483,61 @@ class AC9_OT_SimRenameGarment(bpy.types.Operator):
         return {'FINISHED'}
 
 
+_GARMENT_ITEMS = []     # a dynamic enum's strings must outlive the call (Blender keeps no copy of them)
+
+
+def _garment_items(self, context):
+    from . import dress as D
+    _GARMENT_ITEMS[:] = [(t.name, str(sp.get('name') or t.name), "") for t, sp in D.garment_records()]
+    return _GARMENT_ITEMS
+
+
+class AC9_OT_SimSwitchGarment(bpy.types.Operator):
+    """Work on another garment of this file: its pattern pieces are shown again with its seams and placement"""
+    bl_idname = "ac9_cloth_sim.switch_garment"
+    bl_label = "Switch Garment"
+    bl_options = {'REGISTER', 'UNDO'}
+    bl_property = "garment"
+
+    garment: EnumProperty(name="Garment", items=_garment_items, options={'HIDDEN', 'SKIP_SAVE'})
+
+    @classmethod
+    def poll(cls, context):
+        from . import dress as D, guide_edit
+        if D.AC9_OT_SimDress.running():
+            cls.poll_message_set(tx("Not while a simulation runs"))
+            return False
+        if guide_edit.editing():
+            cls.poll_message_set(tx("Finish Edit Guides first (Done)"))
+            return False
+        if context.mode != 'OBJECT':
+            cls.poll_message_set(tx("Return to Object Mode first"))
+            return False
+        return True
+
+    def execute(self, context):
+        # Setting Setup > Garment alone leaves the pattern collection showing the previous garment's pieces (one
+        # pattern display per scene). Switch the way New Garment and the imports start a garment: the field, then the
+        # piece objects made again from its spec, then the seam list and the 3D display. Placed objects are per garment
+        # already (placed_view.objects filters by owner), so they are not remade here.
+        text = bpy.data.texts.get(self.garment)
+        if text is None:
+            return {'CANCELLED'}
+        props = context.scene.ac9_cloth_sim
+        old = props.spec_text
+        props.spec_text = text
+        spec, outlines = store.get(context)
+        if spec is None:                # a document that does not read: nothing changed yet, so the field goes back
+            props.spec_text = old
+            self.report({'WARNING'}, MSG.message("Garment not switched: {0}", store.error() or text.name))
+            return {'CANCELLED'}
+        PV.rebuild(context, spec, outlines, switch_document=True)
+        store.refresh(context, spec)
+        SEL.refresh(context)
+        _tag_redraw(context)
+        return {'FINISHED'}
+
+
 class AC9_OT_SimEnableAllPieces(bpy.types.Operator):
     """Switch every pattern piece on"""
     bl_idname = "ac9_cloth_sim.enable_all_pieces"
@@ -2135,7 +2190,7 @@ class AC9_OT_SimInterliningSelect(bpy.types.Operator):
 
 
 CLASSES = (AC9_OT_SimSetUnits, AC9_OT_SimFoldMatchMirror, AC9_OT_SimLayersToZero, AC9_OT_SimProposeRoles,AC9_OT_SimSetRole, AC9_OT_SimSetStart, AC9_OT_SimImportBOM, AC9_OT_SimUseSelectedPieces, AC9_OT_SimGarmentFromSelection,
-           AC9_OT_SimSelectGarment, AC9_OT_SimRenameGarment, AC9_OT_SimEnableAllPieces,
+           AC9_OT_SimSelectGarment, AC9_OT_SimRenameGarment, AC9_OT_SimSwitchGarment, AC9_OT_SimEnableAllPieces,
            AC9_OT_SimSeamsFromBOM, AC9_OT_SimReadDrape, AC9_OT_SimSeamEdit, AC9_OT_SimSeamPath, AC9_OT_SimSeamPathPart, AC9_OT_SimSeamAttach, AC9_OT_SimSeamAttachUntil, AC9_OT_SimSetFold, AC9_OT_SimPiecesOnOff, AC9_OT_SimFreeze, AC9_OT_SimPieceState, AC9_OT_SimInvertPieceSelection, AC9_OT_SimSelectPiece, AC9_OT_SimRefresh,
            AC9_OT_SimPieceMesh, AC9_OT_SimPieceElastic, AC9_OT_SimPieceFabric, AC9_OT_SimPieceInterlining,
            AC9_OT_SimFabricAdd, AC9_OT_SimFabricRemove, AC9_OT_SimFabricDefault, AC9_OT_SimFabricSelect, AC9_OT_SimColliderSelect, AC9_OT_SimFabricNew,
