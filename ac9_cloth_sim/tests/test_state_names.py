@@ -104,11 +104,13 @@ class StateNames(unittest.TestCase):
             S.set_piece_state({'name': 'C'}, 'off_pattern')
 
     def test_removed_state_is_gone(self):
-        # no button, menu row, translation or manual names the removed state (the CHANGELOG may)
+        # no button, menu row, translation or manual names the removed state (the CHANGELOG may, and so may
+        # the guide's changelog page, which repeats it)
         hits = []
         files = [p for p in [*ROOT.rglob('*'), *(ROOT.parent / 'docs').rglob('*'), *ROOT.parent.glob('README*.md')]
                  if p.suffix in ('.py', '.md') and '__pycache__' not in p.parts and p.name != Path(__file__).name
-                 and 'solver' not in p.relative_to(ROOT.parent).parts and p.name != 'translation_ledger.md']
+                 and 'solver' not in p.relative_to(ROOT.parent).parts and p.name != 'translation_ledger.md'
+                 and p.name != 'changelog.md']
         for p in files:
             s = p.read_text('utf-8', errors='replace')
             if '非アクティブ' in s or re.search(r'["*（(]Inactive["*）)]', s):

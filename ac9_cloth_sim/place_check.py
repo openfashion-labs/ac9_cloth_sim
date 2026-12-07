@@ -20,6 +20,7 @@ from . import placed_view as PLV
 from . import store
 from .i18n import tx
 from . import diagnosis
+from .solver import mesh_weld as MW
 
 # the names on screen, one place (the panel, the operator, the docs read these)
 NAME = diagnosis.NAME
@@ -71,11 +72,8 @@ def body(context, spec):
     key = (co.shape, tri.shape, hash(co.tobytes()), hash(tri.tobytes()), str(recipe.drop_arms(spec)))
     if _BODY['key'] != key:
         bvh = BVHTree.FromPolygons((co * 0.001).tolist(), tri.tolist(), all_triangles=True)
-        E = np.sort(np.r_[tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]], 1)
-        u, c = np.unique(E, axis=0, return_counts=True)
-        bv = np.zeros(len(co), bool)
-        bv[u[c == 1].ravel()] = True
-        openf = bv[tri].any(1)
+        # open edges by place, as the run's start check finds them (a body split along its UV seams: solver/mesh_weld.py)
+        openf = MW.open_faces(co, tri)
         arm = np.zeros(len(tri), bool)
         if len(tri_b) and spec.get('guides', {}).get('torso'):     # as prepare finds the arms
             body_only = D._body_kept(co_b, tri_b)

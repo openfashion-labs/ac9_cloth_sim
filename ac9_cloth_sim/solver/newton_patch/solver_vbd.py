@@ -2645,6 +2645,12 @@ class SolverVBD(SolverBase, CouplingInterface):
                 device=self.device,
             )
 
+            maximum = self._self_contact_query_radius * self.particle_conservative_bound_relaxation * 0.5
+            iso = getattr(self, 'ac9_isoclamp_diag', None)
+            if iso is not None:     # AC9 cfg 'diag' only: count the clamp below, which never writes truncation_ts
+                wp.launch(iso[0], dim=self.model.particle_count,
+                          inputs=[self.particle_displacements, self.truncation_ts, maximum, iso[1], iso[2]],
+                          device=self.device)
             wp.launch(
                 kernel=apply_truncation_ts,
                 dim=self.model.particle_count,
@@ -2652,9 +2658,7 @@ class SolverVBD(SolverBase, CouplingInterface):
                     self.pos_prev_collision_detection,
                     self.particle_displacements,
                     self.truncation_ts,
-                    self._self_contact_query_radius
-                    * self.particle_conservative_bound_relaxation
-                    * 0.5,  # max_displacement: degenerate to isotropic truncation
+                    maximum,  # max_displacement: degenerate to isotropic truncation
                 ],
                 outputs=[
                     self.particle_displacements,

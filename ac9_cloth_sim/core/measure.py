@@ -466,7 +466,7 @@ def surface_normal(body, p):
     """The body's outward normal near p: the mean of the normals of the triangles round its nearest vertex."""
     B, T = body.B, body.T
     i = int(np.argmin(((B - np.asarray(p, float)) ** 2).sum(1)))
-    t = T[(T == i).any(1)]
+    t = T[(body.W == body.rep[i]).any(1)]                 # every triangle at its place (a body split along seams)
     if not len(t):
         return np.array([0.0, -1.0, 0.0])
     n = np.cross(B[t[:, 1]] - B[t[:, 0]], B[t[:, 2]] - B[t[:, 0]]).sum(0)
@@ -511,8 +511,9 @@ def surface_anchor(body, p, k=12):
     same vertices (a sculpt, a proportion edit), where a point kept in space would float off it or sink in."""
     B, T = body.B, body.T
     p = np.asarray(p, float)
-    near = np.argpartition(((B - p) ** 2).sum(1), min(k, len(B) - 1))[:k]
-    cand = np.nonzero(np.isin(T, near).any(1))[0]
+    Bu = body.Bu                                          # each place once: split copies would fill the k
+    near = body.keep[np.argpartition(((Bu - p) ** 2).sum(1), min(k, len(Bu) - 1))[:k]]
+    cand = np.nonzero(np.isin(body.W, near).any(1))[0]
     best = None
     for ti in cand:
         a, b, c = B[T[ti]]

@@ -6334,6 +6334,26 @@ class AC9_OT_SimDress(bpy.types.Operator):
                     err = MSG.message("No NVIDIA GPU could be used: the NVIDIA driver is missing or too old for this add-on. "
                              "Install or update the NVIDIA driver and try again (details: {0})",
                              os.path.join(sd, 'stdout.txt'))
+                elif gpu is not None and gpu.get('path') == 'runtime':
+                    # the extension's site-packages (Warp's headers) has no ASCII spelling: solver/compiler_paths.py
+                    err = MSG.message("The GPU could not prepare the simulation: the folder where Blender keeps its "
+                             "add-ons has characters other than English letters and digits in its path, which the "
+                             "NVIDIA compiler cannot open. Put a portable Blender (a folder named portable next to "
+                             "blender.exe) in a folder whose path has only English letters and digits, and install the "
+                             "add-on there (details: {0})", os.path.join(sd, 'stdout.txt'))
+                elif gpu is not None and gpu.get('path') == 'temp':
+                    err = MSG.message("The GPU could not prepare the simulation: the temporary folder has characters other "
+                             "than English letters and digits in its path, which the NVIDIA compiler cannot open. Set "
+                             "{1} in the add-on's Preferences to a folder whose path has only English letters and "
+                             "digits, and try again (details: {0})",
+                             os.path.join(sd, 'stdout.txt'), MSG.message(JA.WORK_LABEL))
+                elif gpu is not None and gpu.get('path') == 'cache':
+                    from .core.kernel_cache import cache_root
+                    err = MSG.message("The GPU could not prepare the simulation: the compiled-program folder {1} has "
+                             "characters other than English letters and digits in its path, which the NVIDIA compiler "
+                             "cannot open. Set the environment variable WARP_CACHE_PATH to a folder whose path has only "
+                             "English letters and digits, restart Blender and try again (details: {0})",
+                             os.path.join(sd, 'stdout.txt'), cache_root())
                 elif gpu is not None and gpu['old_driver']:
                     err = MSG.message("The GPU could not prepare the simulation: the NVIDIA driver (CUDA {0}) is older than "
                              "the CUDA {1} this add-on uses. Update the NVIDIA driver and try again (details: {2})",

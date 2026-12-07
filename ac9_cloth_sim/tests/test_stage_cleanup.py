@@ -15,6 +15,7 @@ class StageCleanupTests(unittest.TestCase):
             work = Path(folder)
             for name in ('run_stages.py', 'lifecycle_trace.py', 'process_tree.py', 'runtime_guard.py'):
                 shutil.copy2(root / 'solver' / name, work / name)
+            (work / 'compiler_paths.py').write_text('def apply():\n    pass\n', encoding='utf-8')   # no warp here
             stage = work / 'stage'
             stage.mkdir()
             marker = work / 'closed.txt'

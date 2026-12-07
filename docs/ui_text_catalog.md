@@ -18,7 +18,7 @@
 - 表の外（この表に載らない文）: 状態で変わるツールチップ（`description()` の戻り値）のうち見本の状態で通らない分岐、
   Blender 自身の文、実行ログ（`log()`）と問題の記録（`mark()`、英語のまま）、ソルバーの別プロセスの文。
 
-全 2408 行・訳あり 2407・未訳 1・印あり 2388（引き継ぎ 2373・新規 15・英語変更 0・訳変更 8・場所変更 129）・確認済み 20・検査の外 417・最後に変わった版が未公開 626
+全 2414 行・訳あり 2413・未訳 1・印あり 2386（引き継ぎ 2371・新規 15・英語変更 0・訳変更 8・場所変更 132）・確認済み 28・検査の外 416・最後に変わった版が未公開 8
 
 | 印 | 機能 | 種類 | 英語 | 日本語 | 使う場所 | 初めて見た日 | 最後に変わった日 | 初めて出た版 | 最後に変わった版 | 確認日 | 前の英語 | メモ |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -548,7 +548,6 @@
 | 引き継ぎ | draft_tool.py | 報告 | Not simulated: {0} | シミュレートしていません: {0} | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | Nothing here | ここには何もありません | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Nothing that way | その向きには何もありません | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | draft_tool.py | ボタン名 | Numeric Input | 数値入力 | AC9_OT_SimSetGap | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Off: keep sewing at the original material positions | オフ: 元の位置で縫い続け、新しい外周は縫いません | AC9_OT_SimExtendOutline.move_seams / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | パネル名 | Options | オプション | AC9_PT_EditParameters | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | Or the distance to the outline / lines | または外周・線までの距離 | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -688,6 +687,7 @@
 | 引き継ぎ | draft_tool.py / spread_ui.py | 選択肢 | Start | 始点 | AC9_OT_SimMatchLength.end / AC9_OT_SimSpread.hinge | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 | Delete Piece | ピースを削除 | AC9_OT_SimDeletePiece / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | draft_tool.py / tool_tab.py | 画面の文 | Keep {0} | {0} を残す | draft_tool.py / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 | 2026-12-02 |  |  |
+| 引き継ぎ・場所変更 | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 | Numeric Input | 数値入力 | AC9_OT_SimSetGap / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 | Parallel Line | 平行な線 | AC9_OT_SimParallelLine / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 | Smooth Corner | 角をなめらかに | AC9_OT_SimCornerSmooth / AC9_OT_SimIPointSmooth / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py / tool_tab.py | ボタン名 / 画面の文 | State | 状態 | AC9_MT_SimContextState / AC9_PT_ToolPiece / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -804,7 +804,10 @@
 | 引き継ぎ | dress.py | 報告 | Temporary backup cleanup failed: {0} | 一時バックアップの片付けに失敗しました: {0} | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | the garment's mesh is its shape: fix it, then Simulate | 服のメッシュがそのまま服の形です。直してから、シミュレートを押してください | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | The GPU could not prepare the simulation. This is a problem in the add-on, not in your PC: please send the folder {0} to the developers (details: {1}) | GPU でシミュレーションの準備ができませんでした。お使いの PC ではなくアドオン側の不具合です。フォルダ {0} を開発元へお送りください（詳細: {1}） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
+|  | dress.py | 報告 | The GPU could not prepare the simulation: the compiled-program folder {1} has characters other than English letters and digits in its path, which the NVIDIA compiler cannot open. Set the environment variable WARP_CACHE_PATH to a folder whose path has only English letters and digits, restart Blender and try again (details: {0}) | GPU でシミュレーションの準備ができませんでした。コンパイル結果の保存フォルダ {1} のパスに英数字以外の文字が含まれていて、NVIDIA のコンパイラーが開けません。環境変数 WARP_CACHE_PATH を英数字だけのパスのフォルダにして、Blender を再起動してからもう一度お試しください（詳細: {0}） | dress.py | 2026-12-08 | 2026-12-08 | 未公開 | 未公開 | 2026-12-08 |  |  |
+|  | dress.py | 報告 | The GPU could not prepare the simulation: the folder where Blender keeps its add-ons has characters other than English letters and digits in its path, which the NVIDIA compiler cannot open. Put a portable Blender (a folder named portable next to blender.exe) in a folder whose path has only English letters and digits, and install the add-on there (details: {0}) | GPU でシミュレーションの準備ができませんでした。Blender がアドオンを置くフォルダのパスに英数字以外の文字が含まれていて、NVIDIA のコンパイラーが開けません。英数字だけのパスのフォルダにポータブル版の Blender（blender.exe の隣に portable という名前のフォルダを作る）を置き、そこへアドオンを入れてください（詳細: {0}） | dress.py | 2026-12-08 | 2026-12-08 | 未公開 | 未公開 | 2026-12-08 |  |  |
 | 引き継ぎ | dress.py | 報告 | The GPU could not prepare the simulation: the NVIDIA driver (CUDA {0}) is older than the CUDA {1} this add-on uses. Update the NVIDIA driver and try again (details: {2}) | GPU でシミュレーションの準備ができませんでした。NVIDIA ドライバー（CUDA {0} 相当）が、このアドオンの使う CUDA {1} より古いためです。NVIDIA ドライバーを更新してから、もう一度お試しください（詳細: {2}） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
+|  | dress.py | 報告 | The GPU could not prepare the simulation: the temporary folder has characters other than English letters and digits in its path, which the NVIDIA compiler cannot open. Set {1} in the add-on's Preferences to a folder whose path has only English letters and digits, and try again (details: {0}) | GPU でシミュレーションの準備ができませんでした。一時フォルダのパスに英数字以外の文字が含まれていて、NVIDIA のコンパイラーが開けません。アドオンの設定の「{1}」を英数字だけのパスのフォルダにして、もう一度お試しください（詳細: {0}） | dress.py | 2026-12-08 | 2026-12-08 | 未公開 | 未公開 | 2026-12-08 |  |  |
 | 引き継ぎ | dress.py | 報告 | The GPU ran out of memory. Close other programs that use the GPU, or turn off {1} in the add-on's Preferences, or make Particle Distance larger, and try again (details: {0}) | GPU のメモリが足りなくなりました。GPU を使うほかのソフトを閉じるか、アドオンの設定で「{1}」を切るか、粒子間隔を大きくして、もう一度押してください（詳細: {0}） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | The result could not be saved: {0} | 結果を保存できませんでした: {0} | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | The solver process ended abnormally (code 0x{0:08X}) in stage {1}. Press again: it may run the second time. If it keeps happening, please send the folder {2} to the developers (details: {3}) | 段 {1} の途中でソルバーのプロセスが異常終了しました（コード 0x{0:08X}）。もう一度押してください。2 回目は通ることがあります。何度も起きるときは、フォルダ {2} を開発者に送ってください（詳細: {3}） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1076,9 +1079,11 @@
 | 引き継ぎ | operators.py | 画面の文 | elastic {0:g} % | ゴム {0:g} % | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | tip / 実行時の文 | Every piece of this garment that is not {0}: {1} | この服の「{0}」ではないピース全部: {1} | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Fabric Preset | 生地のプリセット | AC9_OT_SimFabricPreset | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
+|  | operators.py | 画面の文 | Finish Edit Guides first (Done) | 先にガイドの編集を終えてください（完了） | operators.py | 2026-12-08 | 2026-12-08 | 未公開 | 未公開 | 2026-12-08 |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Fold angle on an internal line: + folds it as a mountain seen from the pattern's face, - as a valley, 0 removes it | 内部線の折り角度: 布の表から見て + は山折り、- は谷折り、0 で折りを取り除きます | AC9_OT_SimSetFold | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Freeze the selected pattern pieces (they stay where they are while the rest drapes), or unfreeze them | 選択した型紙ピースをフリーズします（残りがドレープする間、その場に留まります）。またはフリーズを解除します | AC9_OT_SimFreeze | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Garment from Selection | 選択から衣服を作る | AC9_OT_SimGarmentFromSelection | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
+|  | operators.py | 報告 | Garment not switched: {0} | 衣服を切り替えられませんでした: {0} | operators.py | 2026-12-08 | 2026-12-08 | 未公開 | 未公開 | 2026-12-08 |  |  |
 | 引き継ぎ | operators.py | 画面の文 | Garment {0} | 衣服 {0} | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | operators.py | 画面の文 | Go round the {0} guide's axis | {0} のガイドの軸を回って通します | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Held in every stage | どの段でも留めます | AC9_OT_SimSeamAttachUntil.until | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1145,6 +1150,7 @@
 | 引き継ぎ | operators.py | ボタン名 | Remove Interlining | 芯地を消す | AC9_OT_SimInterliningRemove | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | operators.py | 実行時の文 | Remove the seam | 縫い目を消します | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Rename Garment | 衣服の名前を変える | AC9_OT_SimRenameGarment | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
+|  | operators.py | 画面の文 | Return to Object Mode first | 先にオブジェクトモードへ戻ってください | operators.py | 2026-12-08 | 2026-12-08 | 未公開 | 未公開 | 2026-12-08 |  |  |
 | 引き継ぎ | operators.py | 選択肢 | Round: Auto | 回る側: 自動 | AC9_OT_SimSeamPath.side | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | operators.py | 選択肢 | Round: Back | 回る側: 後ろ | AC9_OT_SimSeamPath.side | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | operators.py | 選択肢 | Round: Front | 回る側: 前 | AC9_OT_SimSeamPath.side | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -1177,6 +1183,7 @@
 | 引き継ぎ | operators.py | 項目名 | Stretch warp N/m | 伸び 縦 N/m | AC9_OT_SimFabricEdit.stretch_warp | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 項目名 | Stretch weft N/m | 伸び 横 N/m | AC9_OT_SimFabricEdit.stretch_weft | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Switch every pattern piece on | 型紙のピースを全部オンにします | AC9_OT_SimEnableAllPieces | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
+|  | operators.py | ボタン名 | Switch Garment | 衣服を切り替える | AC9_OT_SimSwitchGarment | 2026-12-08 | 2026-12-08 | 未公開 | 未公開 | 2026-12-08 |  |  |
 | 新規 | operators.py | 実行時の文 | Switch the seam on or off (an off seam is kept but not sewn) | 縫い目をオン・オフします（オフの縫い目は残りますが、縫い合わせません） | operators.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Switch the selected pattern pieces on or off, leaving the others as they are (an off piece is not sewn: add an accessory later and Simulate) | 選択した型紙ピースをオン／オフします。他はそのままです（オフのピースは縫われません。付属品は後で追加してシミュレートします） | AC9_OT_SimPiecesOnOff | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Take this fabric off the garment's list; its pieces go to the default. The default stays (make another one the default first) | この生地を服のリストから外します。そのピースはデフォルトの生地になります。デフォルトの生地は外せません（先に別の生地をデフォルトにしてください） | AC9_OT_SimFabricRemove | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1203,6 +1210,7 @@
 | 引き継ぎ | operators.py | ボタン名 | Use Selected Pieces | 選択を使う | AC9_OT_SimUseSelectedPieces | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 項目名 | Weight +g/m² | 目付 +g/m² | AC9_OT_SimInterliningEdit.weight_gsm | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 項目名 | Weight g/m² | 目付 g/m² | AC9_OT_SimFabricEdit.weight_gsm | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
+|  | operators.py | ツールチップ | Work on another garment of this file: its pattern pieces are shown again with its seams and placement | このファイルの別の衣服に切り替えます。型紙ピースが、縫い目と配置とともに表示されます | AC9_OT_SimSwitchGarment | 2026-12-08 | 2026-12-08 | 未公開 | 未公開 | 2026-12-08 |  |  |
 | 引き継ぎ | operators.py | 実行時の文 / 画面の文 | {0} (preset) | {0}（プリセット） | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 画面の文 | {0} FBX files beside the BOM: none read | BOM と同じフォルダに FBX が {0} 本あるため読んでいません | operators.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | operators.py | 報告 | {0} piece(s) now {1} | ピース {0} 枚を {1} にしました | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1220,6 +1228,7 @@
 | 引き継ぎ | operators.py | 画面の文 | {0} selected piece(s) | 選んだピース {0} 枚 | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 報告 | {0}: not in the viewport | {0}: ビューポートにありません | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 報告 | {0}: {1} pieces | {0}: ピース {1} 枚 | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
+| 引き継ぎ・場所変更 | operators.py / place_check.py / place_lay.py / place_seam.py / place_settle.py / placement.py | 画面の文 | Not while a simulation runs | シミュレーション中はできません | operators.py / place_check.py / place_lay.py / place_seam.py / place_settle.py / placement.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | operators.py / properties.py | ツールチップ | Rest length of the selected pieces along their long axis, as a share of the pattern's (75 = shortened to 75 %; 100 = not elastic) | 選んだピースの長軸方向の自然長（型紙の長さに対する割合）（75 = 75 % に縮める、100 = ゴムではない） | AC9_OT_SimPieceElastic.percent / operators.py / properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py / properties.py / seam_edit_tool.py / tool_tab.py | ツールチップ / 項目名 | Name | 名前 | AC9_OT_SimFabricEdit.fabric_name / AC9_OT_SimInterliningEdit.interlining_name / AC9_OT_SimPieceLabel.label / AC9_PT_ToolMeasure / Scene.ac9_msel_name / Scene.ac9_piece_name | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py / tool_tab.py | ボタン名 / 項目名 | Default Fabric | デフォルトの生地 | AC9_OT_SimFabricDefault / AC9_PT_ToolGarment | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1282,7 +1291,6 @@
 | 引き継ぎ | place_check.py | 報告 | Diagnosis could not finish: {0} | 診断を完了できませんでした: {0} | place_check.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | place_check.py | 画面の文 | Finish editing before Diagnose | 編集を確定してから診断してください | place_check.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | place_check.py | 画面の文 | {0}: inside the body {1}, through cloth {2} | {0}: 体の中 {1}・貫通 {2} | place_check.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | place_check.py / place_lay.py / place_seam.py / place_settle.py / placement.py | 画面の文 | Not while a simulation runs | シミュレーション中はできません | place_check.py / place_lay.py / place_seam.py / place_settle.py / placement.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | place_check.py / ui.py | パネル名 / ボタン名 | Diagnose | 診断 | AC9_OT_SimDiagnosePlaced / AC9_PT_SimDiagnosis | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | place_fold.py | 画面の文 | (folded after it, undone: {0}) | （後から折った分も戻しました: {0}） | place_fold.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | place_fold.py | 画面の文 | (its pair {0} too) | （ペアの {0} も） | place_fold.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1703,7 +1711,6 @@
 | 引き継ぎ | tool_tab.py | 実行時の文 | Ends | 両端 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 | Fabric & Material | 生地とマテリアル | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 項目名 | Freeze Garment While Sewing | 縫い付ける間、衣服をフリーズ | AC9_PT_ToolRun | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ | tool_tab.py | 画面の文 | Garment: {0} | 衣服: {0} | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Give it to pieces in AC9 Piece > Interlining | ピースへは AC9 ピース > 芯地 で付けます | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | id: {0} | ID: {0} | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | パネル名 | Lengths & Notches | 長さと合印 | AC9_PT_ToolSeamWalk | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1724,7 +1731,6 @@
 | 引き継ぎ | tool_tab.py | 画面の文 | No result yet | まだ結果がありません | AC9_PT_ToolGarment / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | Not placed yet | 未配置 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Not placed yet (Place in the sidebar) | 未配置（サイドバーの配置で） | AC9_PT_ToolPiece / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ | tool_tab.py | 実行時の文 | Numeric Input... | 数値入力… | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Own plane {0} mm (no center yet) | この対は自分の面（{0} mm）でミラー | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Own plane {0} mm, the center's {1} mm | この対の面 {0} mm（中心は {1} mm） | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | Pair shown: {0} | 表示中のペア: {0} | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -1765,6 +1771,7 @@
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | {0} x {1} around {2} | {0} × {1} 周 {2} | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py / toolbar.py / ui.py | ツール名 / ボタン名 / 実行時の文 | 3D Placement | 3D 配置 | AC9_PT_SimPlacement / AC9_WT_Place / tool_tab.py / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | tool_tab.py / ui.py | 項目名 | Floor (Z = 0) | 床（Z = 0） | AC9_PT_ToolRun / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
+| 引き継ぎ・場所変更 | tool_tab.py / ui.py | 実行時の文 / 画面の文 | Garment: {0} | 衣服: {0} | tool_tab.py / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | tool_tab.py / ui.py | 項目名 | Gravity | 重力 | AC9_PT_ToolRun / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py / ui.py | ボタン名 / 画面の文 | On | オン | tool_tab.py / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py / ui.py | 実行時の文 / 項目名 | Particle Distance (mm) | 粒子間隔 (mm) | AC9_PT_ToolGarment / tool_tab.py / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2128,7 +2135,6 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | even spacing | 等間隔 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Experimental Features | 試験中の機能 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Export it from the same garment as the BOM | BOM と同じ服から書き出した FBX を使ってください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Extend Outline... | 延長する… | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Facing | 見返し | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Fast Simulation Start | シミュレーション高速起動 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Fasteners | 留め具 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2435,7 +2441,7 @@
 
 名前を持つ部品（パネル・メニュー・ツール・ボタン）ごとに、名前とツールチップと出る場所を並べた見方。訳と確認日の正本は上の表で、ここは手で書かない。「出る場所」はパネルの置き場（タブ ＞ 親パネル）、ボタン・メニューは見本の状態で描いたときにそれを描いたパネル・メニュー。押せない理由はクラスの中の `poll_message_set` の数。印と確認日は、名前とツールチップの行（上の表）から引いたもの（確認日は古いほう、どちらかが未確認なら空）。
 
-部品 238・見本の描画では出ないボタン／メニュー 128
+部品 239・見本の描画では出ないボタン／メニュー 128
 
 | 種類 | クラス | 名前（英 → 日） | ツールチップ（英 → 日） | 押せない理由 | 出る場所 | 機能 | 印 | 確認日 |
 |---|---|---|---|---|---|---|---|---|
@@ -2547,7 +2553,7 @@
 | ボタン | AC9_OT_SimRestorePair | Symmetrize Pair → ペアを対称にする | Keep the chosen pattern and restore its pair as a mirror ima… → 残す型紙を基準に相手を対称形へ戻します。相手のピースID・内部線・設定を保持します |  | （見本の描画では出ない：キー・ツールの中・状態で出る所など） | draft_tool.py | 引き継ぎ |  |
 | ボタン | AC9_OT_SimRestorePieces | Restore Pieces → ピースを復元 | Restore the flat display from the pattern data. Keep duplica… → 型紙データから平面の表示を復元します。重複した実体は非表示の復旧用コレクションへ退避します。Undoで復元前に戻せます |  | （見本の描画では出ない：キー・ツールの中・状態で出る所など） | draft_tool.py | 引き継ぎ |  |
 | ボタン | AC9_OT_SimSelectAllPieces | Select All Pieces → ピースをすべて選択 | Select all the flat pattern's pieces, or none (the other obj… → 平面の型紙のピースをすべて選ぶ、またはすべて外します（ほかのオブジェクトはそのまま） |  | AC9 | draft_tool.py | 引き継ぎ |  |
-| ボタン | AC9_OT_SimSetGap | Numeric Input → 数値入力 | Move the picked edges, corners and internal lines by a numbe… → 選んだ辺・角・内部線を数値で動かします。今の場所から X・Y にどれだけ動かすか、または 1 つだけ選んだときは間隔の矢… |  | AC9 Edges / AC9 Internal Line / AC9 Piece | draft_tool.py | 引き継ぎ |  |
+| ボタン | AC9_OT_SimSetGap | Numeric Input → 数値入力 | Move the picked edges, corners and internal lines by a numbe… → 選んだ辺・角・内部線を数値で動かします。今の場所から X・Y にどれだけ動かすか、または 1 つだけ選んだときは間隔の矢… |  | AC9 Edges / AC9 Internal Line / AC9 Piece | draft_tool.py | 引き継ぎ・場所変更 |  |
 | ボタン | AC9_OT_SimSymmetricEdit | Symmetric Edit → 対称編集 | Edit the selected piece symmetrically about its center line:… → 選択したピースを中心線に対して左右対称に編集します。片側で動かした角・辺・カーブのハンドルは、反対側でミラー像として動き… |  | AC9 Piece | draft_tool.py | 引き継ぎ |  |
 | ボタン | AC9_OT_SimSymmetrize | Symmetrize → 対称にそろえる | Make the selected piece symmetric about its center line: the… → 選んだピースを中心線で対称にします。選んだ半分を残し、もう半分をそのミラー像で作り直します。対称編集はオンになります |  | AC9 Piece | draft_tool.py | 引き継ぎ |  |
 | ボタン | AC9_OT_SimSync3D | Update 3D → 3D を更新 | Give the dressed garment and the adjusted shapes the pattern… → 「編集を 3D に写す」をオフにして直した型紙を、着装した服と調整した形に写します（シミュレーションはしません） |  | AC9 Run | draft_tool.py | 引き継ぎ |  |
@@ -2626,6 +2632,7 @@
 | ボタン | AC9_OT_SimSetRole | Set Role → 役割を決める | Set the role of the selected pattern pieces (and their mirro… → 選んだ型紙のピース（とそのミラーのペア）の役割を設定します |  | （見本の描画では出ない：キー・ツールの中・状態で出る所など） | operators.py | 引き継ぎ |  |
 | ボタン | AC9_OT_SimSetStart | Set Start → 開始の形を決める | How the selected pattern pieces (and their mirrored twins) s… → 選んだピース（とミラーの相手）が、縫う相手に対してどう始まるか。置いたまま: 置いた所から。縁に載せる: 輪に置き、シミ… |  | （見本の描画では出ない：キー・ツールの中・状態で出る所など） | operators.py | 引き継ぎ |  |
 | ボタン | AC9_OT_SimSetUnits | Units → 単位 | ［内部用：ツールチップは出ない］ |  | Setup | operators.py | 引き継ぎ |  |
+| ボタン | AC9_OT_SimSwitchGarment | Switch Garment → 衣服を切り替える | Work on another garment of this file: its pattern pieces are… → このファイルの別の衣服に切り替えます。型紙ピースが、縫い目と配置とともに表示されます | 3 | Setup | operators.py |  | 2026-12-08 |
 | ボタン | AC9_OT_SimUseSelectedPieces | Use Selected Pieces → 選択を使う | Make the selected pattern pieces one garment and switch the … → 選択した型紙ピースを 1 着にし、他のピースをオフにします（選択から衣服を作ってから、選択をオン・残りをオフ。他の服の縫… |  | （見本の描画では出ない：キー・ツールの中・状態で出る所など） | operators.py | 引き継ぎ |  |
 | ボタン | AC9_OT_HidePiece | Hide Piece → ピースを隠す | ［内部用：ツールチップは出ない］ |  | （見本の描画では出ない：キー・ツールの中・状態で出る所など） | piece_hide.py | 引き継ぎ |  |
 | ボタン | AC9_OT_HidePieces | Hide → 隠す | Hide the selected pieces in the 3D view only. Still simulate… → 選んだピースを3Dで見えなくするだけ。計算に入り、当たり、縫い目も引きます ［状態で変わる］ |  | AC9 Piece | piece_hide.py | 引き継ぎ・場所変更 |  |

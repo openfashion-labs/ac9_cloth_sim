@@ -13,12 +13,31 @@ piece is laid with its +y along ez and its +x counter-clockwise (the viewer's ri
 """
 import numpy as np
 
+try:
+    from ..solver import mesh_weld as MW
+except ImportError:         # loaded on its own, by file (tests, tools): this module stays numpy-only
+    import importlib.util as _ilu
+    import os as _os
+    _sp = _ilu.spec_from_file_location('ac9_mesh_weld', _os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+                                                                      '..', 'solver', 'mesh_weld.py'))
+    MW = _ilu.module_from_spec(_sp)
+    _sp.loader.exec_module(MW)
+
 
 class Body:
     def __init__(self, co_mm, tri):
         self.B = np.asarray(co_mm, float)
         self.T = np.asarray(tri, np.int64)
-        E = np.sort(np.r_[self.T[:, [0, 1]], self.T[:, [1, 2]], self.T[:, [2, 0]]], axis=1)
+        # the sections follow the triangles' shared edges: count the vertices at one place as one, or a body split
+        # along its UV seams cuts into open pieces, not loops (solver/mesh_weld.py). T itself stays as given
+        # (a tape's anchor is a triangle and its weights)
+        self.rep = rep = MW.weld_index(self.B)
+        self.W = W = rep[self.T] if len(self.T) else self.T     # T by place: for what asks which triangles meet
+        self.keep = keep = np.unique(rep)                    # one vertex per place (the lowest index there)
+        self.welded = int(len(rep) - len(keep))
+        # the points once each, for what weighs them (an arm's mean and line): a split copy would count twice
+        self.Bu = self.B[keep] if self.welded else self.B
+        E = np.sort(np.r_[W[:, [0, 1]], W[:, [1, 2]], W[:, [2, 0]]], axis=1)
         self.Eu, e_inv = np.unique(E, axis=0, return_inverse=True)
         self.e_of_t = e_inv.reshape(3, -1).T
         self.z0, self.z1 = float(self.B[:, 2].min()), float(self.B[:, 2].max())
@@ -81,7 +100,7 @@ def _ring_frame(ez):
 
 def measure(body):
     """Levels (mm) and upper-arm axes, as in the experiment's measure_body.py."""
-    B, z0, z1 = body.B, body.z0, body.z1
+    B, z0, z1 = body.Bu, body.z0, body.z1
     zs = np.arange(z0 + 50, z1, 5.0)
     z_crotch = float(max(z for z in zs if z < z0 + 0.6 * (z1 - z0) and body.torso(z) is None))
     rows = []

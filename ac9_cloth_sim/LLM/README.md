@@ -3,13 +3,15 @@
 この文書は `docs/ja/` の章から `docs_to_llm.py` で作った写しです。直すときは `docs/ja/` の章を直してください。
 ボタンごとの操作と操作 ID は `procedures.md` にあります。
 
-## Blender の基本
+## Blender の基本 🎦
 
 AC9 Cloth Sim を使うのに必要な、Blender の見方と操作だけをまとめます。Blender 全体については、[Blender の公式マニュアル](https://docs.blender.org/manual/ja/latest/)などを見てください。
 
-日本語表示の画面を使って説明します。「Layout」など、日本語表示でも英語で出る名前は、そのまま書きます。
+日本語表示の画面を使って説明します。
 
-<!-- video: Blender の基本（3〜5 分、素の Blender の既定の画面で撮る） -->
+<iframe class="manual-video" width="640" height="360" src="https://www.youtube.com/embed/_flVtsI3Xeg?cc_load_policy=1&amp;cc_lang_pref=ja&amp;hl=ja&amp;playsinline=1" title="Blender の基本の動画" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+
+[YouTubeで動画を開く](https://youtu.be/_flVtsI3Xeg)
 
 ### 作業画面にたどり着くまで
 
@@ -152,11 +154,15 @@ Blender には「モード」があります。3D ビューの左上で切り替
 - キーは、カーソルが乗っているエリアに効きます。3D ビューの操作は、カーソルを 3D ビューの上に置いてから行います。
 - 何かを押したら画面が変わって戻せない、と思ったら、まず **Ctrl＋Z** を試します。
 
-## はじめての 1 着
+## はじめての 1 着 🎦
 
 Tシャツの型紙を描き、付属のアバターのまわりに置いて、縫い合わせるまでを練習します。まずは下のように、身頃・袖・衿ぐりのリブがそろった服を目指します。
 
 日本語表示の画面で説明します。Blenderに慣れていない方は、先に「Blenderの基本」を読んでください。
+
+<iframe class="manual-video" width="640" height="360" src="https://www.youtube.com/embed/voQgMve21_4?cc_load_policy=1&amp;cc_lang_pref=ja&amp;hl=ja&amp;playsinline=1" title="AC9 Cloth Sim はじめての1着の動画" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+
+[YouTubeで動画を開く](https://youtu.be/voQgMve21_4)
 
 ### 用意するもの
 

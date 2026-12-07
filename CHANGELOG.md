@@ -9,6 +9,20 @@ The version number is the one in `blender_manifest.toml`; each release is tagged
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-08
+
+Alpha release. Features and workflows are still in development.
+
+Bug fixes, including three fixes contributed from outside the project (thank you, @sacred0).
+
+### Fixed
+
+- **Simulate failed when the Windows user name or folder has non-ASCII characters** (Japanese, é and others): preparing the GPU stopped with `CUDA kernel build failed with error code 6`. The folders handed to the GPU compiler are now ones it can open, and nothing has to be renamed or moved ([#27](https://github.com/openfashion-labs/ac9_cloth_sim/issues/27)).
+- **Bodies split along their UV seams**: automatic measurement and the sleeve guides read such a body as many separate parts, so measurements and the arm guides came out wrong. The body is now read as one piece where the parts meet, and the results match an unsplit body ([#28](https://github.com/openfashion-labs/ac9_cloth_sim/issues/28)).
+- **AC9 Piece > Elastic** went back to 100 % when lowered ([#30](https://github.com/openfashion-labs/ac9_cloth_sim/pull/30)).
+- **Name Piece (F2)**: the name field can be typed into as soon as the dialog opens ([#29](https://github.com/openfashion-labs/ac9_cloth_sim/pull/29)).
+- **Switching the garment in Setup** now shows that garment's own pattern pieces. A file saved while the previous garment's pieces were still shown is repaired by choosing the garment again ([#31](https://github.com/openfashion-labs/ac9_cloth_sim/pull/31)).
+
 ## [0.6.0] - 2026-12-04
 
 Alpha release. Features and workflows are still in development.

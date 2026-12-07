@@ -5,6 +5,20 @@ sidebar_position: 9
 
 # 更新履歴
 
+## 0.6.1 — 2026-12-08
+
+α版です。機能や操作の流れはまだ開発中です。
+
+不具合の直しです。うち 3 件はプロジェクトの外から寄せていただいた直しです（@sacred0 さん、ありがとうございます）。
+
+### 直したこと
+
+- **Windows のユーザー名やフォルダに日本語・é などがあるとシミュレートが失敗する**: GPU の準備で `CUDA kernel build failed with error code 6` と出て止まっていました。GPU のコンパイラーに開けるフォルダを渡すようにしたので、名前を変えたりフォルダを移したりする必要はありません（[#27](https://github.com/openfashion-labs/ac9_cloth_sim/issues/27)）。
+- **UV の境目で分かれた人体**: 自動計測と袖のガイドが、このような人体をばらばらの部分として読んでいたため、計測値と腕のガイドがずれていました。部分の境目をつないで 1 つの体として読むようにし、分かれていない体と同じ結果になります（[#28](https://github.com/openfashion-labs/ac9_cloth_sim/issues/28)）。
+- **AC9 ピース > ゴム**: 値を下げると 100 % に戻っていました（[#30](https://github.com/openfashion-labs/ac9_cloth_sim/pull/30)）。
+- **ピースの名前（F2）**: ダイアログが開いてすぐ名前を入力できます（[#29](https://github.com/openfashion-labs/ac9_cloth_sim/pull/29)）。
+- **セットアップの「衣服」を切り替える**と、その衣服の型紙のピースが表示されるようになりました。前の衣服のピースが表示されたまま保存したファイルは、衣服を選び直すと直ります（[#31](https://github.com/openfashion-labs/ac9_cloth_sim/pull/31)）。
+
 ## 0.6.0 — 2026-12-04
 
 α版です。機能や操作の流れはまだ開発中です。

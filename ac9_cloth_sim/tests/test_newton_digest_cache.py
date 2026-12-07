@@ -15,8 +15,10 @@ SOLVER = Path(__file__).resolve().parents[1] / 'solver'
 def _load():
     """live_session_worker with its solver-only imports stubbed (no newton / warp needed)."""
     stubs = {name: types.ModuleType(name) for name in ('process_tree', 'prepared_live', 'preload_config',
-                                                        'lifecycle_trace', 'job_cancel', 'runtime_guard')}
+                                                        'lifecycle_trace', 'job_cancel', 'runtime_guard',
+                                                        'compiler_paths')}
     stubs['runtime_guard'].verify_actual_environment = lambda: None
+    stubs['compiler_paths'].apply = lambda: None
     stubs['process_tree'].join_owned_job = lambda *a, **k: None
     stubs['lifecycle_trace'].mark = lambda *a, **k: None
     stubs['job_cancel'].check = lambda: None

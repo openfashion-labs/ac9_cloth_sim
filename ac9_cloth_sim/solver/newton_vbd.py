@@ -15,6 +15,8 @@ Usage: newton_env/Scripts/python.exe run_newton_vbd.py <scene.blend.idx.npz> <av
 import sys, os, json, time, math
 from runtime_guard import verify_actual_environment
 verify_actual_environment()
+from compiler_paths import apply as _ascii_compiler_paths
+_ascii_compiler_paths()      # Warp's folders for the CUDA compiler in ASCII (compiler_paths.py)
 from lifecycle_trace import mark as _trace
 _trace('solver_import_begin')
 # where the time goes (sim_latency 2026-10-20): seconds since this stage started (run_stages.py passes its clock as
@@ -34,6 +36,7 @@ def _tmark(k):
 
 import numpy as np
 import warp as wp
+_ascii_compiler_paths()      # again once warp is in: a no-op when the entry above ran it
 import types as _types
 
 
@@ -2971,7 +2974,10 @@ PRESEWN_STATE = {'fast': None, 'frames_live': 0}
 # (1 = moved as solved, 0 = not at all; it scales the step without turning it): accumulated are the substeps held
 # back (t < 0.99) and the part of the step taken away, step * (1 / t - 1) (the direction it wanted). Per frame, on
 # the CPU, the stitch springs' pull per vertex. Written to <out>/diag.npz (float16 per frame) with per-piece sums in
-# the run log.
+# the run log. Also (2026-12-05, REVIEW_fable_sewing_com_drift): the isotropic clamp in the truncation (no vertex
+# moves more than (self_margin + self_gap) x 0.85 x 0.5 per collision detection) never writes truncation_ts outside
+# the bound constraints (which fold it into truncation_ts), so
+# 'held' could not see it: 'iso' counts the truncations a vertex was clamped in, 'iso_mm' the length cut off.
 DIAG = None
 if cfg.get('diag') and hasattr(solver, 'truncation_ts') and hasattr(solver, 'particle_displacements'):
     @_kernel
@@ -2984,6 +2990,19 @@ if cfg.get('diag') and hasattr(solver, 'truncation_ts') and hasattr(solver, 'par
             want[i] = want[i] + disp[i] * (1.0 / wp.max(t, 0.05) - 1.0)
     DIAG = {'held': wp.zeros(model.particle_count, dtype=float), 'want': wp.zeros(model.particle_count, dtype=wp.vec3),
             'kernel': _diag_accumulate, 'rows_held': [], 'rows_want': [], 'rows_pull': [], 'piece_log': []}
+
+    @_kernel
+    def _diag_isoclamp(disp: wp.array(dtype=wp.vec3), ts: wp.array(dtype=float), maximum: float,
+                       n: wp.array(dtype=float), cut: wp.array(dtype=float)):
+        i = wp.tid()
+        d = wp.length(disp[i] * ts[i])
+        if d > maximum:
+            n[i] = n[i] + 1.0
+            cut[i] = cut[i] + (d - maximum)
+    DIAG['iso'] = wp.zeros(model.particle_count, dtype=float)
+    DIAG['iso_cut'] = wp.zeros(model.particle_count, dtype=float)
+    DIAG['rows_iso'] = []; DIAG['rows_iso_mm'] = []
+    solver.ac9_isoclamp_diag = (_diag_isoclamp, DIAG['iso'], DIAG['iso_cut'])   # read by the patched truncation
 
 
 # cfg 'attach' (2026-10-18, core/attach.py): garment lines pulled to tapes on the body.
@@ -4832,10 +4851,11 @@ if cfg.get('start_check', True):
 
     # faces on the body's open edges (the crop, the arms left out in a jacket's stage 1) are not judged: next to a
     # hole the nearest face's normal says inside for cloth that is outside (110 false on a jacket, 2026-10-19)
-    _sce = np.sort(np.r_[Bt.reshape(-1, 3)[:, [0, 1]], Bt.reshape(-1, 3)[:, [1, 2]], Bt.reshape(-1, 3)[:, [2, 0]]], 1)
-    _sceu, _scec = np.unique(_sce, axis=0, return_counts=True)
-    _scbv = np.zeros(len(Bv), bool); _scbv[_sceu[_scec == 1].ravel()] = True
-    _scopen = wp.array(_scbv[Bt.reshape(-1, 3)].any(1).astype(np.int32), dtype=int)
+    # The edges by place, not by vertex number: a body split along its UV seams has every seam as an open edge
+    # by number, and the faces beside the seams were left out (a split copy of the standard test body counted 15 of
+    # its 34 vertices inside, mesh_weld.py)
+    from mesh_weld import open_faces as _sc_open_faces
+    _scopen = wp.array(_sc_open_faces(Bv, Bt.reshape(-1, 3), 1e-5).astype(np.int32), dtype=int)   # Bv in m: 0.01 mm
 
     @_kernel(module="unique")
     def _sc_inside(m: wp.uint64, xs: wp.array(dtype=wp.vec3), opn: wp.array(dtype=int), out_s: wp.array(dtype=int)):
@@ -5662,6 +5682,9 @@ for f in range(_RESUME_FRAME + 1, frames + 1):
     if DIAG is not None:
         _h = DIAG['held'].numpy()[:N_G]; _w = DIAG['want'].numpy()[:N_G] * 1000.0     # substeps held, mm wanted
         DIAG['held'].zero_(); DIAG['want'].zero_()
+        DIAG['rows_iso'].append(DIAG['iso'].numpy()[:N_G].astype(np.float16))
+        DIAG['rows_iso_mm'].append((DIAG['iso_cut'].numpy()[:N_G] * 1000.0).astype(np.float16))
+        DIAG['iso'].zero_(); DIAG['iso_cut'].zero_()
         _p = np.zeros((N_G, 3))
         if model.spring_count:
             _si = model.spring_indices.numpy().reshape(-1, 2)[:N_ST]
@@ -6096,8 +6119,13 @@ if BIND is not None:
         _rebuild_bound(full[f_])
 if DIAG is not None and DIAG['rows_held']:
     np.savez_compressed(os.path.join(out, 'diag.npz'), held=np.array(DIAG['rows_held']), want=np.array(DIAG['rows_want']),
-                        pull=np.array(DIAG['rows_pull']), sel=np.asarray(sel), substeps=sub)
-    log['diag'] = {'frames': len(DIAG['rows_held'])}
+                        pull=np.array(DIAG['rows_pull']), sel=np.asarray(sel), substeps=sub,
+                        iso=np.array(DIAG['rows_iso']), iso_mm=np.array(DIAG['rows_iso_mm']))
+    _iso = np.array(DIAG['rows_iso'], np.float64)
+    log['diag'] = {'frames': len(DIAG['rows_held']),
+                   # the isotropic clamp: vertex-frames clamped at least once, and the total length it cut off
+                   'iso_vertex_frames': int((_iso > 0).sum()),
+                   'iso_cut_mm': round(float(np.array(DIAG['rows_iso_mm'], np.float64).sum()), 3)}
     # the bending hinges as solved (4 vertices o0, o1, v1, v2 in the active set, rest angle, ke): to measure the bending
     # moment per pair of pieces / fold line afterwards (Fable review r8: lifts the thread pull does not show)
     if model.edge_count:

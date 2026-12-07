@@ -13,6 +13,8 @@ import os
 import sys
 from runtime_guard import verify_actual_environment
 verify_actual_environment()
+from compiler_paths import apply as _ascii_compiler_paths
+_ascii_compiler_paths()      # Warp's folders for the CUDA compiler in ASCII (compiler_paths.py)
 
 import numpy as np
 
