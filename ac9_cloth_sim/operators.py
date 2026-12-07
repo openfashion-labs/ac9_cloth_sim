@@ -1278,7 +1278,8 @@ def set_piece_elastic(context, sel, percent):
     tw = {}
     for a_, b_ in bom_to_spec.S.twins(spec):
         tw[a_], tw[b_] = b_, a_
-    both = sel | {tw[n] for n in sel if n in tw}
+    # sel may be a tuple (the Tool tab field passes properties._different's), as set_piece_layer allows for
+    both = set(sel) | {tw[n] for n in sel if n in tw}
     el = [e for e in spec.get('elastic', []) if not (e.get('piece') in both and not e.get('line')
                                                       and not e.get('side'))]
     r = round(float(percent) / 100.0, 4)
