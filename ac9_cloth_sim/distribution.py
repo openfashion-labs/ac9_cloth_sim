@@ -16,6 +16,15 @@ _VERIFY_PENDING = globals().get('_VERIFY_PENDING',False)
 _INSTALLING = globals().get('_INSTALLING',False)
 _INSTALL_TICK = globals().get('_INSTALL_TICK')
 _REPAIR_TICK = globals().get('_REPAIR_TICK')
+# True when the runtime extension is enabled but its packages are gone from Blender's shared wheel folder.
+_MISSING = globals().get('_MISSING', False)
+_HEAL_NOTIFY = globals().get('_HEAL_NOTIFY')  # 'auto' or 'press' while a repair that heal_after_load started runs
+# No popup when the automatic repair starts: Blender kept it open over the preferences after "Update All" (only
+# closing the window removed it), and nobody waits on that repair. The end popup says what happened.
+HEAL_STARTED_PRESS = ('AC9 Cloth Sim: the physics engine files were missing, so they are being restored (nothing is '
+                      'downloaded). Press again when you are told it is ready')
+HEAL_DONE = 'The AC9 Cloth Sim physics engine files were missing and have been restored (nothing was downloaded)'
+HEAL_DONE_PRESS = 'The AC9 Cloth Sim physics engine is ready. Press the button again'
 
 
 def contract():
@@ -245,10 +254,90 @@ def begin_repair(context,*,check_only=False):
             # Refuse deletion without changing an already completed cancellation.
             job.cleanup_error={'message':str(error),'root':str(job.root)}
         finished[0]=True
+        _heal_finished(job.state)
         return None
     _REPAIR_TICK=tick
     bpy.app.timers.register(tick, first_interval=.2, persistent=True)
     return job
+
+
+def _notify(message, icon='INFO'):
+    """A popup in the first window: the repair runs in the background and the preferences are usually closed."""
+    import bpy
+    from .i18n import tx, wrap
+    text = tx(message)
+    print(f'AC9: {message}')
+    wm = getattr(bpy.context, 'window_manager', None)
+    if bpy.app.background or wm is None or not wm.windows:
+        return
+    win = _notice_window(wm, bpy.context)
+    lines = wrap(text, 60)
+
+    def draw(menu, context):
+        for line in lines:
+            menu.layout.label(text=line, translate=False)
+    # The preferences window has a temporary screen, which temp_override refuses as an explicit screen.
+    for target in dict.fromkeys((win, wm.windows[0])):
+        try:
+            with bpy.context.temp_override(window=target):
+                wm.popup_menu(draw, title='AC9 Cloth Sim', icon=icon)  # the product name, never translated
+            return
+        except Exception as error:  # a timer: never let the notice break the repair
+            print(f'AC9: the notice could not be shown: {error}')
+
+
+def _notice_window(wm, context):
+    """The window the user looks at: "Update All" is pressed in the preferences, usually its own window over the
+    main one, and a popup in the main window hides behind it."""
+    for win in wm.windows:
+        if win.screen is not None and any(a.type == 'PREFERENCES' for a in win.screen.areas):
+            return win
+    return getattr(context, 'window', None) or wm.windows[0]
+
+
+def _heal_finished(state):
+    global _HEAL_NOTIFY
+    started, _HEAL_NOTIFY = _HEAL_NOTIFY, None
+    if started is None:
+        return
+    if state == 'ready':
+        _notify(HEAL_DONE_PRESS if started == 'press' else HEAL_DONE, 'CHECKMARK')
+    elif state == 'failed':
+        _notify("Runtime repair failed; use Blender's installer", 'ERROR')
+
+
+def heal_after_load(by_press=False):
+    """One-shot timer after register: start the repair when the runtime is enabled but its packages are gone.
+
+    Blender 5.2's "Update All" rebuilds the shared wheel folder from the updated extensions only, so a main-only
+    update (the runtime keeps its version) deletes Newton and Warp although the runtime stays installed and
+    enabled. The re-enabled main add-on lands here right after that rebuild. The repair only unpacks the wheels
+    the runtime already holds; nothing is downloaded.
+    """
+    global _MISSING, _HEAL_NOTIFY
+    import bpy
+    if not _CONTRACT_ENABLED or _INSTALLING or _VERIFY_PENDING:
+        return None
+    if _REPAIR is not None and _REPAIR.busy:
+        return None
+    try:
+        if not runtime_enabled(bpy.context):
+            return None
+    except (RuntimeError, ImportError):
+        return None  # not an extension install (a development checkout), or the repository is unavailable
+    importlib.invalidate_caches()
+    _MISSING = not dependencies_present()
+    if not _MISSING:
+        return None
+    if not _workers_released():
+        return None
+    try:
+        begin_repair(bpy.context)
+        print('AC9: the simulation runtime packages were missing; repairing them from the installed wheels')
+        _HEAL_NOTIFY = 'press' if by_press else 'auto'
+    except Exception as error:  # a timer: begin_repair also goes through imports and Blender's private helpers
+        print(f'AC9: the simulation runtime packages are missing and the repair could not start: {error}')
+    return None
 
 
 def worker_blocked():
@@ -294,6 +383,11 @@ def launch_error():
     if _REPAIR is not None and _REPAIR.state == 'failed':
         return 'Runtime repair failed; use Blender\'s installer'
     if not dependencies_present():
+        # "Update All" of another extension removes the packages without re-registering this add-on, so the
+        # one-shot check after register never saw it: start the same repair on the press.
+        heal_after_load(by_press=True)
+        if _REPAIR is not None and _REPAIR.busy:
+            return HEAL_STARTED_PRESS if _HEAL_NOTIFY == 'press' else 'The runtime is being prepared; please wait'
         return 'Simulation runtime is unavailable; open add-on preferences'
     # Press-time validation only. UI draw/poll never imports packages or scans metadata.
     try:
@@ -358,6 +452,11 @@ def draw(layout, context):
     if _VERIFY_PENDING:
         from .i18n import tx,wrap
         for line in wrap(tx('Runtime repair must be verified before starting simulation'),42):box.label(text=line,translate=False)
+    # Set by heal_after_load (draw never scans the disk). Shown until a repair finishes.
+    if _MISSING and (_REPAIR is None or _REPAIR.state in ('failed', 'cancelled')):
+        from .i18n import tx,wrap
+        for i, line in enumerate(wrap(tx('The physics engine files are missing; press Repair Runtime'),42)):
+            box.label(text=line,translate=False,icon='ERROR' if i == 0 else 'NONE')
     if _REPAIR is not None:
         messages = {'staging':'Preparing runtime...', 'validating':'Checking runtime...',
                     'cancelling':'Cancelling runtime repair...', 'cancelled':'Runtime repair cancelled',
@@ -461,9 +560,13 @@ def register():
     bpy.utils.register_class(AC9_OT_RuntimeInstall)
     bpy.utils.register_class(AC9_OT_RuntimeRepair)
     bpy.utils.register_class(AC9_OT_RuntimeCancel)
+    if _CONTRACT_ENABLED and not bpy.app.timers.is_registered(heal_after_load):
+        bpy.app.timers.register(heal_after_load, first_interval=1.0, persistent=True)
 
 
 def unregister():
+    if bpy.app.timers.is_registered(heal_after_load):
+        bpy.app.timers.unregister(heal_after_load)
     # Staging writes only the owned scratch directory. The existing timer retains
     # this job through disable/reload until its process tree exits and cleanup is safe.
     if _REPAIR is not None and _REPAIR.busy:

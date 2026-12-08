@@ -18,7 +18,7 @@
 - 表の外（この表に載らない文）: 状態で変わるツールチップ（`description()` の戻り値）のうち見本の状態で通らない分岐、
   Blender 自身の文、実行ログ（`log()`）と問題の記録（`mark()`、英語のまま）、ソルバーの別プロセスの文。
 
-全 2414 行・訳あり 2413・未訳 1・印あり 2386（引き継ぎ 2371・新規 15・英語変更 0・訳変更 8・場所変更 132）・確認済み 28・検査の外 416・最後に変わった版が未公開 0
+全 2418 行・訳あり 2417・未訳 1・印あり 2386（引き継ぎ 2371・新規 15・英語変更 0・訳変更 8・場所変更 132）・確認済み 32・検査の外 416・最後に変わった版が未公開 0
 
 | 印 | 機能 | 種類 | 英語 | 日本語 | 使う場所 | 初めて見た日 | 最後に変わった日 | 初めて出た版 | 最後に変わった版 | 確認日 | 前の英語 | メモ |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -408,6 +408,10 @@
 | 引き継ぎ | distribution.py | 画面の文 | Simulation Runtime | 物理エンジン | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | distribution.py | 報告 | The extension repository is unavailable | 導入元のリポジトリが利用できません | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | distribution.py | 報告 | The installed runtime does not match this build | 物理エンジンの版がこの本体と合っていません | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
+|  | distribution.py | 画面の文 | The physics engine files are missing; press Repair Runtime | 物理エンジンのファイルが見つかりません。「物理エンジンを復旧」を押してください | distribution.py | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 | 2026-12-08 |  |  |
+|  | distribution.py | 画面の文 | AC9 Cloth Sim: the physics engine files were missing, so they are being restored (nothing is downloaded). Press again when you are told it is ready | AC9 Cloth Sim の物理エンジンのファイルが消えていたため、復旧しています（再ダウンロードはしません）。準備ができたとお知らせしたら、もう一度押してください | distribution.py | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 | 2026-12-08 |  |  |
+|  | distribution.py | 画面の文 | The AC9 Cloth Sim physics engine files were missing and have been restored (nothing was downloaded) | AC9 Cloth Sim の物理エンジンのファイルが消えていたため、復旧しました（再ダウンロードはしていません） | distribution.py | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 | 2026-12-08 |  |  |
+|  | distribution.py | 画面の文 | The AC9 Cloth Sim physics engine is ready. Press the button again | AC9 Cloth Sim の物理エンジンの準備ができました。もう一度押してください | distribution.py | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 | 2026-12-08 |  |  |
 | 引き継ぎ | distribution.py | 報告 | The runtime is disabled; enable it in Blender Preferences | 物理エンジンが無効です。Blenderの設定で有効にしてください | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | distribution.py | 報告 | This build does not use a separate runtime | この版の物理エンジンは別配布ではありません | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・場所変更 | distribution.py / messages.py | 報告 / 実行時の文 | Split installation requires an extension repository | 拡張機能のリポジトリから導入してください | distribution.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |

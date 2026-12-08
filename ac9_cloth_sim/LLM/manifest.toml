@@ -1,7 +1,7 @@
 schema = 1
 addon_id = "ac9_cloth_sim"
 addon_version = "0.6.1"
-build_id = "85c8b974f2a183b975bdc467ee85a15a9c5f79fd8824e26b3567a11b7946353b"
+build_id = "3cf11b4e071647bf6cdb2e74b6fa92bacf4f53a534fda32be49da78fb8a41c0e"
 
 [[documents]]
 id = "guide_blender"
@@ -625,7 +625,7 @@ sha256 = "39d6b5f872589c244a129f4914b4168d62172a0c84744008e6e89af1b4f8d938"
 
 [[sources]]
 path = "distribution.py"
-sha256 = "a8f02dcbb643e76a46cfea9478cfe44d1a38645499c2d99b6eaa0463cb5d6034"
+sha256 = "87f1bc4d6f573336130ab5c809aea58adc75efa566f9087480b95e409323a6c6"
 
 [[sources]]
 path = "draft_tool.py"
@@ -677,7 +677,7 @@ sha256 = "e00228240dbd8bac62419834c756d680a0ada8da0e610f020740d028456cc3c3"
 
 [[sources]]
 path = "i18n_ja.py"
-sha256 = "6c94d71be2f9cacdebcc9a41deb85442139e3a458faa52ccf8ef420b3a81ffd9"
+sha256 = "53baaf5c812d80a23805290fbfd309d844900497fc170f29bea16ff426f4b498"
 
 [[sources]]
 path = "icons.py"
@@ -2194,6 +2194,10 @@ sha256 = "8405e5597cdd9bebb22744fae6d24074afdaa68cc3234bfc4270ef6f61a77ee7"
 [[sources]]
 path = "tests/test_run_names.py"
 sha256 = "7921e5443afa50249b8ed11dd3f19dbc5c2ae9b93d11c097b45adcab6f87f295"
+
+[[sources]]
+path = "tests/test_runtime_heal.py"
+sha256 = "affadbbd0c91a9463c8eb03fa12756e58962f1110fbe5b590c72edf37945eea4"
 
 [[sources]]
 path = "tests/test_runtime_release_inputs.py"
