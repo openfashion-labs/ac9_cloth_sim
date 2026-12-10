@@ -36,6 +36,8 @@ def _tmark(k):
 
 import numpy as np
 import warp as wp
+from warp_device import select as _select_device
+_select_device(wp)
 _ascii_compiler_paths()      # again once warp is in: a no-op when the entry above ran it
 import types as _types
 
@@ -612,6 +614,9 @@ if len(STATIC_TRI):
 _trace('gpu_init_begin')
 wp.init()
 _trace('gpu_init_end')
+_device = wp.get_device()
+log['device'] = {'backend': 'hip' if getattr(_device, 'is_hip', False) else ('cuda' if _device.is_cuda else 'cpu'),
+                 'name': _device.name, 'arch': getattr(_device, 'arch_name', None) or _device.arch}
 # No usable CUDA device (no NVIDIA driver, or one older than Warp accepts): Warp falls back to the CPU, where a garment
 # runs for many minutes without ending (the pants: 93 of 140 frames of one stage in 25 min, 2026-11-13) and the person
 # is told nothing. Stop instead; Blender reads this line and asks for a driver update (core/gpu_failure.py).

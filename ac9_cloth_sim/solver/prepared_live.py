@@ -48,6 +48,15 @@ def environment_id(environment):
     return hashlib.sha256(json.dumps(values, sort_keys=True).encode('utf8')).hexdigest()
 
 
+def interpreter_path(path):
+    # POSIX virtualenvs select site-packages from the invoked bin directory.
+    # Following the final python symlink would launch the base interpreter.
+    executable = Path(path)
+    if os.name == 'posix' and (executable.parent.parent / 'pyvenv.cfg').is_file():
+        return str(executable.parent.resolve() / executable.name)
+    return str(executable.resolve())
+
+
 def same_interpreter(path, canonical):
     """Compare an already-owned process; aliases still resolve normally.
 
@@ -56,7 +65,7 @@ def same_interpreter(path, canonical):
     dependency and environment authorization are independent and unchanged.
     """
     if os.path.normcase(os.path.abspath(path))==os.path.normcase(canonical):return True
-    return str(Path(path).resolve())==canonical
+    return interpreter_path(path)==canonical
 
 
 def dependency_manifest():

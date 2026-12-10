@@ -46,3 +46,8 @@ def warning(version=None, bundled=BUNDLED_CUDA):
     if tuple(v) < tuple(bundled):
         return OLD_DRIVER, (f"{v[0]}.{v[1]}", f"{bundled[0]}.{bundled[1]}")
     return None
+
+
+def bundled_warning():
+    """Only the Windows package bundles a CUDA runtime. Linux checks HIP in the worker."""
+    return warning() if sys.platform == 'win32' else None

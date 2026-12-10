@@ -67,8 +67,10 @@ if sys.argv[1:2] == ['--standby']:
     _trace('prewarm_import_begin')
     try:
         runpy.run_path(_nvbd, run_name='__main__', init_globals={'_AC9_PREWARM': True})
-    except SystemExit:
-        pass
+    except SystemExit as exc:
+        if exc.code not in (None, 0):
+            _preload_progress(0, 'imports', 'failed', str(exc))
+            raise
     _trace('prewarm_import_end')
     _preload_progress(1, 'device')
     import warp as _wp
@@ -79,7 +81,7 @@ if sys.argv[1:2] == ['--standby']:
         _trace('prewarm_no_cuda')
         _end(3)
     _trace('prewarm_gpu_begin')
-    _wp.zeros(1, device=_wp.get_preferred_device())      # the CUDA context (the kernels load in ms from warp's cache)
+    _wp.zeros(1, device=_wp.get_device())      # the CUDA context (the kernels load in ms from warp's cache)
     _trace('prewarm_gpu_end')
     _preload_progress(2, 'model')
     _trace('prewarm_model_begin')
@@ -167,7 +169,8 @@ for sd in stage_dirs:
     cleanup = []
     # line buffered: a process that dies in native code keeps what it printed up to then
     with open(os.path.join(sd, 'stdout.txt'), 'w', encoding='utf-8', buffering=1) as log,             contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
-        sys.argv = [os.path.join(HERE, 'newton_vbd.py'), idx_f, av_f, os.path.join(sd, 'config.json'), sd]
+        worker = 'vulkan_worker.py' if os.environ.get('AC9_COMPUTE_BACKEND') == 'VULKAN' else 'newton_vbd.py'
+        sys.argv = [os.path.join(HERE, worker), idx_f, av_f, os.path.join(sd, 'config.json'), sd]
         try:
             faulthandler.enable(file=log, all_threads=True)   # a native crash leaves the Python stack in stdout.txt
         except (OSError, ValueError, RuntimeError):
@@ -181,8 +184,9 @@ for sd in stage_dirs:
             if isinstance(exc.code, str):
                 print(exc.code)
                 _note_reason(os.path.join(sd, 'run_log.json'), exc.code)
-        except Exception:
+        except Exception as exc:
             traceback.print_exc()
+            _note_reason(os.path.join(sd, 'run_log.json'), str(exc))
             code = 1
         finally:
             # _end uses os._exit: release stage-owned CPU resources before it.

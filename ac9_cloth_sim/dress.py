@@ -627,11 +627,45 @@ def _migrate_keep_frames():
         pass
 
 
+DEFAULT_BACKEND = 'HIP' if sys.platform.startswith('linux') else 'CUDA'
+# Explicit numbers keep the stored preference stable across platform-specific menus.
+BACKEND_ITEMS = []
+if sys.platform.startswith('linux'):
+    BACKEND_ITEMS.extend([
+        ('HIP', 'HIP', 'AMD GPU using the ROCm build of Warp', 0),
+        ('VULKAN', 'Vulkan Compute', 'Experimental XPBD solver using the system Vulkan driver', 1),
+    ])
+BACKEND_ITEMS.extend([
+    ('CPU', 'CPU', 'Newton cloth solver on the host CPU', 2),
+    ('CUDA', 'CUDA', 'NVIDIA GPU using the CUDA build of Warp', 3),
+])
+
+
+def compute_backend(context=None):
+    prefs = addon_prefs(context or bpy.context)
+    return getattr(prefs, 'simulation_backend', DEFAULT_BACKEND)
+
+
+def _python_candidates(context):
+    prefs = addon_prefs(context)
+    backend = compute_backend(context)
+    original = getattr(prefs, 'newton_python', '')
+    configured = getattr(prefs, 'portable_python', '') if backend in ('CPU', 'CUDA') else original
+    candidates = [configured, os.environ.get('AC9_CLOTH_SIM_PYTHON', '')]
+    # An installed extension may already point to this checkout's HIP environment.
+    if original and backend in ('CPU', 'CUDA'):
+        hip = Path(bpy.path.abspath(original))
+        if hip.parent.parent.name == 'hip':
+            candidates.append(str(hip.parent.parent.parent / 'newton' / 'bin' / 'python'))
+        candidates.append(original)
+    return [os.path.normpath(bpy.path.abspath(p)) for p in candidates if p]
+
+
 def fast_start(context=None):
     """Preferences > Fast Simulation Start (on by default): the waiting solver, the Live model kept between runs
     and the Live built ahead, all on or all off. False when the preferences cannot be read."""
     try:
-        return bool(getattr(addon_prefs(context or bpy.context), 'fast_start', True))
+        return compute_backend(context) in ('CUDA', 'HIP') and bool(getattr(addon_prefs(context or bpy.context), 'fast_start', True))
     except Exception:
         return False
 
@@ -652,8 +686,9 @@ def newton_python(context):
     are installed (the release ZIP: warp and newton in the extensions' site-packages)."""
     from . import distribution as runtime
     if runtime.worker_blocked():return None
-    prefs = addon_prefs(context)
-    for p in ((prefs.newton_python if prefs else ''), os.environ.get('AC9_CLOTH_SIM_PYTHON', '')):
+    if compute_backend(context) == 'VULKAN':
+        return sys.executable
+    for p in _python_candidates(context):
         if not p:continue
         path=os.path.normpath(bpy.path.abspath(p))
         session=globals().get('_LIVE_SESSION')
@@ -669,7 +704,7 @@ def newton_python(context):
         if os.path.exists(path):return path
     # Resolving a development junction can touch the remote checkout. Only
     # inspect that fallback when neither explicit interpreter is available.
-    p=os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', 'sim_spike', 'newton_env', 'Scripts', 'python.exe')
+    p = _session_acquire.development_python(__file__, compute_backend(context))
     if os.path.exists(bpy.path.abspath(p)):
         return os.path.normpath(bpy.path.abspath(p))
     if solver_path() is not None and os.path.exists(sys.executable):
@@ -702,11 +737,12 @@ def solver_process_env(python, solver_env):
     # solver's default
     env.pop('NEWTON_VBD_COMPRESSION_SCALE', None)       # only as the job's settings say (headless: from_env)
     env.update(solver_env)
+    env['AC9_COMPUTE_BACKEND'] = compute_backend()
     runtime_temp = JA.worker_temp(bpy.context)
     env.update(TEMP=runtime_temp, TMP=runtime_temp, TMPDIR=runtime_temp)
     if os.path.normcase(python) == os.path.normcase(sys.executable):
         # Blender's own Python (the release): the bundled wheels' folders first
-        env['PYTHONPATH'] = os.pathsep.join(solver_path() + [x for x in [env.get('PYTHONPATH')] if x])
+        env['PYTHONPATH'] = os.pathsep.join((solver_path() or []) + [x for x in [env.get('PYTHONPATH')] if x])
     env['AC9_DRESS'] = '1'          # the stage-start check warns and goes on here (solver/start_check.py)
     # the kept Live model (Fast Simulation Start): read by the waiting solver only (solver/live_session_worker.py); a change of the
     # preference changes this environment, so the waiting solver is started again with it
@@ -2408,7 +2444,7 @@ class Preparation:
         spec = store.get(self.context)[0]
         if self.build.source is not None and spec.get('name') != self.build.source.get('name'):
             raise ValueError('A different garment needs a new preparation')
-        inputs = PP.resolve(spec, self.context.scene.ac9_cloth_sim,
+        inputs = PP.resolve(spec, self.context.scene.ac9_cloth_sim, backend=compute_backend(self.context),
                             environ=None if bpy.app.background else {})
         self.build.source, self.build.owner = spec, store.edit_owner(self.context)
         self.build.migration = inputs.migrated
@@ -2793,7 +2829,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     if _preview_spec is not None and _preview_cache and 'inputs' in _preview_cache:
         # A Place drag owns immutable pattern/body inputs. Only its placement changes between samples.
         saved = _preview_cache['inputs']
-        inputs = PP.resolve(_preview_spec, context.scene.ac9_cloth_sim,
+        inputs = PP.resolve(_preview_spec, context.scene.ac9_cloth_sim, backend=compute_backend(context),
                             environ=None if bpy.app.background else {})
         spec = dict(inputs.spec, body=saved['spec'].get('body', {}))
         rep_tw = inputs.twin_notes
@@ -2809,7 +2845,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     spec = _preview_spec if _preview_spec is not None else store.get(context)[0]
     _build.bind_source(spec, store.edit_owner(context))
     props = context.scene.ac9_cloth_sim
-    inputs = PP.resolve(spec, props, environ=None if bpy.app.background else {}, local=local)
+    inputs = PP.resolve(spec, props, backend=compute_backend(context), environ=None if bpy.app.background else {}, local=local)
     spec, cs, fab_mig, rep_tw, cx = (inputs.spec, inputs.settings, inputs.fabric_notes,
                                       inputs.twin_notes, inputs.center_x)
     if inputs.migrated is not None:
@@ -2821,7 +2857,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     if not shapes_only and not (for_build and not _fast_live):
         from . import live_resume
         _resume_gate = live_resume.capture(context, h, spec=_build.source_spec())
-        if live and not (_fast_live or _native_three) and continue_job and local is None and not (redo or new_placed or xinit_from):
+        if live and compute_backend(context) != 'VULKAN' and not (_fast_live or _native_three) and continue_job and local is None and not (redo or new_placed or xinit_from):
             _resume_dir = _build.job_dir()
             if os.path.abspath(_resume_dir) == os.path.abspath(continue_job):
                 _resume_dir = _build.sibling(_resume_dir, 'resume')
@@ -3902,11 +3938,10 @@ def _session_snapshot(context):
         for mod in g.modifiers:
             if mod.type=='MESH_CACHE' and mod.filepath:
                 jobs.append((os.path.dirname(bpy.path.abspath(mod.filepath,library=g.library)),'cache'))
-    environment=dict(os.environ)
+    environment=dict(os.environ, AC9_COMPUTE_BACKEND=compute_backend(context))
     environment.setdefault('AC9_LIFECYCLE_DIR',_trace_dir())
     return dict(scene=context.scene.session_uid,source=__file__, jobs=jobs,
-        pythons=[bpy.path.abspath(p) if p else '' for p in
-                 ((prefs.newton_python if prefs else ''),os.environ.get('AC9_CLOTH_SIM_PYTHON',''))],
+        pythons=_python_candidates(context),
         executable=sys.executable,bundled=None,modules=list(SOLVER_MODULES),
         environment=environment, runtime=runtime.runtime_environment_snapshot(),
         physical=props.physical_fabric,native=getattr(props,'native_three',False),
@@ -3946,8 +3981,17 @@ def _session_reserve(value):
     if not value:_session_invalidate()
 
 
+def _backend_changed(prefs, context):
+    # A prewarmed process owns a specific device and compiled runtime.
+    if AC9_OT_SimDress.running():
+        return
+    standby_end('compute_backend_changed')
+    if fast_start(context):
+        standby_wake(context)
+
+
 def _keep_ready_changed(prefs,context):
-    if prefs.fast_start:
+    if fast_start(context):
         standby_wake(context)
     elif _LIVE_SESSION is not None and _LIVE_SESSION.lease is not None and _LIVE_SESSION.lease.poll() is None:
         _LIVE_SESSION.finish_without_reuse()
@@ -4332,15 +4376,24 @@ _GPU_FREE = {'t': -1e9, 'mb': None}
 
 
 def _gpu_free_mb():
-    """Free memory (MB) of the first GPU by nvidia-smi (about 50 ms), kept 60 s; None when it cannot be read."""
+    """Free VRAM for the optional standby worker, cached for sixty seconds."""
     if time.time() - _GPU_FREE['t'] < 60.0:
         return _GPU_FREE['mb']
     mb = None
     try:
-        r = subprocess.run(['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'],
-                           capture_output=True, text=True, timeout=3,
-                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-        mb = float(r.stdout.split()[0]) if r.returncode == 0 and r.stdout.split() else None
+        if sys.platform.startswith('linux'):
+            # With multiple devices the HIP visible ordinal may be remapped.
+            # Only report a value when the amdgpu card is unambiguous.
+            totals = list(Path('/sys/class/drm').glob('card[0-9]*/device/mem_info_vram_total'))
+            if len(totals) == 1:
+                total = totals[0]
+                used = total.with_name('mem_info_vram_used')
+                mb = (int(total.read_text()) - int(used.read_text())) / (1024 * 1024)
+        else:
+            r = subprocess.run(['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'],
+                               capture_output=True, text=True, timeout=3,
+                               creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            mb = float(r.stdout.split()[0]) if r.returncode == 0 and r.stdout.split() else None
     except (OSError, ValueError, subprocess.TimeoutExpired):
         pass
     _GPU_FREE.update(t=time.time(), mb=mb)
@@ -5494,16 +5547,19 @@ class AC9_OT_SimDress(bpy.types.Operator):
         _PCK.forget(store.get(context)[0])
         self.python = newton_python(context)
         if not self.python:
-            self.report({'ERROR'}, MSG.message("Set the Newton Python in the add-on preferences"))
+            if compute_backend(context) in ('CPU', 'CUDA'):
+                self.report({'ERROR'}, MSG.message("Set CPU / CUDA Python in the add-on preferences"))
+            else:
+                self.report({'ERROR'}, MSG.message("Set the Newton Python in the add-on preferences"))
             return {'CANCELLED'}
         props = context.scene.ac9_cloth_sim
         # an NVIDIA driver missing or older than the bundled CUDA: said at the press, before minutes of building the
         # GPU programs end in a failure; the run goes on (core/driver_check.py)
         from .core import driver_check
-        dw = driver_check.warning()
+        dw = driver_check.bundled_warning() if compute_backend(context) == 'CUDA' else None
         if dw is not None:
             self.report({'WARNING'}, MSG.message(dw[0], *dw[1]))
-        if self.mode == 'LIVE' and getattr(props, 'accurate_research', False):
+        if self.mode == 'LIVE' and compute_backend(context) in ('CUDA', 'HIP') and getattr(props, 'accurate_research', False):
             try:
                 from .core import fast_live as FL
                 settings = presets.resolve(props.preset, props, environ=None if bpy.app.background else {})
@@ -5511,7 +5567,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
             except ValueError as exc:
                 self.report({'ERROR'}, MSG.exception_message(exc))
                 return {'CANCELLED'}
-        if self.mode == 'LIVE' and getattr(props, 'native_three', False) and not getattr(props, 'accurate_research', False):
+        if self.mode == 'LIVE' and compute_backend(context) in ('CUDA', 'HIP') and getattr(props, 'native_three', False) and not getattr(props, 'accurate_research', False):
             # Native 3 is the default Live (user 2026-11-12): what it does not take runs the usual Live, said in one
             # line, not refused (core/prepare_plan.resolve drops it for the job the same way)
             try:
@@ -7946,10 +8002,17 @@ class AC9ClothSimPreferences(bpy.types.AddonPreferences):
     simulation_work_dir: bpy.props.StringProperty(
         name=JA.WORK_LABEL, description=JA.WORK_HELP, subtype='DIR_PATH', default='')
 
+    simulation_backend: bpy.props.EnumProperty(
+        name="Compute Backend", default=DEFAULT_BACKEND,
+        items=BACKEND_ITEMS,
+        update=_backend_changed)
+    portable_python: bpy.props.StringProperty(
+        name="CPU / CUDA Python", subtype='FILE_PATH',
+        description="Python executable with upstream Warp and Newton installed")
+
     newton_python: bpy.props.StringProperty(
         name="Newton Python", subtype='FILE_PATH',
-        description="python.exe of an environment with newton and warp-lang (development setup; empty: the "
-                    "release's bundled ones in Blender's own Python)",
+        description="Python executable of the simulation environment. On Linux, select the environment built with AMD Warp and Newton",
         default="")
 
     # the frames on the timeline after a run (the job's drape.pc2 and the stages' frames), or only the shape when it
@@ -8032,7 +8095,13 @@ class AC9ClothSimPreferences(bpy.types.AddonPreferences):
     def draw(self, context):
         from . import distribution
         distribution.draw(self.layout, context)
-        self.layout.prop(self, "newton_python")
+        backend = self.layout.row()
+        backend.enabled = not bool(AC9_OT_SimDress.running())
+        backend.prop(self, "simulation_backend")
+        if self.simulation_backend in ('CPU', 'CUDA'):
+            self.layout.prop(self, "portable_python")
+        elif self.simulation_backend == 'HIP':
+            self.layout.prop(self, "newton_python")
         self.layout.prop(self, "simulation_work_dir")
         self.layout.row().prop(self, "default_unit", expand=True)
         self.layout.prop(self, "keep_frames")

@@ -1,5 +1,7 @@
-AC9 Cloth Sim is GPL-3.0-or-later (LICENSE). It bundles these Python packages as wheels (wheels/), each
-unmodified from PyPI:
+AC9 Cloth Sim is GPL-3.0-or-later (LICENSE). The Linux HIP extension runs a separate environment
+with Newton 1.6.0 and AMD's ROCm port of Warp. The source repositories and respective license files
+are retained by the local build. The upstream Windows distribution bundles these Python packages as
+wheels (wheels/), each unmodified from PyPI:
 
 - newton 1.6.0 by The Newton Developers, Apache License 2.0 (licenses/newton-LICENSE.md).
 - warp-lang 1.17.0 by NVIDIA Corporation, Apache License 2.0 (licenses/warp-lang-LICENSE.md). Its CUDA Runtime, NVRTC
@@ -17,6 +19,8 @@ MODIFIED by AC9 (OpenFashion), license text in solver/newton_patch/LICENSE:
   solver/native_experimental_packed.py
   solver/native_experimental_small_tiles.py
   solver/native_experimental_sparse_contacts.py
+The Linux port adapts force and Hessian reductions in the packed and small-tile kernels for HIP.
+Their native HIP subgroup implementation is in solver/native_tile_reduce.py (Apache-2.0).
 Each says at its top what was changed; every change is marked in the file ("sim_spike local patch",
 "aniso_membrane local patch", "AC9 ..."). The add-on's solver loads them in place of Newton's own modules, only on
 the Newton 1.6.0 they were made from (solver/newton_vbd.py, NEWTON_BASE_SHA256). The installed newton is not changed.

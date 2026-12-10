@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#version 450
+layout(local_size_x=64) in;
+struct Particle {
+    vec4 pos;           // xyz meters; w inverse mass (zero for frozen particles)
+    vec4 old;
+    vec4 velocity;
+    vec4 grab;          // w: stiffness of the interactive target (zero when released)
+    vec4 correction;
+    ivec4 group;        // active, representative of coincident seam vertices
+};
+struct Constraint {
+    ivec4 ids;
+    vec4 gu;
+    vec4 gv;
+    vec4 material;      // membrane compliance u/v/shear, or bend/stitch compliance; w: kind
+    vec4 lambda;
+};
+struct Obstacle { vec4 a; vec4 b; vec4 c; vec4 na; vec4 nb; vec4 nc; };
+struct Node { vec4 lo; vec4 hi; ivec4 link; }; // first triangle, count, escape index
+layout(std430,binding=0) buffer Points { Particle p[]; };
+layout(std430,binding=1) buffer Constraints { Constraint cc[]; };
+layout(std430,binding=2) readonly buffer Obstacles { Obstacle obs[]; };
+layout(std430,binding=3) readonly buffer Tree { Node nodes[]; };
+layout(std430,binding=4) readonly buffer Faces { ivec4 face[]; };
+layout(std430,binding=5) buffer Grid { int grid[]; };
+layout(std430,binding=6) readonly buffer Parameters {
+    vec4 timing;    // dt, acceleration Z, velocity damping, remaining seam ramp
+    vec4 contact;   // body gap, friction, cloth clearance, grid cell width
+    ivec4 sizes;    // BVH nodes, hash buckets, triangles, vertices
+};
+layout(push_constant) uniform Pass { uint op; uint first; uint count; } pc;
+
+// Closest point barycentrics, including obtuse triangles and their boundary features.
+vec3 bary(vec3 q, vec3 a, vec3 b, vec3 c) {
+    vec3 ab=b-a, ac=c-a, ap=q-a;
+    float d1=dot(ab,ap), d2=dot(ac,ap);
+    if (d1<=0 && d2<=0) return vec3(1,0,0);
+    vec3 bp=q-b;
+    float d3=dot(ab,bp), d4=dot(ac,bp);
+    if (d3>=0 && d4<=d3) return vec3(0,1,0);
+    float vc=d1*d4-d3*d2;
+    if (vc<=0 && d1>=0 && d3<=0) {float v=d1/(d1-d3);return vec3(1-v,v,0);}
+    vec3 cp=q-c;
+    float d5=dot(ab,cp), d6=dot(ac,cp);
+    if (d6>=0 && d5<=d6) return vec3(0,0,1);
+    float vb=d5*d2-d1*d6;
+    if (vb<=0 && d2>=0 && d6<=0) {float w=d2/(d2-d6);return vec3(1-w,0,w);}
+    float va=d3*d6-d5*d4;
+    if (va<=0 && d4>=d3 && d5>=d6) {float w=(d4-d3)/((d4-d3)+(d5-d6));return vec3(0,1-w,w);}
+    float inv=1.0/max(va+vb+vc,1e-26);
+    return vec3(va,vb,vc)*inv;
+}
+void predict(int i) {
+    vec3 q=p[i].pos.xyz;p[i].old.xyz=q;
+    if (p[i].pos.w<=0) {p[i].velocity.xyz=vec3(0);return;}
+    vec3 v=p[i].velocity.xyz*timing.z+vec3(0,0,float(p[i].group.z)*timing.y*timing.x);
+    p[i].pos.xyz=q+v*timing.x;
+}
+void membrane(int ci,Constraint c) {
+    vec3 w=vec3(p[c.ids.x].pos.w,p[c.ids.y].pos.w,p[c.ids.z].pos.w);
+    vec3 a=p[c.ids.x].pos.xyz,b=p[c.ids.y].pos.xyz,d=p[c.ids.z].pos.xyz;
+    vec3 lam=c.lambda.xyz;
+    for (int dir=0;dir<3;++dir) {
+        vec3 u=(b-a)*c.gu.y+(d-a)*c.gu.z;
+        vec3 v=(b-a)*c.gv.y+(d-a)*c.gv.z;
+        vec3 g0,g1,g2;
+        float err;
+        if (dir<2) {
+            vec3 axis=dir==0?u:v;float len=length(axis);
+            if (len<1e-8) continue;
+            axis/=len;vec3 h=dir==0?c.gu.xyz:c.gv.xyz;
+            g0=h.x*axis;g1=h.y*axis;g2=h.z*axis;err=len-1;
+        } else {
+            g0=c.gu.x*v+c.gv.x*u;g1=c.gu.y*v+c.gv.y*u;g2=c.gu.z*v+c.gv.z*u;
+            err=dot(u,v);
+        }
+        float alpha=c.material[dir]/(timing.x*timing.x);
+        float den=dot(w,vec3(dot(g0,g0),dot(g1,g1),dot(g2,g2)))+alpha;
+        float dl=(-err-alpha*lam[dir])/max(den,1e-20);
+        lam[dir]+=dl;a+=w.x*dl*g0;b+=w.y*dl*g1;d+=w.z*dl*g2;
+    }
+    p[c.ids.x].pos.xyz=a;p[c.ids.y].pos.xyz=b;p[c.ids.z].pos.xyz=d;cc[ci].lambda.xyz=lam;
+}
+void bend(int ci,Constraint c) {
+    vec3 error=vec3(0); float alpha=c.material.x/(timing.x*timing.x),den=alpha;
+    for (int k=0;k<4;++k) {
+        vec4 q=p[c.ids[k]].pos;
+        error+=c.gu[k]*(q.xyz-p[c.ids.x].pos.xyz);den+=q.w*c.gu[k]*c.gu[k];
+    }
+    vec3 dl=(-error-alpha*c.lambda.xyz)/max(den,1e-20);
+    for (int k=0;k<4;++k) p[c.ids[k]].pos.xyz+=dl*(p[c.ids[k]].pos.w*c.gu[k]);
+    cc[ci].lambda.xyz+=dl;
+}
+void stitch(int ci,Constraint c) {
+    if (c.gu.z==0) return; // seam independently enabled/disabled by the live UI
+    vec4 a=p[c.ids.x].pos,b=p[c.ids.y].pos;vec3 delta=a.xyz-b.xyz;
+    float len=length(delta);if (len<1e-9) return;
+    float target=mix(c.gu.y,c.gu.x,timing.w);
+    float alpha=c.material.x/(timing.x*timing.x);
+    float dl=(target-len-alpha*c.lambda.x)/max(a.w+b.w+alpha,1e-20);
+    vec3 v=dl*delta/len;p[c.ids.x].pos.xyz+=a.w*v;p[c.ids.y].pos.xyz-=b.w*v;
+    cc[ci].lambda.x+=dl;
+}
+void collideBody(int i) {
+    if (p[i].pos.w<=0) return;
+    vec3 q=p[i].pos.xyz,move=q-p[i].old.xyz;
+    float radius=max(contact.w,2*length(move))+contact.x,best=radius*radius;
+    vec3 near=vec3(0),normal=vec3(0);
+    int node=0;
+    while (node<sizes.x) {
+        Node n=nodes[node];
+        vec3 sep=max(max(n.lo.xyz-q,q-n.hi.xyz),vec3(0));
+        if (dot(sep,sep)>best) {node=n.link.z;continue;}
+        for(int k=0;k<n.link.y;++k) {
+            Obstacle o=obs[n.link.x+k];vec3 w=bary(q,o.a.xyz,o.b.xyz,o.c.xyz);
+            vec3 pt=w.x*o.a.xyz+w.y*o.b.xyz+w.z*o.c.xyz;
+            float sq=dot(q-pt,q-pt);
+            if(sq<best) {best=sq;near=pt;normal=w.x*o.na.xyz+w.y*o.nb.xyz+w.z*o.nc.xyz;}
+        }
+        ++node;
+    }
+    if (dot(normal,normal)<1e-12) return;
+    normal=normalize(normal);
+    float penetration=contact.x-dot(q-near,normal);
+    if (penetration<=0) return;
+    vec3 tangent=move-normal*dot(move,normal);
+    p[i].pos.xyz=q+normal*penetration-tangent*min(1.0,contact.y*penetration/max(length(tangent),1e-9));
+}
+uint bucket(ivec3 cell) {
+    uvec3 v=uvec3(cell)*uvec3(73856093u,19349663u,83492791u);
+    return (v.x^v.y^v.z)&uint(sizes.y-1);
+}
+ivec3 cellOf(vec3 q) {return ivec3(floor(q/contact.w));}
+void insertFace(int i) {
+    ivec3 f=face[i].xyz;
+    ivec3 cell=cellOf((p[f.x].pos.xyz+p[f.y].pos.xyz+p[f.z].pos.xyz)/3);
+    grid[sizes.y+i]=atomicExchange(grid[bucket(cell)],i);
+}
+void collideCloth(int i) {
+    p[i].correction.xyz=vec3(0);
+    if (p[i].pos.w<=0) return;
+    vec3 q=p[i].pos.xyz, sum=vec3(0);
+    ivec3 cell=cellOf(q);int hits=0,group=p[i].group.y;
+    for(int z=-1;z<=1;++z) for(int y=-1;y<=1;++y) for(int x=-1;x<=1;++x) {
+        ivec3 at=cell+ivec3(x,y,z);
+        for(int j=grid[bucket(at)];j>=0;j=grid[sizes.y+j]) {
+            ivec3 f=face[j].xyz;
+            if(group==p[f.x].group.y || group==p[f.y].group.y || group==p[f.z].group.y) continue;
+            vec3 a=p[f.x].pos.xyz,b=p[f.y].pos.xyz,c=p[f.z].pos.xyz;
+            if(any(notEqual(cellOf((a+b+c)/3),at))) continue;
+            vec3 w=bary(q,a,b,c), delta=q-(w.x*a+w.y*b+w.z*c);
+            float sq=dot(delta,delta);
+            if(sq>=contact.z*contact.z) continue;
+            vec3 n=cross(b-a,c-a);float nl=length(n);if(nl<1e-12) continue;
+            n/=nl;
+            vec3 prev=p[i].old.xyz-(w.x*p[f.x].old.xyz+w.y*p[f.y].old.xyz+w.z*p[f.z].old.xyz);
+            if(dot(prev,n)<0) n=-n;
+            sum+=n*(contact.z-dot(delta,n));++hits;
+        }
+    }
+    if(hits>0)p[i].correction.xyz=sum/float(hits);
+}
+void main() {
+    uint id=gl_GlobalInvocationID.x;if(id>=pc.count)return;int i=int(pc.first+id);
+    switch(pc.op) {
+    case 0: predict(i);break;
+    case 1: cc[i].lambda=vec4(0);break;
+    case 2: {
+        Constraint c=cc[i];
+        if(c.material.w==0) membrane(i,c);
+        else if(c.material.w==1) bend(i,c);
+        else stitch(i,c);
+        break;
+    }
+    case 3: collideBody(i);break;
+    case 4: grid[i]=-1;break;
+    case 5: insertFace(i);break;
+    case 6: collideCloth(i);break;
+    case 7:
+        if(p[i].pos.w>0) p[i].pos.xyz=mix(p[i].pos.xyz+p[i].correction.xyz,p[i].grab.xyz,p[i].grab.w);
+        break;
+    case 8: p[i].velocity.xyz=(p[i].pos.xyz-p[i].old.xyz)/timing.x;break;
+    }
+}

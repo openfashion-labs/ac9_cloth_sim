@@ -173,6 +173,11 @@ def draw_run(layout, context, status=True):
     # 3D buttons, one status line, and the notes that show only when they apply. What is set once before a run
     # (Floor, Accurate, the brush) and the full status and log are under Settings, closed.
     col = layout.column(align=True)
+    prefs = D.addon_prefs(context)
+    if prefs is not None:
+        backend_row = col.row()
+        backend_row.enabled = not bool(run)
+        backend_row.prop(prefs, 'simulation_backend')
     if exp or btn == 'SIMULATE':
         # Phase Sim, Experimental only (user 2026-11-12: Simulate at the center for a first user); a run started
         # elsewhere still shows its Stop. The running one drawn pressed, as the tool buttons (10/21). Local Sim has no
@@ -387,7 +392,7 @@ def draw_run_status(layout, context, spec):
         # an NVIDIA driver missing or older than the bundled CUDA: said while the run prepares (the press's warning in
         # the status bar is soon replaced); read once a session, no cost in the draw (core/driver_check.py)
         from .core import driver_check
-        dw = driver_check.warning()
+        dw = driver_check.bundled_warning() if D.compute_backend(context) == 'CUDA' else None
         if dw is not None:
             col = layout.column(align=True)
             col.alert = True

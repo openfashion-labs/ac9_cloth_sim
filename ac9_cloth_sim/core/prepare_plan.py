@@ -16,7 +16,7 @@ class Inputs:
     center_x: float
 
 
-def resolve(spec, panel, *, environ=None, local=None):
+def resolve(spec, panel, *, environ=None, local=None, backend=None):
     """Resolve compatibility/settings/placement on copies; do not write the input or the scene."""
     migrated, notes = None, []
     if FA.needs_migrate(spec):
@@ -24,6 +24,9 @@ def resolve(spec, panel, *, environ=None, local=None):
         if FA.migrate(candidate, panel.fabric_weight, panel.fabric_bending, notes):
             spec = migrated = candidate
     settings = presets.resolve(getattr(panel, 'preset', ''), panel, environ=environ)
+    if backend in ('VULKAN', 'CPU'):
+        settings.pop('native_three', None)
+        settings.pop('fast_live', None)
     default = FA.default_fabric(spec)
     values = FA.garment_values(default)
     for key in ('weight_gsm', 'bending_uNm'):
