@@ -4,6 +4,17 @@ add-on's own context, so Blender's own UI keeps its words; use them through i18n
 Made from the glossary docs/design/GLOSSARY_ja_ui_2026-10-21.md of the project (2026-10-22)."""
 
 JA = {
+    'Compute Backend': '計算方式',
+    'HIP': 'HIP',
+    'Vulkan Compute': 'Vulkan コンピュート',
+    'CPU / CUDA Python': 'CPU / CUDA 用の Python',
+    'AMD GPU using the ROCm build of Warp': 'ROCm 版の Warp で AMD GPU を使用',
+    'Experimental XPBD solver using the system Vulkan driver': 'システムの Vulkan ドライバーを使用する実験的な XPBD ソルバー',
+    'Newton cloth solver on the host CPU': 'CPU で Newton の布地ソルバーを実行',
+    'NVIDIA GPU using the CUDA build of Warp': 'CUDA 版の Warp で NVIDIA GPU を使用',
+    'Python executable with upstream Warp and Newton installed': '公式版の Warp と Newton をインストールした Python 実行ファイル',
+    'Python executable of the simulation environment. On Linux, select the environment built with AMD Warp and Newton': 'シミュレーション環境の Python 実行ファイル。Linux では AMD 版の Warp と Newton を導入した環境を選びます',
+    'Set CPU / CUDA Python in the add-on preferences': 'アドオンの設定で CPU / CUDA 用の Python を指定してください',
     '{0}; temporary resource cleanup failed: {1}': '{0}。一時データの片付けに失敗しました: {1}',
     'Preparation failed; obstacle restoration failed: {0}': '準備に失敗し、コリジョンの復元にも失敗しました: {0}',
     'Temporary backup cleanup failed: {0}': '一時バックアップの片付けに失敗しました: {0}',

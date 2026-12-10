@@ -1,0 +1,533 @@
+{
+  "workload": "AC9 synthetic two-panel vest, fixed 300-frame sew and drape",
+  "model": {
+    "vertices": 3298,
+    "triangles": 6258,
+    "stitch_pairs": 72,
+    "seams": 4,
+    "spacing_mm": 12
+  },
+  "original_solver": {
+    "release": "v0.6.1",
+    "tag_commit": "e41f8f52a013e9f2e38ee41c1dd6a5eca0518c7b",
+    "upstream_main": "e77ffff45be96fd610025f3e73eecdda07b5abe2",
+    "compatibility": "Upstream CPU smoke test only, one frame per stage, both frame arrays finite with shape (2,3298,3). Native NVIDIA CUDA result pending."
+  },
+  "linux_port": {
+    "contribution_patch_sha256": "1975cba836255707a7b8f15ecaa9767b9825a90fab8d3362457ad57b05fcebca",
+    "extension_zip_sha256": "851780c3331fb03c9d8fc8497f7eed7069909e0e01bcfdae0b4910109af6dd44",
+    "provenance_note": "Digests identify the original local measurement build. The PR adds packaging, UI and documentation changes after these measurements."
+  },
+  "hardware": {
+    "cpu": "AMD Ryzen 9 5900X",
+    "gpu": "AMD Radeon RX 6900 XT",
+    "os": "Fedora Linux 45",
+    "rocm": "7.2.2",
+    "vulkan_driver": "Mesa RADV 26.2.8",
+    "worker_output_filesystem": "tmpfs"
+  },
+  "protocol": {
+    "metric": "seconds from fresh worker process launch to exit, after full stage outputs, excluding Blender",
+    "discarded_warmups_per_backend": 1,
+    "measured_pairs": [
+      "HIP,VULKAN",
+      "VULKAN,HIP",
+      "HIP,VULKAN",
+      "VULKAN,HIP"
+    ]
+  },
+  "input_sha256": {
+    "scene.idx.npz": "23dc1450995d18b40e96aa5b10e3ec47b7755e41fe0a6b1519e612000c11f9a1",
+    "avatar.npz": "548fb78ceb9009475ef52a401bc20c9745c5356ac89c45944159620a5f7a081b",
+    "pattern.npz": "add0fc8a4cbdf21e3d6fa1294eac579249aec034ba3d2bd21705ce06dc2fce89",
+    "s1.json": "9ad3437f2dc0e0c311ff58e44a0ea0f5b5b43a1e4fd0f75684a8d7825b7369dc",
+    "s2.json": "63a5e21fe792dd6cc5a7a3e2d05a856f8a0e07e792bcc2106fd3af9be8fbd5ed"
+  },
+  "warmup_seconds": {
+    "HIP": 24.88233716600007,
+    "VULKAN": 12.066288242000155
+  },
+  "modes": {
+    "HIP": {
+      "worker_seconds": {
+        "median": 19.97521723800037,
+        "minimum": 19.89436771599867,
+        "maximum": 20.10714191399893
+      },
+      "max_stitch_gap_mm": {
+        "median": 0.06826728032827784,
+        "minimum": 0.06826728032827784,
+        "maximum": 0.06826728032827784
+      }
+    },
+    "VULKAN": {
+      "worker_seconds": {
+        "median": 12.203843582500667,
+        "minimum": 12.131268384000577,
+        "maximum": 12.33029489600085
+      },
+      "max_stitch_gap_mm": {
+        "median": 0.03399869006209272,
+        "minimum": 0.020830049980042273,
+        "maximum": 0.0484904115199129
+      }
+    }
+  },
+  "trials": [
+    {
+      "backend": "HIP",
+      "worker_seconds": 19.98440073600068,
+      "stages": [
+        {
+          "frames": 140,
+          "device": {
+            "backend": "hip",
+            "name": "AMD Radeon RX 6900 XT",
+            "arch": "gfx1030"
+          },
+          "substeps": 10,
+          "iterations": 20,
+          "newton_frame_loop_ms": {
+            "median": 69.65,
+            "p95": 76.32000000000001
+          }
+        },
+        {
+          "frames": 160,
+          "device": {
+            "backend": "hip",
+            "name": "AMD Radeon RX 6900 XT",
+            "arch": "gfx1030"
+          },
+          "substeps": 10,
+          "iterations": 10,
+          "newton_frame_loop_ms": {
+            "median": 43.7,
+            "p95": 44.105
+          }
+        }
+      ],
+      "runtime": {
+        "name": "AMD Radeon RX 6900 XT",
+        "gpu": true,
+        "hip": true,
+        "arch": 103,
+        "warp": "1.17.0+rocm7.2.amd0",
+        "newton": "1.6.0"
+      },
+      "system": "Linux-7.3.8-300.fc45.x86_64-x86_64-with-glibc2.44",
+      "measured_frames": 300,
+      "max_stitch_gap_mm": 0.06826728032827784,
+      "median_stitch_gap_mm": 0.00033828226558755257,
+      "trial": 1,
+      "endpoint": "reference/hip-1.obj",
+      "endpoint_sha256": "88c35558677b362bbbf172fe1f40dbe18bc27f2d996317b5cc3cdcb91bc38938"
+    },
+    {
+      "backend": "HIP",
+      "worker_seconds": 20.10714191399893,
+      "stages": [
+        {
+          "frames": 140,
+          "device": {
+            "backend": "hip",
+            "name": "AMD Radeon RX 6900 XT",
+            "arch": "gfx1030"
+          },
+          "substeps": 10,
+          "iterations": 20,
+          "newton_frame_loop_ms": {
+            "median": 71.05000000000001,
+            "p95": 76.91499999999999
+          }
+        },
+        {
+          "frames": 160,
+          "device": {
+            "backend": "hip",
+            "name": "AMD Radeon RX 6900 XT",
+            "arch": "gfx1030"
+          },
+          "substeps": 10,
+          "iterations": 10,
+          "newton_frame_loop_ms": {
+            "median": 43.5,
+            "p95": 44.1
+          }
+        }
+      ],
+      "runtime": {
+        "name": "AMD Radeon RX 6900 XT",
+        "gpu": true,
+        "hip": true,
+        "arch": 103,
+        "warp": "1.17.0+rocm7.2.amd0",
+        "newton": "1.6.0"
+      },
+      "system": "Linux-7.3.8-300.fc45.x86_64-x86_64-with-glibc2.44",
+      "measured_frames": 300,
+      "max_stitch_gap_mm": 0.06826728032827784,
+      "median_stitch_gap_mm": 0.00033828226558755257,
+      "trial": 2,
+      "endpoint": "reference/hip-2.obj",
+      "endpoint_sha256": "88c35558677b362bbbf172fe1f40dbe18bc27f2d996317b5cc3cdcb91bc38938"
+    },
+    {
+      "backend": "HIP",
+      "worker_seconds": 19.966033740000057,
+      "stages": [
+        {
+          "frames": 140,
+          "device": {
+            "backend": "hip",
+            "name": "AMD Radeon RX 6900 XT",
+            "arch": "gfx1030"
+          },
+          "substeps": 10,
+          "iterations": 20,
+          "newton_frame_loop_ms": {
+            "median": 69.4,
+            "p95": 75.215
+          }
+        },
+        {
+          "frames": 160,
+          "device": {
+            "backend": "hip",
+            "name": "AMD Radeon RX 6900 XT",
+            "arch": "gfx1030"
+          },
+          "substeps": 10,
+          "iterations": 10,
+          "newton_frame_loop_ms": {
+            "median": 43.6,
+            "p95": 44.004999999999995
+          }
+        }
+      ],
+      "runtime": {
+        "name": "AMD Radeon RX 6900 XT",
+        "gpu": true,
+        "hip": true,
+        "arch": 103,
+        "warp": "1.17.0+rocm7.2.amd0",
+        "newton": "1.6.0"
+      },
+      "system": "Linux-7.3.8-300.fc45.x86_64-x86_64-with-glibc2.44",
+      "measured_frames": 300,
+      "max_stitch_gap_mm": 0.06826728032827784,
+      "median_stitch_gap_mm": 0.00033828226558755257,
+      "trial": 3,
+      "endpoint": "reference/hip-3.obj",
+      "endpoint_sha256": "88c35558677b362bbbf172fe1f40dbe18bc27f2d996317b5cc3cdcb91bc38938"
+    },
+    {
+      "backend": "HIP",
+      "worker_seconds": 19.89436771599867,
+      "stages": [
+        {
+          "frames": 140,
+          "device": {
+            "backend": "hip",
+            "name": "AMD Radeon RX 6900 XT",
+            "arch": "gfx1030"
+          },
+          "substeps": 10,
+          "iterations": 20,
+          "newton_frame_loop_ms": {
+            "median": 69.45,
+            "p95": 75.50999999999999
+          }
+        },
+        {
+          "frames": 160,
+          "device": {
+            "backend": "hip",
+            "name": "AMD Radeon RX 6900 XT",
+            "arch": "gfx1030"
+          },
+          "substeps": 10,
+          "iterations": 10,
+          "newton_frame_loop_ms": {
+            "median": 43.45,
+            "p95": 44.1
+          }
+        }
+      ],
+      "runtime": {
+        "name": "AMD Radeon RX 6900 XT",
+        "gpu": true,
+        "hip": true,
+        "arch": 103,
+        "warp": "1.17.0+rocm7.2.amd0",
+        "newton": "1.6.0"
+      },
+      "system": "Linux-7.3.8-300.fc45.x86_64-x86_64-with-glibc2.44",
+      "measured_frames": 300,
+      "max_stitch_gap_mm": 0.06826728032827784,
+      "median_stitch_gap_mm": 0.00033828226558755257,
+      "trial": 4,
+      "endpoint": "reference/hip-4.obj",
+      "endpoint_sha256": "88c35558677b362bbbf172fe1f40dbe18bc27f2d996317b5cc3cdcb91bc38938"
+    },
+    {
+      "backend": "VULKAN",
+      "worker_seconds": 12.33029489600085,
+      "stages": [
+        {
+          "frames": 140,
+          "device": {
+            "backend": "vulkan",
+            "name": "AMD Radeon RX 6900 XT (RADV NAVI21)",
+            "software": false,
+            "device_type": 2
+          },
+          "substeps": 10,
+          "iterations": 20
+        },
+        {
+          "frames": 160,
+          "device": {
+            "backend": "vulkan",
+            "name": "AMD Radeon RX 6900 XT (RADV NAVI21)",
+            "software": false,
+            "device_type": 2
+          },
+          "substeps": 10,
+          "iterations": 10
+        }
+      ],
+      "runtime": {},
+      "system": "Linux-7.3.8-300.fc45.x86_64-x86_64-with-glibc2.44",
+      "measured_frames": 300,
+      "max_stitch_gap_mm": 0.020830049980042273,
+      "median_stitch_gap_mm": 0.004318503565442628,
+      "trial": 1,
+      "endpoint": "reference/vulkan-1.obj",
+      "endpoint_sha256": "27024d7f2950175f1210612a0231e8ed4181c17202ff1dcb304f604f06966972"
+    },
+    {
+      "backend": "VULKAN",
+      "worker_seconds": 12.204637126000307,
+      "stages": [
+        {
+          "frames": 140,
+          "device": {
+            "backend": "vulkan",
+            "name": "AMD Radeon RX 6900 XT (RADV NAVI21)",
+            "software": false,
+            "device_type": 2
+          },
+          "substeps": 10,
+          "iterations": 20
+        },
+        {
+          "frames": 160,
+          "device": {
+            "backend": "vulkan",
+            "name": "AMD Radeon RX 6900 XT (RADV NAVI21)",
+            "software": false,
+            "device_type": 2
+          },
+          "substeps": 10,
+          "iterations": 10
+        }
+      ],
+      "runtime": {},
+      "system": "Linux-7.3.8-300.fc45.x86_64-x86_64-with-glibc2.44",
+      "measured_frames": 300,
+      "max_stitch_gap_mm": 0.03172188576663736,
+      "median_stitch_gap_mm": 0.004325715338949246,
+      "trial": 2,
+      "endpoint": "reference/vulkan-2.obj",
+      "endpoint_sha256": "f0c37bb67ab3f46607d320d92b7fae0d0350fb75e0af7f256e636543e9af42f7"
+    },
+    {
+      "backend": "VULKAN",
+      "worker_seconds": 12.131268384000577,
+      "stages": [
+        {
+          "frames": 140,
+          "device": {
+            "backend": "vulkan",
+            "name": "AMD Radeon RX 6900 XT (RADV NAVI21)",
+            "software": false,
+            "device_type": 2
+          },
+          "substeps": 10,
+          "iterations": 20
+        },
+        {
+          "frames": 160,
+          "device": {
+            "backend": "vulkan",
+            "name": "AMD Radeon RX 6900 XT (RADV NAVI21)",
+            "software": false,
+            "device_type": 2
+          },
+          "substeps": 10,
+          "iterations": 10
+        }
+      ],
+      "runtime": {},
+      "system": "Linux-7.3.8-300.fc45.x86_64-x86_64-with-glibc2.44",
+      "measured_frames": 300,
+      "max_stitch_gap_mm": 0.03627549435754808,
+      "median_stitch_gap_mm": 0.0013425981149288741,
+      "trial": 3,
+      "endpoint": "reference/vulkan-3.obj",
+      "endpoint_sha256": "ce7dfcf0978323215bc581e062b9b515848734da2f2b4d5be07942f46e8897dc"
+    },
+    {
+      "backend": "VULKAN",
+      "worker_seconds": 12.203050039001027,
+      "stages": [
+        {
+          "frames": 140,
+          "device": {
+            "backend": "vulkan",
+            "name": "AMD Radeon RX 6900 XT (RADV NAVI21)",
+            "software": false,
+            "device_type": 2
+          },
+          "substeps": 10,
+          "iterations": 20
+        },
+        {
+          "frames": 160,
+          "device": {
+            "backend": "vulkan",
+            "name": "AMD Radeon RX 6900 XT (RADV NAVI21)",
+            "software": false,
+            "device_type": 2
+          },
+          "substeps": 10,
+          "iterations": 10
+        }
+      ],
+      "runtime": {},
+      "system": "Linux-7.3.8-300.fc45.x86_64-x86_64-with-glibc2.44",
+      "measured_frames": 300,
+      "max_stitch_gap_mm": 0.0484904115199129,
+      "median_stitch_gap_mm": 0.0015248028643304185,
+      "trial": 4,
+      "endpoint": "reference/vulkan-4.obj",
+      "endpoint_sha256": "9e2124e1e6f66cb5953b8ec18fe26d4f1833ffbc3cb849d6934c2fe8c0ffec19"
+    }
+  ],
+  "wall_speed_ratio_hip_over_vulkan": 1.6367972190862252,
+  "vertex_distances_mm_in_avatar_coordinates": [
+    {
+      "a": "HIP-1",
+      "b": "HIP-2",
+      "median": 0.0,
+      "p95": 0.0,
+      "maximum": 0.0
+    },
+    {
+      "a": "HIP-1",
+      "b": "HIP-3",
+      "median": 0.0,
+      "p95": 0.0,
+      "maximum": 0.0
+    },
+    {
+      "a": "HIP-1",
+      "b": "HIP-4",
+      "median": 0.0,
+      "p95": 0.0,
+      "maximum": 0.0
+    },
+    {
+      "a": "HIP-2",
+      "b": "HIP-3",
+      "median": 0.0,
+      "p95": 0.0,
+      "maximum": 0.0
+    },
+    {
+      "a": "HIP-2",
+      "b": "HIP-4",
+      "median": 0.0,
+      "p95": 0.0,
+      "maximum": 0.0
+    },
+    {
+      "a": "HIP-3",
+      "b": "HIP-4",
+      "median": 0.0,
+      "p95": 0.0,
+      "maximum": 0.0
+    },
+    {
+      "a": "VULKAN-1",
+      "b": "VULKAN-2",
+      "median": 99.02687077997643,
+      "p95": 137.29803667963347,
+      "maximum": 152.56127257829283
+    },
+    {
+      "a": "VULKAN-1",
+      "b": "VULKAN-3",
+      "median": 109.48477402549258,
+      "p95": 148.8747052061329,
+      "maximum": 175.01137221424233
+    },
+    {
+      "a": "VULKAN-1",
+      "b": "VULKAN-4",
+      "median": 109.36330585594439,
+      "p95": 164.7763215752396,
+      "maximum": 212.0483802849167
+    },
+    {
+      "a": "VULKAN-2",
+      "b": "VULKAN-3",
+      "median": 23.622851226633884,
+      "p95": 45.66705180333101,
+      "maximum": 68.10767797307645
+    },
+    {
+      "a": "VULKAN-2",
+      "b": "VULKAN-4",
+      "median": 40.091078711107286,
+      "p95": 64.88998539935204,
+      "maximum": 111.64408954735896
+    },
+    {
+      "a": "VULKAN-3",
+      "b": "VULKAN-4",
+      "median": 28.41126280447888,
+      "p95": 36.46019196310639,
+      "maximum": 59.19746338884674
+    },
+    {
+      "a": "HIP-1",
+      "b": "VULKAN-1",
+      "median": 109.9773530766578,
+      "p95": 145.50004810222907,
+      "maximum": 195.02752078961458
+    },
+    {
+      "a": "HIP-2",
+      "b": "VULKAN-2",
+      "median": 35.765143991565424,
+      "p95": 59.657748356120614,
+      "maximum": 105.85662168546003
+    },
+    {
+      "a": "HIP-3",
+      "b": "VULKAN-3",
+      "median": 19.517385781634882,
+      "p95": 46.611199518072304,
+      "maximum": 85.10944262494631
+    },
+    {
+      "a": "HIP-4",
+      "b": "VULKAN-4",
+      "median": 39.437223922395276,
+      "p95": 63.28811959866829,
+      "maximum": 99.5855430097804
+    }
+  ]
+}

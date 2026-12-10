@@ -269,7 +269,7 @@ def main(path):
                 except SystemExit as exc:
                     if exc.code not in (None,0):raise
                 import warp as wp
-                wp.zeros(1,device=wp.get_preferred_device());wp.synchronize()
+                wp.zeros(1,device=wp.get_device());wp.synchronize()
             finally:sys.argv=argv;sys.path[:]=paths;sys.stdout,sys.stderr=out,err
         variant=preload_config.variant_key(json.loads((root/'warm.json').read_text(encoding='utf8')))
         engine=engine_identity(expected_code=spec['code']);status('idle')

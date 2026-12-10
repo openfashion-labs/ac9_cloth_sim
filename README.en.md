@@ -19,6 +19,8 @@ This is alpha software. Features and controls may change. Saved .blend files may
 
 **[Installation steps (user guide)](https://openfashion-labs.github.io/ac9_cloth_sim/installation/)** — drag the button on the [Installation links](https://openfashion-labs.github.io/ac9_cloth_sim/installation/) into Blender. The user guide covers the first-time steps, adding the physics engine, and manual ZIP installation.
 
+A source build for x86-64 Linux adds HIP, CPU, CUDA, and experimental Vulkan Compute. See the [Linux build and backend guide](docs/compute-backends.md).
+
 ## Help
 
 See the user guide for usage and troubleshooting. Report bugs through [Issues](https://github.com/openfashion-labs/ac9_cloth_sim/issues).
