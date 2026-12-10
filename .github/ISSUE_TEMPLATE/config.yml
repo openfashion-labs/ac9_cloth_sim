@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: ドキュメント / Docs
+    url: https://openfashion-labs.github.io/ac9_cloth_sim/
+    about: 使い方と困ったときの答え / How to use it, and answers to common problems
   - name: Security vulnerability
     url: https://github.com/openfashion-labs/ac9_cloth_sim/security/advisories/new
     about: Please report security vulnerabilities privately here, not as a public issue.

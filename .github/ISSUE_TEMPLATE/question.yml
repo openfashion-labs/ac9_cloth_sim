@@ -1,0 +1,21 @@
+name: 使い方の質問 / Question
+description: 使い方が分からない / How do I ...?
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        日本語でも英語でも書けます。You can write in Japanese or English.
+        [ドキュメント（日本語）](https://openfashion-labs.github.io/ac9_cloth_sim/ja/) / [Docs (English)](https://openfashion-labs.github.io/ac9_cloth_sim/)
+  - type: textarea
+    id: question
+    attributes:
+      label: 知りたいこと / Your question
+      description: 何をしようとして、どこで止まったか。What you are trying to do and where you got stuck.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: アドオンと Blender の版 / Add-on and Blender versions
+      placeholder: "0.6.1 / 5.2.1"
