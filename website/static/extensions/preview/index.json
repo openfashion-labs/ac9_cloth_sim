@@ -29,7 +29,7 @@
       "id": "ac9_cloth_sim",
       "name": "AC9 Cloth Sim",
       "tagline": "Sew garment patterns and drape them on avatars in Blender",
-      "version": "0.6.1",
+      "version": "0.7.0",
       "type": "add-on",
       "maintainer": "AC9 <cg-tech@omnisinc.co>",
       "license": [
@@ -49,9 +49,9 @@
       "platforms": [
         "windows-x64"
       ],
-      "archive_url": "https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/v0.6.1/ac9_cloth_sim-0.6.1.zip",
-      "archive_size": 3739401,
-      "archive_hash": "sha256:5ae95d64ed17108d2c77e0ae61609b487e77d9238dbd59808fddf32a0c5fb972"
+      "archive_url": "https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/v0.7.0/ac9_cloth_sim-0.7.0.zip",
+      "archive_size": 3979858,
+      "archive_hash": "sha256:f007863e73eeab75b5c3efd159e47e48425d6b0fd1c027f718fe3aa330b0f62a"
     }
   ]
 }
