@@ -55,7 +55,7 @@ Below is the same view before and after deliberately stretching the front panel 
 | After fixing the pattern, an error such as "changed outside the drafting tools" appears | If you change the pattern data directly as JSON, it can't be carried to the garment. | Fix it with the pattern tools, or do **Back to Adjusted Shape** and dress again. |
 | After swapping a seam, the cloth was pulled in | A swapped spot is treated as newly sewn. | This is normal. Run **Simulate** next. |
 | The collar flips over, or the joints twist | The placement, and the fields of **AC9 Piece** (such as **Ends**) | Check the placement and those fields. To fix it yourself, press **Fix This Frame** (if frames are playing) and then sculpt. |
-| The garment collapses from the start (falls to the waist) | Stop with **Esc** and check which phase it is | Check the direction of the seams (**Reverse Direction**) and the placement. |
+| The garment collapses from the start (falls to the waist) | Stop with **Esc** and check which piece collapses first | Check the direction of the seams (**Reverse Direction**) and the placement. |
 | The result differs from run to run | Results can vary. | For obvious collapse or twists, check seams and placement first. |
 | The shape of the result isn't saved | The `Shape:` line of **Result** in **AC9 Garment** | Save the .blend (Ctrl+S). |
 | Pulling the inside of a piece with **Edit Pieces** doesn't move the piece | Moving a whole piece is a different tool. | Switch to **Whole Pieces**. |
@@ -77,7 +77,7 @@ For missing frame playback, check the [Keep Simulate Frames setting and range](f
 
 | Symptom | Next check |
 |---|---|
-| A click in 3D Placement does not place a piece | Select the piece in the pattern view first (placing deselects it). Click a placed piece in 3D to hold it again |
+| A click in 3D Placement does not place a piece | Select the piece in the pattern view first (placing deselects it). Click a placed piece in 3D to select it again |
 | Initial preparation seems long | Watch the status under AC9 Run in the Properties editor; do not repeatedly press Start while preparation is progressing |
 | Unsupported GPU, driver or GPU memory message | Check [requirements](install.md), follow the displayed driver advice, close unnecessary GPU applications and consider disabling [Fast Simulation Start](preferences.md#fast-start-setting) for low memory |
 | Seams stay open or the garment falls through the body | Stop and check seam partners/enabled states, placement and the Body assignment. See Run for gravity switching if sleeves or ribs fall before sewing |

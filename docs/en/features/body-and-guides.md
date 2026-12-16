@@ -5,7 +5,7 @@ sidebar_position: 3.5
 
 # Body and guides
 
-When you choose the body to dress, **guides** are made around it. A guide is a cylinder that tells where on the body pieces go. This page covers preparing your own avatar, making and editing the automatic guides, and adding cylinder and box guides. Placing pieces on the guides is in [Place pieces in 3D](placement.md).
+When you choose the body to dress, **guides** are made around it. Guides indicate where to place pieces. Automatically generated guides are cylinders. This page covers preparing your own avatar, making and editing the automatic guides, and adding cylinder and box guides. Placing pieces on the guides is in [Place pieces in 3D](placement.md).
 
 ## Prepare your own avatar {#prepare-avatar}
 
@@ -29,7 +29,13 @@ To use the bundled avatar, press **Add Avatar**. If your scene already has a bod
 
 Six guides are made from the body's shape: the torso, the neck, both arms and both legs.
 
+<div style="max-width:472px;overflow:hidden;">
+<div style="margin-top:-52.9661016949%;">
+
 ![The six automatic guides around the body](../img/d_guides_auto.png)
+
+</div>
+</div>
 
 - If guides are missing, or after you change the body's pose or shape, press **Rebuild Auto Guides**. It makes these six again and leaves the guides you added as they are.
 - If no guides are found, check the pose, scale and center line in [Prepare your own avatar](#prepare-avatar).
@@ -53,6 +59,10 @@ If a guide is off, press **Edit Guides** in the **Body** panel.
 Where the six guides are not enough (a bent arm, a tail, a bag, accessories), add guides in the **Body** panel while **Edit Guides** is on.
 
 ![The Body panel while editing: Done, L/R together, Add from 2 Points, New Guide and Remove Guide](../img/d_body_panel_edit.png)
+
+[![Select a shoulder and wrist to create cylinder guides for both arms](../../ja/img/new-guide.gif)](../../ja/img/new-guide.gif)
+
+After entering Edit Guides, use Add from 2 Points and click the shoulder, then the wrist. Cylinder guides appear around both arms.
 
 - **Add from 2 Points**: click twice on the body (a shoulder and a wrist; the first point is the root) to add a cylinder between them. Its width is measured from the body around it. If the body continues on the other side, a mirrored one is added too. An added guide is measured once, when it is made; changing the pose later does not measure it again.
 - **New Guide**: adds an upright cylinder on the 3D cursor (its bottom at the cursor). It does not need a body, so you can use it for a bag or other items.

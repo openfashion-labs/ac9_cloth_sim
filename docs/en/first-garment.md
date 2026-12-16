@@ -11,6 +11,8 @@ This chapter uses the English interface. If you are new to Blender, read [Blende
 
 <iframe class="manual-video" width="640" height="360" src="https://www.youtube.com/embed/voQgMve21_4?cc_load_policy=1&amp;cc_lang_pref=en&amp;hl=en&amp;playsinline=1" title="AC9 Cloth Sim: your first garment video" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 
+※ Button locations changed in 0.7.0. You can find **3D Placement** in the toolbar on the left edge of the 3D view. Actions for selected pieces are available in the right-click menu or the **Tool** tab on the right. See [Find Your Way Around the Work Screen](features/screen.md) for details.
+
 [Watch on YouTube](https://youtu.be/voQgMve21_4)
 
 If the video plays in Japanese, choose **Settings → Audio track → English** in the player.
@@ -44,6 +46,8 @@ After switching, you have 3D on the left, the pattern in the middle, and the Pro
 The avatar appears in the left 3D view. Measuring it displays bust, waist, hip, and other dimensions. The solid avatar does not appear in the middle pattern view.
 
 ![After measuring: the dimensions and their positions on the body](img/fg_measured.png)
+
+Read the measurements in the Body column of the list on the right of the image. See [Measure the Body](features/measure.md) to adjust the measurement positions.
 
 The drawing steps below use the approximate size of the illustrated example. For your own avatar, adjust the pattern to its measurements and the ease you want.
 
@@ -136,12 +140,12 @@ Open **Lists > Seams** in the sidebar to check the seams and lengths. The six-pi
 
 When both the garment and body are set, cylindrical placement guides are created around the torso, neck, arms, and legs.
 
-Check that the **Body** panel shows a guide count. If no guides are found, press **Rebuild Auto Guides**. To adjust their positions, see [editing guides](features/placement.md).
+Check that the **Body** panel shows a guide count. If no guides are found, press **Rebuild Auto Guides**. To adjust their positions, see [editing guides](features/body-and-guides.md#edit-guides).
 
 ## 8. Place the pieces around the body
 
 1. Choose **3D Placement** in the toolbar (it is in the toolbars of both the pattern view and the 3D view).
-2. Click the piece you want to place in the middle pattern view (it is now held).
+2. Click the piece you want to place in the middle pattern view.
 3. In the left 3D view, point at the desired guide. Where it would go and its outline show faintly.
 4. **Click** at the desired position. Placing deselects the piece; select the next one in the pattern view.
 
@@ -156,9 +160,9 @@ Rotate the 3D view to see behind the body before placing the back. Placing one m
 
 ![Checkpoint: the pattern placed around the torso, arms, and neck](img/fg_placed.png)
 
-Check front/back and left/right. Use the same tool to place pieces again if needed. For numeric height and angle adjustments, see [Placing around the body](features/placement.md).
+Check front/back and left/right. Use the same tool to place pieces again if needed. For numeric height and angle adjustments, see [3D Placement settings](features/placement.md#piece-placement-settings).
 
-Press **Diagnose** in the **Diagnose** panel to check for penetration, intersections, stretch, and other issues. Read the targets, counts, and unchecked items in Diagnosis Results; inspect the marked locations, and diagnose again after repositioning. The absence of red does not establish correct sewing or a finished garment. See the [diagnosis examples](features/placement.md).
+Press **Diagnose** in the **Diagnose** panel to check for penetration, intersections, stretch, and other issues. Read the targets, counts, and unchecked items in Diagnosis Results; inspect the marked locations, and diagnose again after repositioning. The absence of red does not establish correct sewing or a finished garment. See the [diagnosis examples](features/diagnosis.md#diagnosis-examples).
 
 ## 9. Simulate the garment
 
@@ -169,7 +173,7 @@ Press **Diagnose** in the **Diagnose** panel to check for penetration, intersect
 
 ![Checkpoint: the stopped garment and its result](img/fg_dressed.png)
 
-The red saved-shape notice belongs to the photographed state. It does not add a button everyone must press. If it also appears on your screen and you need to move the shape, see [which shape to retain](features/placement.md#saved-shape-warning).
+The result is shown at the bottom right of the image. If you see a prompt to resolve the saved shape and want to move that shape, see [which shape to retain](features/placement.md#saved-shape-warning).
 
 If the collar or sleeves fall before they attach, turn **Gravity** off to close the seams, then turn it back on. Gravity can be changed while running.
 
@@ -207,9 +211,11 @@ If frames were retained, they are in the adjacent **AC9_ClothSim_jobs** folder. 
 
 ## Next steps
 
+Use the [workflow](features/flow.md) to revisit a step.
+
 - [Draw and edit patterns](features/pattern.md): change shapes, draw internal lines, and work symmetrically.
 - [Fabric and garment settings](features/fabric.md): change fabric and material.
-- [Piece states and layering](features/pieces.md): simulate inner garments before outer garments.
+- [Piece visibility and states](features/pieces.md): control movement and collisions for individual pieces.
 - [Send to AC9 Cloth Retopo](features/retopo.md): use the simulated garment for retopology.
 
 ## Other starting points {#other-starts}

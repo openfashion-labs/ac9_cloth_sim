@@ -10,6 +10,8 @@ A Blender add-on for making garments while moving between 2D patterns and 3D clo
 Draw patterns, sew them together, dress an avatar, and check the silhouette and drape with a physics simulation.
 You can also start from existing patterns (BOM.xml, DXF) or a mesh with UV seams.
 
+See the [workflow](features/flow.md) for the steps from preparing a pattern to dressing the avatar.
+
 <!-- The owner will add the entry image or video -->
 
 ## Requirements

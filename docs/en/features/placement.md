@@ -9,6 +9,8 @@ Place the flat pattern around the body and prepare its starting shape for sewing
 
 <iframe class="manual-video" width="640" height="360" src="https://www.youtube.com/embed/iIVDpzvoz5w?cc_load_policy=1&amp;cc_lang_pref=en&amp;hl=en&amp;playsinline=1" title="AC9 Cloth Sim: placing pieces in 3D" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 
+※ Button locations changed in 0.7.0. You can find **3D Placement** in the toolbar on the left edge of the 3D view. Actions for selected pieces are available in the right-click menu or the **Tool** tab on the right. See [Find Your Way Around the Work Screen](screen.md) for details.
+
 [Watch on YouTube](https://www.youtube.com/watch?v=iIVDpzvoz5w)
 
 If the video plays in Japanese, choose **Settings → Audio track → English** in the player.
@@ -35,7 +37,7 @@ The same piece has different shapes at different stages.
 
 ![The same sleeve as pattern, placed, adjusted and simulated shapes](../img/concept_shapes.png)
 
-Without further adjustments the placed and adjusted shapes coincide. Before [restoring](#restore-shapes), decide which hand adjustments to retain.
+The diagram compares four shapes of the same sleeve. Without further adjustments the placed and adjusted shapes coincide. Before [restoring](#restore-shapes), decide which hand adjustments to retain.
 
 
 ## Set the body and guides {#body-and-guides}
@@ -49,7 +51,7 @@ Adding and removing cylinder and box guides is in [Body and guides](body-and-gui
 ## Place pieces around the body {#place-pieces}
 
 1. Choose **3D Placement** in the left toolbar.
-2. Click a piece in the pattern view. **Shift+click** adds pieces to the selection. The selected pieces are now held.
+2. Click a piece in the pattern view. **Shift+click** adds pieces to the selection.
 3. In the 3D view, point at the desired guide. Before you click, the area the pieces would go on and their outline show faintly. When they snap to a center line, that line shows in white.
 4. **Click** where you want them. To set the position before letting go, press and move (on a cylinder, moving along its axis changes the height and moving across it goes around). Hold **Ctrl** to turn snapping off.
 5. Placing deselects the pieces. **Esc** deselects them without placing; so does a **right-click** while they follow the cursor (otherwise a right-click opens the menu).
@@ -60,7 +62,11 @@ The shape visible when you release is the starting shape for simulation. Check f
 
 ### Reposition and adjust
 
-- Click a placed piece in 3D to hold it again, then click elsewhere to move it there.
+[![Click to place a piece, select it again, and drag to adjust it](../../ja/img/placement-adjust-labeled.gif)](../../ja/img/placement-adjust-labeled.gif)
+
+This example places a piece with a click, selects it again, then drags and releases to confirm its new position.
+
+- To reposition a piece, click it in 3D, then click its new location.
 - Press on a placed piece and drag to slide it from where it is. Placing it on a guide resets free movement and rotation made with G, R, or the gizmo, while retaining placement tilt and fold settings. Selecting alone or cancelling does not reset them.
 - Switch to **Whole Pieces** to adjust in 3D with the gizmo, **G**, or **R**. **W** switches the gizmo between movement and rotation.
 - For height or tilt adjustments, open **3D Placement** in the selected piece's Properties editor. Enter free movement and rotation under **Location & Rotation** after placement.
@@ -70,6 +76,14 @@ The shape visible when you release is the starting shape for simulation. Check f
 To place a simulated piece again, first use **Back to Adjusted Shape**. For moving it while keeping the simulated shape, see [hand edits after simulation](#after-simulation).
 
 See the [3D Placement settings table](placement.md#piece-placement-settings) for ends, wrap, height and related controls.
+
+### Place inside a guide
+
+Turn **Inside** on to pass through the near face and place the piece on the inside of the far face.
+
+[![Switch between outside and inside placement on a cylinder guide](../../ja/img/inside.gif)](../../ja/img/inside.gif)
+
+This example uses a cylinder guide without a body and compares the outside and inside previews before confirming.
 
 ## Place pieces flat {#flat-placement}
 
@@ -95,6 +109,34 @@ Use **Orientation** in the Properties editor to rotate on that surface. At 0°, 
 On the ground, pieces snap near the center. Left/right pairs snap to Y = 0, front/back pairs to X = 0, and individual pieces to both. Holding **Ctrl** disables snapping.
 
 Placed flat pieces can be simulated without a body. Turn **Floor (Z = 0)** on in AC9 Run to provide a floor for the cloth; this does not add an object to the scene. With no body, collision object, or floor, it sews without gravity, stops, and displays a reason.
+
+## Adjust a piece's 3D Placement settings {#piece-placement-settings}
+
+Select a placed piece and open **AC9 Piece > 3D Placement** in the Properties editor. These controls adjust its placed shape; an experimental role is not required.
+
+| Control | Purpose |
+|---|---|
+| Around (deg) / Height | Changes the position around a guide or along its height |
+| Tilt (deg) | Tilts the piece relative to the guide; Flip Up/Down rotates it by 180 degrees |
+| Ends | Chooses open, meeting or overlapping left/right ends. Sewing partners are specified separately by seams |
+| Wrap / Wrap, Bottom | Curvature for open-ended pieces: 100% follows the cylinder and 0% is flat at the placement location. 100% does not mean one complete revolution. Lower bottom wrap opens the hem |
+| Fit to pattern | Determines bottom wrap from the pattern shape |
+| Overlap / Stretch (x) | Overlap amount when one end covers the other, or circumferential scale for a closed placement. 1.00 is the original length |
+| Location & Rotation | Numerically moves or rotates the placed object. This differs from guide-relative height/angle. With multiple selections, check the piece name shown |
+
+Flat placement shows an in-plane direction instead of guide-relative angle, height and tilt. Available controls depend on the placement method and Ends choice.
+
+### Choose how the ends meet {#ends-examples}
+
+Use **Ends** to choose how to place the left and right ends. From left to right: **Open**, **Closed**, **Left on Top**, and **Right on Top**. Left and right refer to the pattern's width direction.
+
+[![End placement examples: Open, Closed, Left on Top and Right on Top, from left to right](../img/placement_ends.jpg)](../img/placement_ends.jpg)
+
+### Change the bottom wrap {#wrap-examples}
+
+Reducing **Wrap, Bottom** opens the hem in the placed shape. The left example follows the cylinder; the right uses **Wrap: 100%** and **Wrap, Bottom: 75%**.
+
+[![Wrap comparison: cylindrical placement on the left; Wrap 100% and Wrap, Bottom 75% on the right](../img/placement_wrap.jpg)](../img/placement_wrap.jpg)
 
 <a id="read-the-result"></a>
 
@@ -138,7 +180,7 @@ If reaching the partner would require excessive stretch, such as more than 1.5 t
 
 **Move Outside** keeps the selected cloth's current shape and moves it 8 mm outward; press it again to move another 8 mm. Outward is the way the cloth faces, away from the body; for cloth wrapping the body, the way the body's nearest surface faces. Cloth that lands in the body or through other cloth is moved anyway, and a line at the upper left says so. It needs no sewing and works with placed or simulated shapes. A linked pair moves with its mirrored partner.
 
-If cloth intersections or body penetration remain at the destination, it moves farther in the same direction without changing the shape. The movement can therefore exceed 8 mm. If no clear outward direction is available at a fold-back, or a linked pair would still cross itself, it reports the reason and cancels. **Settle** moves out of the body and restores edge lengths. Diagnose afterward to check remaining penetration or intersections.
+**Settle** moves out of the body and restores edge lengths. Diagnose afterward to check remaining penetration or intersections.
 
 
 ## Choose a restore operation {#restore-shapes}
@@ -155,6 +197,8 @@ Check which hand adjustments you need to retain before restoring. Off is a simul
 With nothing selected, all four operations target the whole eligible set after confirmation (Return to Unplaced: every placed piece). Linked partners return together. Return to Unplaced is unavailable during calculation and can be undone with **Ctrl+Z**.
 
 If restoration records are missing, or topology or pairing changed after Part to Seam, an unsafe restore shows a reason. Undo the changes or use Back to Placed Shape to place again. See [shape stages](#shape-stages) for the different shapes.
+
+The diagram below shows three ways to restore a shape. For what **Return to Unplaced** keeps and removes, see the last row of the table above.
 
 ![Shapes retained and adjustments removed by restore operations](../img/concept_restore.png)
 
@@ -180,34 +224,6 @@ Selection clicks alone do not enter Undo history. **Ctrl+Z** undoes the precedin
 ## Experimental: Band on Edge
 
 **Band on Edge** is experimental. It places a thin band along a partner's sewn edge, including its width. Target selection is the same as Part to Seam.
-
-## Adjust a piece's 3D Placement settings {#piece-placement-settings}
-
-Select a placed piece and open **AC9 Piece > 3D Placement** in the Properties editor. These controls adjust its placed shape; an experimental role is not required.
-
-| Control | Purpose |
-|---|---|
-| Around (deg) / Height | Changes the position around a guide or along its height |
-| Tilt (deg) | Tilts the piece relative to the guide; Flip Up/Down rotates it by 180 degrees |
-| Ends | Chooses open, meeting or overlapping left/right ends. Sewing partners are specified separately by seams |
-| Wrap / Wrap, Bottom | Curvature for open-ended pieces: 100% follows the cylinder and 0% is flat at the placement location. 100% does not mean one complete revolution. Lower bottom wrap opens the hem |
-| Fit to pattern | Determines bottom wrap from the pattern shape |
-| Overlap / Stretch (x) | Overlap amount when one end covers the other, or circumferential scale for a closed placement. 1.00 is the original length |
-| Location & Rotation | Numerically moves or rotates the placed object. This differs from guide-relative height/angle. With multiple selections, check the piece name shown |
-
-Flat placement shows an in-plane direction instead of guide-relative angle, height and tilt. Available controls depend on the placement method and Ends choice.
-
-### Choose how the ends meet {#ends-examples}
-
-Use **Ends** to choose how to place the left and right ends. From left to right: **Open**, **Closed**, **Left on Top**, and **Right on Top**. Left and right refer to the pattern's width direction.
-
-[![End placement examples: Open, Closed, Left on Top and Right on Top, from left to right](../img/placement_ends.jpg)](../img/placement_ends.jpg)
-
-### Change the bottom wrap {#wrap-examples}
-
-Reducing **Wrap, Bottom** opens the hem in the placed shape. The left example follows the cylinder; the right uses **Wrap: 100%** and **Wrap, Bottom: 75%**.
-
-[![Wrap comparison: cylindrical placement on the left; Wrap 100% and Wrap, Bottom 75% on the right](../img/placement_wrap.jpg)](../img/placement_wrap.jpg)
 
 ## If asked to resolve the saved shape {#saved-shape-warning}
 
