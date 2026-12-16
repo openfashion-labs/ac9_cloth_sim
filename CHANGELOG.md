@@ -88,6 +88,7 @@ Placement guides gain cylinders and boxes that you can make and edit yourself. B
 - **A Body and guides page**: preparing your own avatar, the automatic guides and editing them, and cylinder and box guides. The section on your own avatar was contributed from outside the project (thank you, @Subhadip-Paul2006) ([#37](https://github.com/openfashion-labs/ac9_cloth_sim/pull/37)).
 - **Blender 5.2.3 or later is recommended**: in 5.2.0–5.2.2, Update All in Extensions can remove the physics engine's files (0.6.1 restores them; Blender fixed this in 5.2.3).
 - **A page on pins**: painting them, managing them in the list, and moving them while Simulate runs.
+- Every page reviewed in Japanese and English, and seven operation GIFs added (3D placement, seams, measurements, body and guides, pattern, pins).
 - **CONTRIBUTING.md**: reporting bugs, pull requests and the license of contributions.
 - The manual is now called the docs. Bugs, requests and questions go to GitHub Issues; email is for other inquiries.
 - The docs site now counts page views with Cloudflare Web Analytics. It sets no cookies and does not track individual visitors.
