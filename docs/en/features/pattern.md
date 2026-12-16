@@ -5,7 +5,7 @@ sidebar_position: 5
 
 # Draw and edit patterns
 
-Choose a tool according to whether you want to draw a new pattern or edit an existing one. Tools are available in the sidebar's **Pattern** panel and in the toolbar at the left of the pattern view.
+Choose a tool according to whether you want to draw a new pattern or edit an existing one. Choose them in the toolbar at the left of the pattern view (they are also under **Tools** in the sidebar's **Pattern** panel).
 
 ## Draw a new pattern
 
@@ -28,7 +28,7 @@ Continue to [Drawing pieces and internal lines](#draw-pieces-and-lines). For a c
 
 Imported and hand-drawn patterns use the same editing tools. Select a tool and move the pointer over the pattern; targets the tool can work on are highlighted.
 
-![The Pattern panel, where you choose drawing and editing tools](../img/d_pattern_panel.png)
+![The pattern view toolbar, where you choose drawing and editing tools](../img/d_toolbar.png)
 
 ### Try moving a corner
 
@@ -82,7 +82,7 @@ While a selection frame exists, G/R/S transforms that selection even when the cu
 | N | Places a notch. You can slide a placed notch by dragging. |
 | Right-click | Everything for what is under the cursor. Besides the keys above: **Add Dart** on an outline edge, **Move Dart** on a dart, **Parallel Line** on an outline edge (a dialog asks the distance and how many first). |
 | Shift+D | Copies the selected pieces (or the piece under the cursor); the copies follow the mouse until you click. |
-| X or Delete | Deletes the corner, intermediate internal node, or notch under the cursor. Deleting a single internal span is unavailable; select the complete line with Whole Pieces to delete it. |
+| X or Delete | Deletes the corner, internal line point (an end too) or notch under the cursor, or all the picked ones. A line keeps at least 2 points. To delete a whole internal line, right-click it and choose Delete Whole Line. |
 
 - Snapping (on by default, Ctrl turns it off): when you move something, the distance (mm) to the outline and internal lines of the same piece appears, and it snaps to the center, equal spacing, and equal distance. When you move a whole piece, it aligns with the corners of other pieces.
 - Dimensions: lengths appear on the edges and lines under the cursor, and the selected items show their length and the distance to their surroundings. **Numeric Input...** in the Properties editor moves the selected line or edge by a number: X and Y from where it is, or the distance to its surroundings. On a whole piece or a closed internal shape (right-click), it also has **Width** and **Height**: type the size, and it scales about its middle. Seam numbers appear only on the edge or line under the cursor.
@@ -112,9 +112,9 @@ Explicit snapping to outline corners or outline-edge interiors still reconnects 
   - **Convert to Hole**: makes the inside of the shape a hole (the cloth is removed). Press it again to fill it (**Fill Hole**). Shapes that touch or cross the outline, overlap other holes, or have a fold or elastic attached cannot be made into a hole. Shapes in a left/right pair and on the opposite side of the center line change together.
   - **Clone as Pattern**: makes a new piece with the same shape as the figure (for example, making a pocket from the position where you drew it). The fabric is the same as the original piece, it has no seams, and it is unplaced in 3D. Move the pointer into the pattern view and click to place the copy. The figure remains in the original piece.
   - **Clone as Pattern (+Sew)**: makes it the same way, and also sews an edge of the new piece to a section of the figure. If the original piece is placed, the new piece also attaches on top of it in 3D.
-- **Duplicate** in **Selected Pieces**: copies the selected pieces. Move the pointer into the pattern view and click to place the copies. Seams between the copied pieces are copied too. Copies are independent and unplaced in 3D, so place them with **3D Placement**.
+- **Duplicate** (a piece's right-click menu, or **AC9 Piece > Actions (Pattern)** in the Properties editor): copies the selected pieces. Move the pointer into the pattern view and click to place the copies. Seams between the copied pieces are copied too. Copies are independent and unplaced in 3D, so place them with **3D Placement**.
 - Duplicate, Mirror Copy, Clone as Pattern and Clone as Pattern (+Sew) use the same click placement from buttons, context menus and Shift+D. Multiple copies move as one group, with the center of the copy corresponding to the active source piece at the pointer. Before the click, Esc or right click cancels the entire copy. After confirmation, one Undo removes the complete copy operation. Positioning on the pattern is separate from 3D placement.
-- **Delete** in **Selected Pieces**: deletes the selected pieces. Their seams, placement, and fold lines are deleted along with them.
+- **Delete Piece** (a piece's right-click menu, or **AC9 Piece > Actions (Pattern)** in the Properties editor): deletes the selected pieces. Their seams, placement, and fold lines are deleted along with them.
 
 
 See [Folds](fold-roles.md) for internal-line fold settings and the conditions for changes during Simulate.
@@ -130,6 +130,7 @@ See [Pairs and Center-Line Symmetry](pairs.md) for Mirror Copy, Symmetric Edit a
 When pattern edits reach 3D depends on **3D Follows Edits**. Off by default, it leaves the adjusted and dressed shapes unchanged until **Update 3D** or the next **Simulate**. When on, each edit is reflected. Carrying the shape over alone does not settle the cloth. Pressing **Simulate** continues the calculation from the current shape of the garment, and the whole garment settles into the edited pattern (see the "Run" section). If the shape cannot be carried over (the cloth flips over, the area becomes 0), it stops and shows the reason.
 
 - **3D Follows Edits** (in **AC9 Run** on the Properties editor, below the run buttons): off by default. While it is off, pattern edits go only into the pattern, and the dressed garment and the adjusted shape wait as they are until the next run (you can keep editing the pattern without waiting for 3D). Press it to carry each edit to 3D as described above (each edit then takes a moment).
+- **Cut Along Line** and extending the outline show in 3D at once even while it is off, as a copied piece does; the edits waiting go with them. Moving points and edges waits.
 - If there are edits waiting, **Update 3D** next to it turns red and "3D not updated" appears in the tool's options row. Press **Update 3D**, press **3D Follows Edits** again, or run the next **Simulate**, and they are all carried to 3D together (no physics calculation).
 
 
@@ -171,7 +172,7 @@ Endpoints and intermediate vertices have point menus; open these three commands 
 
 A button is not a seam. It pulls the button and the buttonhole together only during the simulation to fasten them. Remove it and run **Simulate**, and it opens.
 
-- **Add Buttons** (the toolbar on the left, or the **Pattern** panel): click where the button goes, then where its hole goes. On a left/right pair, a click near the mirror point snaps the hole there (Ctrl: no snapping). Enter leaves it without a hole (for show). In the tool settings at the top, choose the style, **Placing** (**One** / **Line**) and **Hole** (**Click** / **None**).
+- **Add Buttons** (the toolbar on the left, or **Tools** in the **Pattern** panel): click where the button goes, then where its hole goes. On a left/right pair, a click near the mirror point snaps the hole there (Ctrl: no snapping). Enter leaves it without a hole (for show). In the tool settings at the top, choose the style, **Placing** (**One** / **Line**) and **Hole** (**Click** / **None**).
 - **Line**: bring the cursor near an internal line or an outline edge and the row's shadow appears. Click to place the row, then click where the first hole goes and the holes are placed in the same row. **Count**, **From Top**, **From Bottom**, **Spacing** (0: spread evenly from top to bottom) and **Inset** (on an edge, the distance from it) are in the tool settings.
 - **Edit Buttons**: click buttons (circles) and holes (squares) to select them (Shift adds, a drag on nothing box-selects) and drag to move them. A snapped hole follows its button. X / Delete removes, right-click fastens or unfastens.
 - The selected button's settings are in **AC9 Button** on the Properties editor. The list is in the **Fasteners** tab of **Lists**.

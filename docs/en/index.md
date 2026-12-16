@@ -1,5 +1,5 @@
 ---
-title: AC9 Cloth Sim Manual
+title: AC9 Cloth Sim Docs
 sidebar_position: 1
 slug: /
 ---

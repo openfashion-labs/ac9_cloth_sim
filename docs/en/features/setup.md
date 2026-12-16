@@ -106,7 +106,7 @@ When seams land on another garment or another piece, first read the FBX exported
 - Prerequisites:
   - Make the garment mesh from a single sheet of faces with no thickness, and leave the cuffs and hem open. For modifiers, the visible shape is used as it is.
   - Put **UV seams** where you want to split the pattern (sides, shoulders, and so on) and unwrap. One UV island becomes one pattern piece, and an edge where two islands touch becomes a seam.
-  - Choose the body in **Body** of the **Placement** panel beforehand (the button cannot be pressed if no body is chosen).
+  - Choose the body in the **Body** panel beforehand (the button cannot be pressed if no body is chosen).
   - Put the garment mesh in the **Mesh** field (an object separate from the body): click it in a 3D view with the eyedropper at the right of the field, or pick it by name. With the field empty, the active object is used.
 - Steps: Put the garment mesh in the **Mesh** field and press **From Mesh**.
 - Expected result: Flat patterns are laid out on the floor and a dressed garment `AC9_Garment_<name>` is created, starting dressed on the body in the shape you modeled. The original mesh is hidden. The screen shows "○ pieces, ○ seams" and the number of points that are inside the body. The places that are inside are painted red.
@@ -115,7 +115,7 @@ When seams land on another garment or another piece, first read the FBX exported
 
 ## Add Avatar
 
-Find it in the **Body** panel right under **Setup**. See [adding and measuring an avatar](measure.md#add-avatar).
+Find it in the **Body** panel right under **Setup**. See [Prepare your own avatar](body-and-guides.md#prepare-avatar).
 
 ## New Garment
 

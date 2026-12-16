@@ -1,5 +1,5 @@
 ---
-title: AC9 Cloth Sim 説明書
+title: AC9 Cloth Sim ドキュメント
 sidebar_position: 1
 slug: /
 ---
@@ -15,7 +15,7 @@ Blender の中で、2D の型紙と 3D の服を行き来しながら服を作�
 ## 動作環境
 
 Windows 64ビット / Blender 5.2 / NVIDIA GeForce RTX 20・30・40・50シリーズ。Mac は対象外です。
-いまは **α版** です。画面と手順はこれからも変わり、保存した .blend が次の版で開けない場合があります。
+いまは **α版** です。画面と手順はこれからも変わり、保存した .blend が次のバージョンで開けない場合があります。
 
 [インストール用リンク](installation.md)のボタンを Blender へドラッグして入れます。初めて使う方は「[インストールと前提](install.md)」からどうぞ。操作手順はサイドバーから探せます。
 

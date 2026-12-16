@@ -33,7 +33,7 @@ For a warned seam, check its partner and section before pressing **Confirm** to 
 
 ## Add one seam {#add-seam}
 
-1. Choose **Add Seam** in the Pattern panel or toolbar.
+1. In the toolbar, press and hold **Edit Seams** and choose **Add Seam** (it is also under **Tools** in the **Pattern** panel).
 2. Choose a selection mode in the **Tool Header** at the top of the view.
 
 | Mode | How to select |

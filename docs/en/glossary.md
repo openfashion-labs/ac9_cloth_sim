@@ -29,7 +29,7 @@ Terms used in the interface and this guide. Japanese equivalents are collected h
 | Term | Meaning |
 |---|---|
 | **Body** (ボディ) | The avatar body mesh the garment is dressed on. |
-| Guide (ガイド) | Cylinders fitted over the torso, neck, arms, and legs of the body. They are the reference for placing pieces. Made automatically when there is a garment and a body; **Detect** in the **Body** panel makes them again. |
+| Guide (ガイド) | Cylinders fitted over the torso, neck, arms, and legs of the body. They are the reference for placing pieces. Made automatically when there is a garment and a body; **Rebuild Auto Guides** in the **Body** panel makes them again. |
 | Flat pattern (平らな型紙) | The pieces laid out on the floor. The shape right after loading or drawing. |
 | Placed Shape (配置した形) | The reference shape made by **3D Placement** on a guide or flat target, before free hand moves and vertex edits. |
 | Adjusted Shape (調整した形) | The shape after hand moves, vertex edits, folds, and other preparation. Without adjustments, it coincides with the Placed Shape. |

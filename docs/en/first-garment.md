@@ -62,8 +62,8 @@ First set **Setup > Units** to **cm**. The illustrated pieces have approximately
 These are the dimensions of the rectangle enclosing each whole piece, not lengths along its curves.
 
 1. Press **New Garment** in **Setup**.
-2. Choose **Rectangle** under **Piece** in the **Pattern** panel, and drag in the middle pattern view to draw a rectangle.
-3. Switch to **Whole Pieces** at the top of the Pattern panel, right-click the rectangle, and open **Numeric Input...**. Set width to **45.3 cm**, height to **63.2 cm**, and apply.
+2. In the toolbar on the left of the pattern view, press and hold **Draw Piece** and choose **Rectangle**. Drag in the middle pattern view to draw a rectangle.
+3. Switch to **Whole Pieces** in the toolbar, right-click the rectangle, and open **Numeric Input...**. Set width to **45.3 cm**, height to **63.2 cm**, and apply.
 
 ![Checkpoint: the rectangle used to make the front](img/fg_rect.png)
 
@@ -71,7 +71,7 @@ Next, shape the openings for the neck and arms.
 
 For symmetric editing, open **AC9 Piece > Symmetric About Center Line** and enable **Symmetric Edit** before editing the outline. With symmetric editing on, perform matched edits such as shoulder-tip moves on one side only, then check the mirrored result; do not repeat the same move on both sides. See [pairs and symmetry](features/pairs.md).
 
-4. Choose **Edit Pieces** at the top of the Pattern panel. Press **K** over an edge to add a point; drag points to change the outline. To position a point precisely, right-click it, open Numeric Input, and enter X/Y displacement from the current position or distances to surrounding geometry.
+4. Choose **Edit Pieces** in the toolbar. Press **K** over an edge to add a point; drag points to change the outline. To position a point precisely, right-click it, open Numeric Input, and enter X/Y displacement from the current position or distances to surrounding geometry.
 5. Add the two ends and middle of the neckline to the top edge. The ends are about **18.7 cm** apart.
 6. Lower the middle point about **8 cm**, measured down from the ends.
 7. Add an underarm point to each original vertical side about **23.7 cm** below the top. Do this before moving the shoulder tips.
@@ -97,7 +97,7 @@ First check the changed outline in the middle pattern view. The piece has not ye
 
 1. Choose **Draw** under **Piece** in the Pattern panel. Click five corners in order: left cuff end, right cuff end, right underarm, top of the sleeve cap, then left underarm. Click the first point again to close the outline.
 2. Use **Edit Pieces** and **C** to curve the two edges joining the top of the cap to the underarm corners. Round them as shown below. Aim for an overall width of about **30.7 cm** and height of **16.2 cm**.
-3. Select the sleeve with **Whole Pieces** and press **Mirror Copy** under **Pattern > Selected Pieces**. Click to place the copy. You now have two paired sleeves; editing one changes the other as a mirror image.
+3. Select the sleeve with **Whole Pieces**, right-click it and choose **Mirror Copy** (it is also in the Properties editor's **Tool** tab, **AC9 Piece > Actions (Pattern)**). Click to place the copy. You now have two paired sleeves; editing one changes the other as a mirror image.
 4. Draw a thin rectangle **23.5 cm** wide and **1.3 cm** high for a neck rib. Mirror-copy it to make a second rib.
 
 A neck rib is the narrow band around the neck. Each rib covers one side of the neckline, from center front to center back.
@@ -110,7 +110,7 @@ Use F2 to give the sleeves and ribs distinct left/right names, such as Sleeve_L,
 
 A seam specifies which section is sewn to which other section. Start with one shoulder seam.
 
-1. Choose **Add Seam** in the Pattern panel.
+1. In the toolbar, press and hold **Edit Seams** and choose **Add Seam**.
 2. In the **Tool Header** at the top of the view, choose **Two Points**.
 3. On one front shoulder, click its **neckline end, then its armhole end**.
 4. On the matching back shoulder, also click the **neckline end, then the armhole end**. This is what selecting both sides from the matching end means.
@@ -136,14 +136,14 @@ Open **Lists > Seams** in the sidebar to check the seams and lengths. The six-pi
 
 When both the garment and body are set, cylindrical placement guides are created around the torso, neck, arms, and legs.
 
-Check that the **Body** panel shows a guide count. If no guides are found, press **Detect**. To adjust their positions, see [editing guides](features/placement.md).
+Check that the **Body** panel shows a guide count. If no guides are found, press **Rebuild Auto Guides**. To adjust their positions, see [editing guides](features/placement.md).
 
 ## 8. Place the pieces around the body
 
-1. Choose **3D Placement** in the **Placement** panel.
-2. Click the piece you want to place in the middle pattern view.
-3. In the left 3D view, point at the desired guide.
-4. **Press and drag from the guide**, then release at the desired position. Drag to place; do not end with just a click.
+1. Choose **3D Placement** in the toolbar (it is in the toolbars of both the pattern view and the 3D view).
+2. Click the piece you want to place in the middle pattern view (it is now held).
+3. In the left 3D view, point at the desired guide. Where it would go and its outline show faintly.
+4. **Click** at the desired position. Placing deselects the piece; select the next one in the pattern view.
 
 | Piece | Placement |
 |---|---|
@@ -193,7 +193,7 @@ From the second run onward, **Simulate continues from the current garment shape*
 |---|---|
 | Change pattern corners or edges | Edit with **Edit Pieces**, check with **Update 3D**, then Simulate. You can also let the next Simulate carry the edits over |
 | Pull moving cloth | **Ctrl+left-drag** while Simulate runs. Stopping keeps the current shape |
-| Sew again from the adjusted placement | Deselect everything, press **Back to Adjusted Shape** in Placement, confirm, then Simulate |
+| Sew again from the adjusted placement | Deselect everything, press **Back to Adjusted Shape** under **Actions** in the Properties editor's **Tool** tab (**AC9 Garment**), confirm, then Simulate |
 
 Back to Adjusted Shape removes the simulated result. If you recorded frames and are displaying them, also check [how the current frame is used](features/run.md).
 
@@ -214,7 +214,7 @@ If frames were retained, they are in the adjacent **AC9_ClothSim_jobs** folder. 
 
 ## Other starting points {#other-starts}
 
-- **Your own avatar:** save the .blend containing it and choose its body mesh in the Body panel. Use an upright body facing **−Y**.
+- **[Your own avatar](features/body-and-guides.md#prepare-avatar):** save the .blend containing it and choose its body mesh in the Body panel. Use an upright body facing **−Y**.
 - **An existing pattern:** see the BOM, DXF, SVG, and mesh import options in [Setup](features/setup.md). Check or add [seams](features/seams.md) according to the import method.
 
 If you get stuck, see [Troubleshooting](troubleshooting.md).

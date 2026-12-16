@@ -66,6 +66,6 @@ In the example below, data needed to evaluate stretch is missing. Stretch is unc
 
 Diagnosis checks cloth surfaces before display thickness. It inspects penetration into the body, collision objects, and floor, plus crossings with other pieces and self-intersections.
 
-Penetration checks cover depths greater than 0.5 mm and no more than 50 mm, excluding opening rims and conditionally selected arm surfaces. Crossing checks look for intersections through face interiors. A face pair near sewing is excluded only when a sewing edge directly connecting the two faces can be verified. Degenerate faces and other untestable items are marked unchecked.
+Penetration checks cover depths greater than 0.5 mm and no more than 50 mm, excluding opening rims. Arm surfaces are checked like any other surface. Crossing checks look for intersections through face interiors. A face pair near sewing is excluded only when a sewing edge directly connecting the two faces can be verified. Degenerate faces and other untestable items are marked unchecked.
 
 Coplanar contact, correct seam connections, and final garment quality are not guaranteed by diagnosis. Occluded marks use dashed or faint indicators; nearby marks may be grouped.
