@@ -1,7 +1,7 @@
 // Generate the English release history at build time; validate the Japanese source.
 const fs = require('node:fs');
 const path = require('node:path');
-const EMPTY_JA = '---\ntitle: 更新履歴\nsidebar_position: 9\n---\n\n# 更新履歴\n\n公開版の変更点を掲載します。\n';
+const EMPTY_JA = '---\ntitle: 更新履歴\nsidebar_position: 2.3\n---\n\n# 更新履歴\n\n公開版の変更点を掲載します。\n';
 
 function versions(text) {
   return [...text.matchAll(/^## \[?(\d+\.\d+\.\d+)\]?[^\n]*$/gm)].map(m => m[1]);
@@ -74,7 +74,7 @@ function generateChangelogPages(root) {
   checkApproval(source, japanese, !remaining.includes('changelog_owner_approval'));
   checkVersions(english, japanese);
   checkTerms(newestSection(japanese), fs.readFileSync(path.join(root, 'docs/ui_text_catalog.md'), 'utf8'));
-  const page = '---\ntitle: Changelog\nsidebar_position: 9\n---\n\n# Changelog\n\n'
+  const page = '---\ntitle: Changelog\nsidebar_position: 2.3\n---\n\n# Changelog\n\n'
     + (english || 'Changes in published releases are listed here.') + '\n';
   fs.writeFileSync(path.join(root, 'docs/en/changelog.md'), page);
   return {versions: versions(english)};

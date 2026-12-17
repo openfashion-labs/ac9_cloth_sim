@@ -48,6 +48,10 @@ const sidebarItemsGenerator: NonNullable<DocsOptions['sidebarItemsGenerator']> =
 // Generate inspectable Markdown/HTML from the overlaid catalog before loading docs.
 require('./plugins/installation-pages.cjs').generateInstallationPages(path.resolve(__dirname, '..'));
 require('./plugins/changelog-pages.cjs').generateChangelogPages(path.resolve(__dirname, '..'));
+// The bar at the top about the newest release, from the newest changelog sections just generated (release-banner.cjs).
+const releaseBanner = hasDocs && hasDocsJa
+  ? require('./plugins/release-banner.cjs').releaseBanner(path.resolve(__dirname, '..'), `/${SITE.repo}/`)
+  : null;
 
 const config: Config = {
   title: SITE.title,
@@ -60,6 +64,9 @@ const config: Config = {
 
   url: `https://${SITE.org}.github.io`,
   baseUrl: `/${SITE.repo}/`,
+
+  // src/theme/AnnouncementBar/Content picks the Japanese or English text by the page's path.
+  customFields: {releaseBanner},
 
   organizationName: SITE.org,
   projectName: SITE.repo,
@@ -134,6 +141,9 @@ const config: Config = {
     : [],
 
   themeConfig: {
+    ...(releaseBanner
+      ? {announcementBar: {id: releaseBanner.id, content: releaseBanner.en, isCloseable: true}}
+      : {}),
     colorMode: {
       respectPrefersColorScheme: true,
     },
