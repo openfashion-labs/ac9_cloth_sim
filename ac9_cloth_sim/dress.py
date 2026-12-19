@@ -668,7 +668,7 @@ def newton_python(context):
         if os.path.exists(path):return path
     # Resolving a development junction can touch the remote checkout. Only
     # inspect that fallback when neither explicit interpreter is available.
-    p=os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', 'sim_spike', 'newton_env', 'Scripts', 'python.exe')
+    p=_session_acquire.development_python(__file__)
     if os.path.exists(bpy.path.abspath(p)):
         return os.path.normpath(bpy.path.abspath(p))
     if solver_path() is not None and os.path.exists(sys.executable):
@@ -4402,15 +4402,24 @@ _GPU_FREE = {'t': -1e9, 'mb': None}
 
 
 def _gpu_free_mb():
-    """Free memory (MB) of the first GPU by nvidia-smi (about 50 ms), kept 60 s; None when it cannot be read."""
+    """Free VRAM for the optional standby worker, cached for sixty seconds."""
     if time.time() - _GPU_FREE['t'] < 60.0:
         return _GPU_FREE['mb']
     mb = None
     try:
-        r = subprocess.run(['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'],
-                           capture_output=True, text=True, timeout=3,
-                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-        mb = float(r.stdout.split()[0]) if r.returncode == 0 and r.stdout.split() else None
+        if sys.platform.startswith('linux'):
+            # With multiple devices the HIP visible ordinal may be remapped.
+            # Only report a value when the amdgpu card is unambiguous.
+            totals = list(Path('/sys/class/drm').glob('card[0-9]*/device/mem_info_vram_total'))
+            if len(totals) == 1:
+                total = totals[0]
+                used = total.with_name('mem_info_vram_used')
+                mb = (int(total.read_text()) - int(used.read_text())) / (1024 * 1024)
+        else:
+            r = subprocess.run(['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'],
+                               capture_output=True, text=True, timeout=3,
+                               creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            mb = float(r.stdout.split()[0]) if r.returncode == 0 and r.stdout.split() else None
     except (OSError, ValueError, subprocess.TimeoutExpired):
         pass
     _GPU_FREE.update(t=time.time(), mb=mb)
@@ -5588,7 +5597,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
         # an NVIDIA driver missing or older than the bundled CUDA: said at the press, before minutes of building the
         # GPU programs end in a failure; the run goes on (core/driver_check.py)
         from .core import driver_check
-        dw = driver_check.warning()
+        dw = driver_check.bundled_warning()
         if dw is not None:
             self.report({'WARNING'}, MSG.message(dw[0], *dw[1]))
         if self.mode == 'LIVE' and getattr(props, 'accurate_research', False):
@@ -8078,8 +8087,10 @@ class AC9ClothSimPreferences(bpy.types.AddonPreferences):
 
     newton_python: bpy.props.StringProperty(
         name="Newton Python", subtype='FILE_PATH',
-        description="python.exe of an environment with newton and warp-lang (development setup; empty: the "
-                    "release's bundled ones in Blender's own Python)",
+        description=("Path to the Python executable in the HIP environment with Newton and AMD Warp"
+                     if sys.platform.startswith('linux') else
+                     "python.exe of an environment with newton and warp-lang (development setup; empty: the "
+                     "release's bundled ones in Blender's own Python)"),
         default="")
 
     # the frames on the timeline after a run (the job's drape.pc2 and the stages' frames), or only the shape when it

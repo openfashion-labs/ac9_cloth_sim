@@ -394,7 +394,7 @@ def draw_run_status(layout, context, spec):
         # an NVIDIA driver missing or older than the bundled CUDA: said while the run prepares (the press's warning in
         # the status bar is soon replaced); read once a session, no cost in the draw (core/driver_check.py)
         from .core import driver_check
-        dw = driver_check.warning()
+        dw = driver_check.bundled_warning()
         if dw is not None:
             col = layout.column(align=True)
             col.alert = True

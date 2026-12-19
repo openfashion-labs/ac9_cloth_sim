@@ -37,6 +37,11 @@ OLD_DRIVER = ("The NVIDIA driver is older than this add-on needs (CUDA {0}, need
               "Update the NVIDIA driver with the NVIDIA App")
 
 
+def bundled_warning():
+    # The Linux package uses external AMD Warp, not the bundled NVIDIA wheel.
+    return None if sys.platform.startswith('linux') else warning()
+
+
 def warning(version=None, bundled=BUNDLED_CUDA):
     """(message, args) for the person when the driver is missing or older than the bundled CUDA, else None; the
     message is translated by the caller (tx). `version`: the driver's (major, minor) for tests, read when omitted."""

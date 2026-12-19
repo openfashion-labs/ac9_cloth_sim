@@ -1224,6 +1224,7 @@ JA = {
     "Collision": "コリジョン",
     "{0} object(s) {1} collision objects for Simulate": "{0} 個のオブジェクトを、シミュレートのコリジョンとして{1}",
     "Newton Python": "Newton の Python",
+    "Path to the Python executable in the HIP environment with Newton and AMD Warp": "Newton と AMD Warp が入った HIP 環境の Python 実行ファイルのパス",
     "python.exe of an environment with newton and warp-lang (development setup; empty: the release's bundled ones in Blender's own Python)": "newton と warp-lang が入った環境の python.exe（開発用の設定。空欄: Blender 自身の Python に同梱された配布版を使用）",
     "Settings in the Properties Editor": "設定をプロパティエディターに出す",
     "Show the selected garment, piece or seam in the Properties editor's Tool tab and the lists in one sidebar panel with tabs (off: the older sidebar)": "選択した服・ピース・縫い目をプロパティエディターのツールタブに表示し、リストをタブ付きの1つのサイドバーパネルにまとめます（オフ: 従来のサイドバー）",
