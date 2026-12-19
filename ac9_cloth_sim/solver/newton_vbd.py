@@ -145,6 +145,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kernel_factory_memo as _KFM
 import newton._src.geometry.narrow_phase as _NPH
 _KFM.install(_NPH)
+# Check before acknowledging standby, and on cold starts. AMD Warp exposes
+# HIP devices through the CUDA-compatible API, so is_cuda alone is insufficient.
+_REQUIRE_HIP = sys.platform.startswith('linux') and os.environ.get('AC9_REQUIRE_HIP') == '1'
+if _REQUIRE_HIP and not getattr(wp.get_device(), 'is_hip', False):
+    raise SystemExit('AC9: No HIP device available. Check ROCm and the AMD Warp installation in Newton Python.')
 if globals().get('_AC9_PREWARM'):
     # run_stages.py --standby: only the imports above (the kernels' compile-time switches come from this config)
     raise SystemExit
@@ -607,6 +612,9 @@ if len(STATIC_TRI):
 _trace('gpu_init_begin')
 wp.init()
 _trace('gpu_init_end')
+if _REQUIRE_HIP:
+    device = wp.get_device()
+    log['device'] = dict(backend='hip', name=device.name, arch=device.arch_name)
 # No usable CUDA device (no NVIDIA driver, or one older than Warp accepts): Warp falls back to the CPU, where a garment
 # runs for many minutes without ending (the pants: 93 of 140 frames of one stage in 25 min, 2026-11-13) and the person
 # is told nothing. Stop instead; Blender reads this line and asks for a driver update (core/gpu_failure.py).

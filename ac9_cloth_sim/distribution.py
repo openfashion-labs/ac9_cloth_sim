@@ -481,6 +481,8 @@ def runtime_environment_snapshot():
 
 def apply_runtime_environment(python, environment, snapshot):
     """Pure-value half, safe for the session acquisition worker."""
+    if sys.platform.startswith('linux'):
+        environment = dict(environment, AC9_REQUIRE_HIP='1')
     if snapshot is None:return environment
     env=dict(environment,AC9_RUNTIME_GUARD='1',AC9_RUNTIME_EXTENSION_ROOT=snapshot['root'],
              AC9_RUNTIME_LOCKS=json.dumps(snapshot['locks']))
