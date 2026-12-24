@@ -10,7 +10,7 @@ from pathlib import Path
 ADDON = Path(__file__).resolve().parents[1]
 REPO = ADDON.parent
 TOP = {'.git', '.gitattributes', '.github', '.gitignore', '.gitleaks.toml', 'CHANGELOG.md', 'CLAUDE.md', 'CONTRIBUTING.md', 'LICENSE',
-       'README.md', 'README.en.md', 'RELEASE_STATUS.md', 'docs', 'website', 'ac9_cloth_sim'}
+       'README.md', 'README.en.md', 'docs', 'website', 'ac9_cloth_sim'}
 
 
 @unittest.skipUnless((REPO / '.git').exists() and ADDON.name == 'ac9_cloth_sim', 'not in the add-on repository')

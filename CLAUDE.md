@@ -6,7 +6,7 @@
 ## 置き場所
 アドオン本体（.py・`core/`・`solver/`・`tests/`・`tools/`・`LLM/`・`blender_manifest.toml` など）は `ac9_cloth_sim/` フォルダにある。
 このファイルの中のパスは、断りのない限りそのフォルダからの相対。リポジトリの直下には README・LICENSE・CHANGELOG・CONTRIBUTING・
-このファイル・`docs/`・`website/`（ドキュメントのサイト）・`.github/`・`.gitleaks.toml`・`RELEASE_STATUS.md` だけを置く（GitHub の最初の画面で README がすぐ見えるように）。直下に .py を足すと
+このファイル・`docs/`・`website/`（ドキュメントのサイト）・`.github/`・`.gitleaks.toml` だけを置く（GitHub の最初の画面で README がすぐ見えるように）。直下に .py を足すと
 `tests/test_repo_layout.py` が落ちる。`ac9_cloth_sim/LICENSE` は直下の `LICENSE` の写し（配布 ZIP に入れるため）。
 
 ## 何のアドオンか
