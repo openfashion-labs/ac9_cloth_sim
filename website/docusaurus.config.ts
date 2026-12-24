@@ -21,12 +21,24 @@ const SITE = {
 
 const repoUrl = `https://github.com/${SITE.org}/${SITE.repo}`;
 
-// ドキュメント本体 (docs/en, docs/ja) はリポジトリルートに置かれる
-// (website/ の外)。まだ別の担当者が書いていない間は存在しないので、
-// 無い間は docs プラグインを両方外して準備中ページ (src/pages/index.md)
-// を "/" に出す。docs がある時は pages プラグインと競合しないよう外す。
-const hasDocs = fs.existsSync(path.resolve(__dirname, '../docs/en'));
-const hasDocsJa = fs.existsSync(path.resolve(__dirname, '../docs/ja'));
+// The languages of the manual: one table shared with the add-on (its manual links read the same file).
+// Docusaurus builds the site once per locale; each build reads its own docs/<locale>/ folder, so the
+// manuscripts stay where they are (no copy into website/i18n/).
+type Language = {site: string; htmlLang: string; label: string; blender: string[]; browser: string[]};
+const LANGUAGES: {default: string; languages: Language[]} = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '../ac9_cloth_sim/docs_languages.json'), 'utf8'));
+const locales = LANGUAGES.languages.map((l) => l.site);
+const currentLocale = process.env.DOCUSAURUS_CURRENT_LOCALE && locales.includes(process.env.DOCUSAURUS_CURRENT_LOCALE)
+  ? process.env.DOCUSAURUS_CURRENT_LOCALE : LANGUAGES.default;
+for (const locale of locales) {
+  if (!fs.existsSync(path.resolve(__dirname, `../docs/${locale}`))) {
+    throw new Error(`docs_languages.json lists ${locale} but docs/${locale} is missing`);
+  }
+}
+
+// ドキュメント本体 (docs/<言語>) はリポジトリルートに置かれる (website/ の外)。
+// 無い間は docs プラグインを外して準備中ページ (src/pages/index.md) を "/" に出す。
+const hasDocs = fs.existsSync(path.resolve(__dirname, `../docs/${LANGUAGES.default}`));
 
 // Group user-facing references with task guides without changing their URLs.
 const sidebarItemsGenerator: NonNullable<DocsOptions['sidebarItemsGenerator']> = async (args) => {
@@ -49,9 +61,13 @@ const sidebarItemsGenerator: NonNullable<DocsOptions['sidebarItemsGenerator']> =
 require('./plugins/installation-pages.cjs').generateInstallationPages(path.resolve(__dirname, '..'));
 require('./plugins/changelog-pages.cjs').generateChangelogPages(path.resolve(__dirname, '..'));
 // The bar at the top about the newest release, from the newest changelog sections just generated (release-banner.cjs).
-const releaseBanner = hasDocs && hasDocsJa
+// Each locale is its own build, so each build takes the text in its own language.
+const releaseBanner = hasDocs
   ? require('./plugins/release-banner.cjs').releaseBanner(path.resolve(__dirname, '..'), `/${SITE.repo}/`)
   : null;
+if (releaseBanner && !releaseBanner.texts[currentLocale]) {
+  throw new Error(`plugins/release-banner.cjs has no text for ${currentLocale}`);
+}
 
 const config: Config = {
   title: SITE.title,
@@ -64,9 +80,8 @@ const config: Config = {
 
   url: `https://${SITE.org}.github.io`,
   baseUrl: `/${SITE.repo}/`,
-
-  // src/theme/AnnouncementBar/Content picks the Japanese or English text by the page's path.
-  customFields: {releaseBanner},
+  // GitHub Pages serves /x as a redirect to /x/; keep canonical and hreflang URLs on the final form.
+  trailingSlash: true,
 
   organizationName: SITE.org,
   projectName: SITE.repo,
@@ -93,11 +108,12 @@ const config: Config = {
     },
   },
 
-  // Docusaurus 自体の i18n は使わない。英語/日本語は別々の docs プラグイン
-  // インスタンス (routeBasePath '/' と 'ja') で出す。
+  // Docusaurus の i18n: 既定の言語は "/"、ほかは "/<site>/"。言語の選択で同じページのまま切り替わり、
+  // <html lang>・hreflang・テーマの文言（Next など）が言語ごとに付く。
   i18n: {
-    defaultLocale: 'en',
-    locales: ['en'],
+    defaultLocale: LANGUAGES.default,
+    locales,
+    localeConfigs: Object.fromEntries(LANGUAGES.languages.map((l) => [l.site, {label: l.label, htmlLang: l.htmlLang}])),
   },
 
   presets: [
@@ -106,11 +122,11 @@ const config: Config = {
       {
         docs: hasDocs
           ? {
-              path: '../docs/en',
+              path: `../docs/${currentLocale}`,
               routeBasePath: '/',
               sidebarPath: './sidebars.ts',
               sidebarItemsGenerator,
-              editUrl: `${repoUrl}/tree/main/docs/en/`,
+              editUrl: ({docPath}) => `${repoUrl}/tree/main/docs/${currentLocale}/${docPath}`,
             }
           : false,
         blog: false,
@@ -124,25 +140,21 @@ const config: Config = {
     ],
   ],
 
-  plugins: hasDocs && hasDocsJa
-    ? [
-        [
-          '@docusaurus/plugin-content-docs',
-          {
-            id: 'ja',
-            path: '../docs/ja',
-            routeBasePath: 'ja',
-            sidebarPath: './sidebars.ts',
-            sidebarItemsGenerator,
-            editUrl: `${repoUrl}/tree/main/docs/ja/`,
-          },
-        ],
-      ]
-    : [],
+  plugins: [
+    // static/ is copied into every locale's build. The extension catalog must exist once, at the site root.
+    () => ({
+      name: 'one-extension-catalog',
+      async postBuild({outDir, i18n}) {
+        if (i18n.currentLocale !== i18n.defaultLocale) {
+          fs.rmSync(path.join(outDir, 'extensions'), {recursive: true, force: true});
+        }
+      },
+    }),
+  ],
 
   themeConfig: {
     ...(releaseBanner
-      ? {announcementBar: {id: releaseBanner.id, content: releaseBanner.en, isCloseable: true}}
+      ? {announcementBar: {id: releaseBanner.id, content: releaseBanner.texts[currentLocale], isCloseable: true}}
       : {}),
     colorMode: {
       respectPrefersColorScheme: true,
@@ -150,14 +162,7 @@ const config: Config = {
     navbar: {
       title: SITE.title,
       items: [
-        ...(hasDocs
-          ? [
-              {to: '/', label: 'English', position: 'left' as const},
-              ...(hasDocsJa
-                ? [{to: '/ja/', label: '日本語', position: 'left' as const}]
-                : []),
-            ]
-          : []),
+        ...(hasDocs && locales.length > 1 ? [{type: 'localeDropdown' as const, position: 'right' as const}] : []),
         {
           href: repoUrl,
           label: 'GitHub',
@@ -171,8 +176,7 @@ const config: Config = {
         {
           title: 'AC9',
           items: [
-            {label: 'AC9について', to: '/ja/about/'},
-            {label: 'お問い合わせ・公式SNS', to: '/ja/about/#contact'},
+            // Labels are translated per locale in i18n/<locale>/docusaurus-theme-classic/footer.json.
             {label: 'About AC9', to: '/about/'},
             {label: 'Contact and Social Media', to: '/about/#contact'},
           ],

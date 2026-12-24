@@ -1,0 +1,14 @@
+{
+  "link.title.AC9": {
+    "message": "AC9",
+    "description": "The title of the footer links column with title=AC9 in the footer"
+  },
+  "link.item.label.About AC9": {
+    "message": "AC9について",
+    "description": "The label of footer link with label=About AC9 linking to /about/"
+  },
+  "link.item.label.Contact and Social Media": {
+    "message": "お問い合わせ・公式SNS",
+    "description": "The label of footer link with label=Contact and Social Media linking to /about/#contact"
+  }
+}

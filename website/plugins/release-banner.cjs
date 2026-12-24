@@ -28,8 +28,10 @@ function releaseBanner(root, baseUrl) {
     id: `release-${ja.version}`,
     version: ja.version,
     date: ja.date,
-    ja: link(`${baseUrl}ja/changelog`, `AC9 Cloth Sim ${ja.version} を公開しました（${ja.date}）。更新履歴を見る →`),
-    en: link(`${baseUrl}changelog`, `AC9 Cloth Sim ${en.version} is out (${en.date}). See the changelog →`),
+    texts: {
+      ja: link(`${baseUrl}ja/changelog/`, `AC9 Cloth Sim ${ja.version} を公開しました（${ja.date}）。更新履歴を見る →`),
+      en: link(`${baseUrl}changelog/`, `AC9 Cloth Sim ${en.version} is out (${en.date}). See the changelog →`),
+    },
   };
 }
 

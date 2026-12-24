@@ -8,8 +8,12 @@
 
 ```bash
 npm install
-npm run start
+npm run start                 # 英語
+npm run start -- --locale ja  # 日本語
 ```
+
+`npm run start` は 1 言語ずつ動く。言語の切り替えは `npm run build` のあと `npm run serve` で確かめる。
+言語の一覧は `ac9_cloth_sim/docs_languages.json`（アドオンのドキュメントへのリンクと共通）。
 
 ## ビルド
 

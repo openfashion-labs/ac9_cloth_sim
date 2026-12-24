@@ -9,6 +9,19 @@ ROOT = Path(__file__).resolve().parents[2]
 PLUGIN = ROOT / 'website/plugins/release-banner.cjs'
 
 
+def languages():
+    table = json.loads((ROOT / 'ac9_cloth_sim/docs_languages.json').read_text(encoding='utf8'))
+    return {row['site'] for row in table['languages']}
+
+
+class EveryLanguage(unittest.TestCase):
+    def test_a_new_language_brings_its_checks(self):
+        # The changelog checks (website/plugins/changelog-pages.cjs, cloth_sim_dev/release/changelog_gate.py) and the
+        # installation entry check know these languages only. Before listing another one in docs_languages.json, add
+        # its UI names, changelog checks, installation entry and bar text, then its code here.
+        self.assertEqual(languages(), {'en', 'ja'})
+
+
 @unittest.skipUnless(PLUGIN.exists() and shutil.which('node'), 'requires the website checkout and Node')
 class ReleaseBanner(unittest.TestCase):
     def node(self, expression, success=True):
@@ -30,10 +43,12 @@ class ReleaseBanner(unittest.TestCase):
     def test_real_changelogs_give_one_versioned_id_and_two_links(self):
         out = json.loads(self.node('console.log(JSON.stringify(c.releaseBanner(' + json.dumps(str(ROOT)) + ', "/ac9_cloth_sim/")))'))
         self.assertEqual(out['id'], 'release-' + out['version'])
-        self.assertIn('href="/ac9_cloth_sim/ja/changelog"', out['ja'])
-        self.assertIn('href="/ac9_cloth_sim/changelog"', out['en'])
-        self.assertIn(out['date'], out['ja'])
-        self.assertIn(out['date'], out['en'])
+        texts = out['texts']
+        self.assertIn('href="/ac9_cloth_sim/ja/changelog/"', texts['ja'])
+        self.assertIn('href="/ac9_cloth_sim/changelog/"', texts['en'])
+        self.assertIn(out['date'], texts['ja'])
+        self.assertIn(out['date'], texts['en'])
+        self.assertEqual(set(texts), languages())
 
 
 if __name__ == '__main__':
