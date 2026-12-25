@@ -51,10 +51,20 @@ const sidebarItemsGenerator: NonNullable<DocsOptions['sidebarItemsGenerator']> =
   if (!taskGuides || taskGuides.type !== 'category' || references.some((item) => !item)) {
     throw new Error('Task guide category or reference pages missing');
   }
-  for (const reference of references) {
-    if (reference) taskGuides.items.push(reference);
+  // The guides are two groups in the sidebar: one pass from pattern to garment, then the pages for refining it.
+  // features/_category_.json (per language) names the second group and its first page; the page URLs stay the same.
+  const second = args.categoriesMetadata.features?.customProps?.second as
+    {label: string; from: string; collapsed: boolean} | undefined;
+  const start = taskGuides.items.findIndex((item) => item.type === 'doc' && item.id === second?.from);
+  if (!second || start < 1) {
+    throw new Error('features/_category_.json: customProps.second must name a page after the first one');
   }
-  return items.filter((item) => !references.includes(item));
+  const refine = {...taskGuides, label: second.label, collapsed: second.collapsed, items: taskGuides.items.splice(start)};
+  for (const reference of references) {
+    if (reference) refine.items.push(reference);
+  }
+  return items.filter((item) => !references.includes(item))
+    .flatMap((item) => (item === taskGuides ? [taskGuides, refine] : [item]));
 };
 
 // Generate inspectable Markdown/HTML from the overlaid catalog before loading docs.
