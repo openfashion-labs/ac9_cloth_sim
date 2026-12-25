@@ -1,6 +1,6 @@
 ---
 title: 更新履歴
-sidebar_position: 2.3
+sidebar_position: 1.5
 ---
 
 # 更新履歴

@@ -1,7 +1,7 @@
 // Generate the English release history at build time; validate the Japanese source.
 const fs = require('node:fs');
 const path = require('node:path');
-const EMPTY_JA = '---\ntitle: 更新履歴\nsidebar_position: 2.3\n---\n\n# 更新履歴\n\n公開版の変更点を掲載します。\n';
+const EMPTY_JA = '---\ntitle: 更新履歴\nsidebar_position: 1.5\n---\n\n# 更新履歴\n\n公開版の変更点を掲載します。\n';
 
 function versions(text) {
   return [...text.matchAll(/^## \[?(\d+\.\d+\.\d+)\]?[^\n]*$/gm)].map(m => m[1]);
@@ -18,9 +18,11 @@ function releaseBody(text) {
 }
 
 // CHANGELOG.md is also the text of the GitHub Release, where only a full address shows an image. The page uses the
-// same file from docs/en/img, so the site does not wait for the tag that the address names.
+// same file from docs/en/img, so the site does not wait for the tag that the address names. The links to the manual
+// are full addresses for the same reason; the page links its own files, so a missing page or section stops the build.
 function localImages(text) {
-  return text.replace(/https:\/\/raw\.githubusercontent\.com\/openfashion-labs\/ac9_cloth_sim\/v[\d.]+\/docs\/en\/img\//g, 'img/');
+  return text.replace(/https:\/\/openfashion-labs\.github\.io\/ac9_cloth_sim\/((?!ja\/)[a-z][a-z\/-]*[a-z])\/(?=[#)])/g, '$1.md')
+    .replace(/https:\/\/raw\.githubusercontent\.com\/openfashion-labs\/ac9_cloth_sim\/v[\d.]+\/docs\/en\/img\//g, 'img/');
 }
 
 function checkVersions(english, japanese) {
@@ -80,7 +82,7 @@ function generateChangelogPages(root) {
   checkApproval(source, japanese, !remaining.includes('changelog_owner_approval'));
   checkVersions(english, japanese);
   checkTerms(newestSection(japanese), fs.readFileSync(path.join(root, 'docs/ui_text_catalog.md'), 'utf8'));
-  const page = '---\ntitle: Changelog\nsidebar_position: 2.3\n---\n\n# Changelog\n\n'
+  const page = '---\ntitle: Changelog\nsidebar_position: 1.5\n---\n\n# Changelog\n\n'
     + (localImages(english) || 'Changes in published releases are listed here.') + '\n';
   fs.writeFileSync(path.join(root, 'docs/en/changelog.md'), page);
   return {versions: versions(english)};

@@ -28,6 +28,12 @@ class ChangelogPages(unittest.TestCase):
         url = 'https://raw.githubusercontent.com/openfashion-labs/ac9_cloth_sim/v0.8.0/docs/en/img/a.png'
         self.assertEqual(self.node('console.log(c.localImages(' + json.dumps(f'![x]({url})') + '))').strip(), '![x](img/a.png)')
 
+    def test_manual_address_becomes_the_page_file(self):
+        site = 'https://openfashion-labs.github.io/ac9_cloth_sim/'
+        text = f'[a]({site}features/run/#draft) [b]({site}troubleshooting/) [c]({site}) [d]({site}ja/about/)'
+        self.assertEqual(self.node('console.log(c.localImages(' + json.dumps(text) + '))').strip(),
+                         f'[a](features/run.md#draft) [b](troubleshooting.md) [c]({site}) [d]({site}ja/about/)')
+
     def test_mismatched_or_duplicate_versions_fail(self):
         self.node("c.checkVersions('## [0.6.0]', '## 0.7.0')", False)
         self.node("c.checkVersions('## [0.6.0]\\n## [0.6.0]', '## 0.6.0\\n## 0.6.0')", False)
