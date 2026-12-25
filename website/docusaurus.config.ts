@@ -46,25 +46,20 @@ const sidebarItemsGenerator: NonNullable<DocsOptions['sidebarItemsGenerator']> =
   if (args.item.dirName !== '.') return items;
   const taskGuides = items.find((item) => item.type === 'category' &&
     item.items.some((child) => child.type === 'doc' && child.id === 'features/screen'));
-  const references = ['saving', 'preferences'].map((id) =>
-    items.find((item) => item.type === 'doc' && item.id === id));
-  if (!taskGuides || taskGuides.type !== 'category' || references.some((item) => !item)) {
-    throw new Error('Task guide category or reference pages missing');
+  if (!taskGuides || taskGuides.type !== 'category') {
+    throw new Error('Task guide category missing');
   }
-  // The guides are two groups in the sidebar: one pass from pattern to garment, then the pages for refining it.
-  // features/_category_.json (per language) names the second group and its first page; the page URLs stay the same.
-  const second = args.categoriesMetadata.features?.customProps?.second as
-    {label: string; from: string; collapsed: boolean} | undefined;
-  const start = taskGuides.items.findIndex((item) => item.type === 'doc' && item.id === second?.from);
-  if (!second || start < 1) {
-    throw new Error('features/_category_.json: customProps.second must name a page after the first one');
+  // The guides are shown as several groups, by the kind of work. features/_category_.json (per language) names each
+  // group and its first page. The groups are only in the sidebar, so moving a page between them keeps its URL.
+  const groups = (args.categoriesMetadata.features?.customProps?.groups ?? []) as {label: string; from: string}[];
+  const starts = groups.map((group) =>
+    taskGuides.items.findIndex((item) => item.type === 'doc' && item.id === group.from));
+  if (starts[0] !== 0 || starts.some((start, n) => n > 0 && start <= starts[n - 1])) {
+    throw new Error('features/_category_.json: customProps.groups must name the first page of each group, in order');
   }
-  const refine = {...taskGuides, label: second.label, collapsed: second.collapsed, items: taskGuides.items.splice(start)};
-  for (const reference of references) {
-    if (reference) refine.items.push(reference);
-  }
-  return items.filter((item) => !references.includes(item))
-    .flatMap((item) => (item === taskGuides ? [taskGuides, refine] : [item]));
+  const categories = groups.map((group, n) =>
+    ({...taskGuides, label: group.label, items: taskGuides.items.slice(starts[n], starts[n + 1])}));
+  return items.flatMap((item) => (item === taskGuides ? categories : [item]));
 };
 
 // Generate inspectable Markdown/HTML from the overlaid catalog before loading docs.
