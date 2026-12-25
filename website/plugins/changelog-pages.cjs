@@ -17,6 +17,12 @@ function releaseBody(text) {
   }).map(s => s.trim()).join('\n\n');
 }
 
+// CHANGELOG.md is also the text of the GitHub Release, where only a full address shows an image. The page uses the
+// same file from docs/en/img, so the site does not wait for the tag that the address names.
+function localImages(text) {
+  return text.replace(/https:\/\/raw\.githubusercontent\.com\/openfashion-labs\/ac9_cloth_sim\/v[\d.]+\/docs\/en\/img\//g, 'img/');
+}
+
 function checkVersions(english, japanese) {
   const en = versions(english), ja = versions(japanese);
   if (new Set(en).size !== en.length || new Set(ja).size !== ja.length || JSON.stringify(en) !== JSON.stringify(ja)) {
@@ -75,9 +81,9 @@ function generateChangelogPages(root) {
   checkVersions(english, japanese);
   checkTerms(newestSection(japanese), fs.readFileSync(path.join(root, 'docs/ui_text_catalog.md'), 'utf8'));
   const page = '---\ntitle: Changelog\nsidebar_position: 2.3\n---\n\n# Changelog\n\n'
-    + (english || 'Changes in published releases are listed here.') + '\n';
+    + (localImages(english) || 'Changes in published releases are listed here.') + '\n';
   fs.writeFileSync(path.join(root, 'docs/en/changelog.md'), page);
   return {versions: versions(english)};
 }
 
-module.exports = {newestSection, EMPTY_JA, versions, releaseBody, checkVersions, checkTerms, checkApproval, generateChangelogPages};
+module.exports = {newestSection, EMPTY_JA, versions, releaseBody, localImages, checkVersions, checkTerms, checkApproval, generateChangelogPages};

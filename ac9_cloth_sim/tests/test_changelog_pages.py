@@ -24,6 +24,10 @@ class ChangelogPages(unittest.TestCase):
         self.assertNotIn('SECRET', output)
         self.assertNotIn('Older', output)
 
+    def test_release_image_address_becomes_the_page_file(self):
+        url = 'https://raw.githubusercontent.com/openfashion-labs/ac9_cloth_sim/v0.8.0/docs/en/img/a.png'
+        self.assertEqual(self.node('console.log(c.localImages(' + json.dumps(f'![x]({url})') + '))').strip(), '![x](img/a.png)')
+
     def test_mismatched_or_duplicate_versions_fail(self):
         self.node("c.checkVersions('## [0.6.0]', '## 0.7.0')", False)
         self.node("c.checkVersions('## [0.6.0]\\n## [0.6.0]', '## 0.6.0\\n## 0.6.0')", False)
