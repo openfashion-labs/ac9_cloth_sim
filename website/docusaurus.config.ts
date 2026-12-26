@@ -59,7 +59,19 @@ const sidebarItemsGenerator: NonNullable<DocsOptions['sidebarItemsGenerator']> =
   }
   const categories = groups.map((group, n) =>
     ({...taskGuides, label: group.label, items: taskGuides.items.slice(starts[n], starts[n + 1])}));
-  return items.flatMap((item) => (item === taskGuides ? categories : [item]));
+  // Pages to look things up in (settings, terms) go together in one group where the first of them is; like the
+  // groups above, only in the sidebar.
+  const reference = args.categoriesMetadata.features?.customProps?.reference as {label: string; pages: string[]} | undefined;
+  const pages = (reference?.pages ?? []).map((id) => {
+    const page = items.find((item) => item.type === 'doc' && item.id === id);
+    if (!page) throw new Error(`features/_category_.json: customProps.reference names a missing page: ${id}`);
+    return page;
+  });
+  return items.flatMap((item) => {
+    if (item === taskGuides) return categories;
+    if (reference && item === pages[0]) return [{...taskGuides, label: reference.label, items: pages}];
+    return pages.includes(item) ? [] : [item];
+  });
 };
 
 // Generate inspectable Markdown/HTML from the overlaid catalog before loading docs.
