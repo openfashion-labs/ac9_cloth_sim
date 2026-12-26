@@ -157,6 +157,24 @@ const config: Config = {
     ],
   ],
 
+  // Search over the manual: the index is built with the site and read in the browser, no outside service.
+  themes: hasDocs
+    ? [
+        [
+          '@easyops-cn/docusaurus-search-local',
+          {
+            hashed: true,
+            language: ['en', 'ja'],
+            docsRouteBasePath: '/',
+            docsDir: `../docs/${currentLocale}`,
+            indexBlog: false,
+            highlightSearchTermsOnTargetPage: true,
+            explicitSearchResultPath: true,
+          },
+        ],
+      ]
+    : [],
+
   plugins: [
     // static/ is copied into every locale's build. The extension catalog must exist once, at the site root.
     () => ({
