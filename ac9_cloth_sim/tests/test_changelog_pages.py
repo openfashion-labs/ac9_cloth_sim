@@ -50,20 +50,6 @@ class ChangelogPages(unittest.TestCase):
     def test_candidate_versions_and_names(self):
         self.node('c.generateChangelogPages(' + json.dumps(str(ROOT)) + ')')
 
-    def test_sidebar_order_survives_copying_an_older_changelog_position(self):
-        inputs = ['index', 'install', 'installation', 'about', 'changelog']
-        output = self.node(
-            'const items = ' + json.dumps(inputs) + '.map(id => ({type: "doc", id}));'
-            'console.log(JSON.stringify(c.placeChangelogInSidebar(items).map(item => item.id)));'
-        )
-        self.assertEqual(json.loads(output), ['index', 'changelog', 'install', 'installation', 'about'])
-
-    def test_sidebar_build_fails_if_installation_entry_is_missing(self):
-        self.node(
-            'c.placeChangelogInSidebar([{type: "doc", id: "index"}, {type: "doc", id: "changelog"}])',
-            False,
-        )
-
     def test_pending_approval_rejects_named_unreleased_english(self):
         self.node("c.checkApproval('## [0.6.0] - Unreleased\\nSECRET', c.EMPTY_JA, false)", False)
         self.assertEqual(self.node("console.log(c.releaseBody('## [0.6.0] - Unreleased\\nSECRET'))").strip(), '')

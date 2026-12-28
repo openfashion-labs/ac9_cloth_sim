@@ -1,18 +1,7 @@
 // Generate the English release history at build time; validate the Japanese source.
 const fs = require('node:fs');
 const path = require('node:path');
-const EMPTY_JA = '---\ntitle: 更新履歴\n---\n\n# 更新履歴\n\n公開版の変更点を掲載します。\n';
-
-function placeChangelogInSidebar(items) {
-  const changelog = items.find((item) => item.type === 'doc' && item.id === 'changelog');
-  const otherItems = items.filter((item) => item !== changelog);
-  const [entry, install, ...rest] = otherItems;
-  if (!changelog || entry?.type !== 'doc' || entry.id !== 'index' ||
-      install?.type !== 'doc' || install.id !== 'install') {
-    throw new Error('The manual sidebar must start with index, changelog, and install.');
-  }
-  return [entry, changelog, install, ...rest];
-}
+const EMPTY_JA = '---\ntitle: 更新履歴\nsidebar_position: 1.5\n---\n\n# 更新履歴\n\n公開版の変更点を掲載します。\n';
 
 function versions(text) {
   return [...text.matchAll(/^## \[?(\d+\.\d+\.\d+)\]?[^\n]*$/gm)].map(m => m[1]);
@@ -93,10 +82,10 @@ function generateChangelogPages(root) {
   checkApproval(source, japanese, !remaining.includes('changelog_owner_approval'));
   checkVersions(english, japanese);
   checkTerms(newestSection(japanese), fs.readFileSync(path.join(root, 'docs/ui_text_catalog.md'), 'utf8'));
-  const page = '---\ntitle: Changelog\n---\n\n# Changelog\n\n'
+  const page = '---\ntitle: Changelog\nsidebar_position: 1.5\n---\n\n# Changelog\n\n'
     + (localImages(english) || 'Changes in published releases are listed here.') + '\n';
   fs.writeFileSync(path.join(root, 'docs/en/changelog.md'), page);
   return {versions: versions(english)};
 }
 
-module.exports = {newestSection, EMPTY_JA, versions, releaseBody, localImages, checkVersions, checkTerms, checkApproval, generateChangelogPages, placeChangelogInSidebar};
+module.exports = {newestSection, EMPTY_JA, versions, releaseBody, localImages, checkVersions, checkTerms, checkApproval, generateChangelogPages};

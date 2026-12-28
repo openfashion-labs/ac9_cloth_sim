@@ -39,10 +39,6 @@ for (const locale of locales) {
 // ドキュメント本体 (docs/<言語>) はリポジトリルートに置かれる (website/ の外)。
 // 無い間は docs プラグインを外して準備中ページ (src/pages/index.md) を "/" に出す。
 const hasDocs = fs.existsSync(path.resolve(__dirname, `../docs/${LANGUAGES.default}`));
-const {generateChangelogPages, placeChangelogInSidebar} = require('./plugins/changelog-pages.cjs') as {
-  generateChangelogPages: (root: string) => void;
-  placeChangelogInSidebar: <T extends {type: string}>(items: T[]) => T[];
-};
 
 // Group user-facing references with task guides without changing their URLs.
 const sidebarItemsGenerator: NonNullable<DocsOptions['sidebarItemsGenerator']> = async (args) => {
@@ -71,18 +67,16 @@ const sidebarItemsGenerator: NonNullable<DocsOptions['sidebarItemsGenerator']> =
     if (!page) throw new Error(`features/_category_.json: customProps.reference names a missing page: ${id}`);
     return page;
   });
-  const groupedItems = items.flatMap((item) => {
+  return items.flatMap((item) => {
     if (item === taskGuides) return categories;
     if (reference && item === pages[0]) return [{...taskGuides, label: reference.label, items: pages}];
     return pages.includes(item) ? [] : [item];
   });
-  // Source copies can carry an older changelog position. Apply the site order after grouping.
-  return placeChangelogInSidebar(groupedItems);
 };
 
 // Generate inspectable Markdown/HTML from the overlaid catalog before loading docs.
 require('./plugins/installation-pages.cjs').generateInstallationPages(path.resolve(__dirname, '..'));
-generateChangelogPages(path.resolve(__dirname, '..'));
+require('./plugins/changelog-pages.cjs').generateChangelogPages(path.resolve(__dirname, '..'));
 // The bar at the top about the newest release, from the newest changelog sections just generated (release-banner.cjs).
 // Each locale is its own build, so each build takes the text in its own language.
 const releaseBanner = hasDocs
