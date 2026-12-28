@@ -1,7 +1,7 @@
 schema = 1
 addon_id = "ac9_cloth_sim"
-addon_version = "0.7.0"
-build_id = "2024b86fadfbef8b519362e8577f4d5f59b36c788198c91f80698095c8f4a4f4"
+addon_version = "0.8.0"
+build_id = "bb3308454a37dcb465ab395929d9fbbfbd9d093aabf8dbec9459b1e2c7f5223d"
 
 [[documents]]
 id = "guide_blender"
@@ -317,7 +317,7 @@ sha256 = "b73b679d06cd08017a44a17ae3bbd292aba3a32a9ca4e36b37d1bcfa4ebef7bd"
 
 [[sources]]
 path = "core/boundary_connection.py"
-sha256 = "ee2120fe34e25cec982ae21df721952a9e4255878fc9e3576d5311449ca1da3d"
+sha256 = "32283a9266e5afe5963f63bf14bab69b0d624d7b16468814f1c29c22069b0e0a"
 
 [[sources]]
 path = "core/build_id.py"
@@ -353,7 +353,7 @@ sha256 = "1271d975a3a455f86e9c1e3a138e40aff2154da7de9e1e064d8103a2ca70b890"
 
 [[sources]]
 path = "core/draft.py"
-sha256 = "c3cbf93458e663548a3816d31e07e657040f9ec8a1db5482c45dcac76161e40a"
+sha256 = "7bce92d0d1a725cbac5cfee5d8fdabd6a1175a381729f1785c858030220efafe"
 
 [[sources]]
 path = "core/draft_mesh.py"
@@ -561,7 +561,7 @@ sha256 = "d18a64408201295d6d399afd63b3623d0044015e8d4edf6a9fd607eeb14b4554"
 
 [[sources]]
 path = "core/point_connection.py"
-sha256 = "97c07b036525089213a648bfc2f36e7edd469cf3e8ada147facb764f9bdbe64b"
+sha256 = "514590b1811c306c650b3ca181ee1f96396320a7e99e107487cbe3d07f6e7824"
 
 [[sources]]
 path = "core/prepare_plan.py"
@@ -2286,6 +2286,10 @@ sha256 = "05e038703e4a08ec295f0a70571e3b344f878e7785f765e96cebf8de239ae8fa"
 [[sources]]
 path = "tests/test_mirror_result.py"
 sha256 = "9e5fa3a88b8681fb5a1863863192aa49a71debfd288722640402d726a4fbea3b"
+
+[[sources]]
+path = "tests/test_mirrored_line_links.py"
+sha256 = "e2a47ab1276cd3cc47b21905ff029e84d4cc9e71b8d9f8bbb547f817e1920d57"
 
 [[sources]]
 path = "tests/test_missing_line_fold.py"

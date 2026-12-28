@@ -25,10 +25,10 @@ def position(pc,ref):
 def groups(pc,positions=None):
     from . import point_connection as PC
     pos=points(pc) if positions is None else positions
-    per={}
-    for ref in pos:
+    per={};C=np.array([pos['corner',e['id']] for e in pc['edges']])
+    for ref,q in pos.items():
         if ref[0]!='internal':continue
-        it=D.internal(pc,ref[1]);j=PC.corner(pc,it,ref[2])
+        it=D.internal(pc,ref[1]);j=PC.corner(pc,it,ref[2],q,C)
         if j is not None:per.setdefault(j,[]).append(ref)
     return [(('corner',pc['edges'][j]['id']),*refs) for j,refs in per.items()]
 

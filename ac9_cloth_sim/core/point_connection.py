@@ -11,6 +11,7 @@ import numpy as np
 _busy = 0
 EPS = 1e-5
 ROUND_EPS = 1e-4  # mm: two coordinates rounded by draft._r to four decimal places
+LINK_MM = 1e-3    # mm: a saved link holds only while its point is this close to its corner
 
 
 @contextmanager
@@ -23,12 +24,30 @@ def raw():
         _busy -= 1
 
 
-def corner(pc, it, k):
+def corner(pc, it, k, q=None, C=None):
+    """The outline corner point k of internal line it is linked to, or None. q, C: the point and the outline's corners
+    when the caller has them."""
     from . import draft as D, iline as IL
     links = it.get('boundary_nodes', {})
     if str(k) in links:
         value = links[str(k)]
-        return next((j for j, e in enumerate(pc['edges']) if e['id'] == value), None) if value else None
+        if not value:
+            return None                                  # detached
+        j = next((j for j, e in enumerate(pc['edges']) if e['id'] == value), None)
+        if j is not None:
+            if q is None:
+                N = IL.shape(it)[0]
+                if not 0 <= k < len(N):
+                    return None
+                q = N[k]
+            if np.linalg.norm(np.asarray(pc['edges'][j]['pts'][0], float) - q) <= LINK_MM:
+                return j
+            # Not its corner: a mirrored copy saved before 0.8.0 holds the ids of the piece it was copied from, whose
+            # outline runs the other way. It was linked, so the one corner the point is on (also of a line of many
+            # points, which offers no vertices to drag).
+            hits = np.flatnonzero(np.linalg.norm((D.corners(pc) if C is None else C) - q, axis=1) <= LINK_MM)
+            return int(hits[0]) if len(hits) == 1 else None
+        return None
     if not IL.editable(it) or it.get('kind') == 'baseline':
         return None
     N = IL.shape(it)[0]
@@ -42,6 +61,21 @@ def members(pc, j):
     from . import iline as IL
     return [(it['id'], k) for it in pc.get('internals', []) if IL.editable(it)
             for k in range(len(IL.shape(it)[0])) if corner(pc, it, k) == j]
+
+
+def relink(pc):
+    """After the outline was made again (a mirrored copy, Symmetrize): every saved link names the corner its point is
+    on now; a link to a corner that is no longer there goes. Detached points stay detached."""
+    for it in pc.get('internals', []):
+        links = it.get('boundary_nodes')
+        for key in [key for key, value in (links or {}).items() if value]:
+            j = corner(pc, it, int(key))
+            if j is None:
+                del links[key]
+            else:
+                links[key] = pc['edges'][j]['id']
+        if links is not None and not links:
+            del it['boundary_nodes']
 
 
 def detach(pc, lid, k):

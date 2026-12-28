@@ -20,7 +20,7 @@
 - **押せない理由**（種類）: ボタンがグレーのとき、ツールチップの下に Blender が「無効: 〈理由〉」と足して出す文（`poll_message_set`）。
   「無効:」は Blender 自身の文で表の外。どのボタンが理由を出す／出さないかは末尾の「部品の一覧」の列「押せない理由」。
 
-全 2893 行・訳あり 2892・未訳 1・印あり 2412（引き継ぎ 1869・新規 364・英語変更 47・訳変更 35・場所変更 277）・確認済み 570・検査の外 450・最後に変わった版が未公開 367
+全 2893 行・訳あり 2892・未訳 1・印あり 2412（引き継ぎ 1869・新規 364・英語変更 47・訳変更 35・場所変更 277）・確認済み 570・検査の外 450・最後に変わった版が未公開 0
 
 | 印 | 機能 | 種類 | 英語 | 日本語 | 使う場所 | 初めて見た日 | 最後に変わった日 | 初めて出た版 | 最後に変わった版 | 確認日 | 前の英語 | メモ |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -97,8 +97,8 @@
 | 引き継ぎ | button_ui.py | ツールチップ | Closes onto: click the piece the selected piece buttons onto (on the garment or the pattern). Its buttons get their holes there; two torso pieces are the front closure, closed last | 合わせる相手: 選んだピースをボタンで留める先のピースをクリックします（服か型紙）。ボタンの穴はそのピースに付きます。胴のピースどうしなら前の合わせで、最後に閉じます | AC9_OT_SimClosesOntoPick | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | button_ui.py | 画面の文 | Closes onto: click the piece {0} buttons onto | 合わせる相手: {0} をボタンで留める先のピースをクリック | button_ui.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | button_ui.py | 項目名 | Edge | 辺 | AC9_OT_SimButtonLineUp.edge | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 訳変更 | button_ui.py | ツールチップ | Fasten or unfasten the button (or the picked ones): Simulate then closes or opens the garment there | ボタン（または選んだボタン）を留める・外す。シミュレートでそこが閉じるか開きます | AC9_OT_SimButtonFasten | 2026-12-01 | 2026-12-24 | 0.5.0 以前 | 未公開 |  |  | 日本語の総点検（12/10） |
-| 新規 | button_ui.py | tip / 実行時の文 | Fasten the button (or the picked ones): the next Simulate closes the garment there | ボタン（または選んだボタン）を留めます。次のシミュレートで、そこが閉じます | button_ui.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 訳変更 | button_ui.py | ツールチップ | Fasten or unfasten the button (or the picked ones): Simulate then closes or opens the garment there | ボタン（または選んだボタン）を留める・外す。シミュレートでそこが閉じるか開きます | AC9_OT_SimButtonFasten | 2026-12-01 | 2026-12-24 | 0.5.0 以前 | 0.8.0 |  |  | 日本語の総点検（12/10） |
+| 新規 | button_ui.py | tip / 実行時の文 | Fasten the button (or the picked ones): the next Simulate closes the garment there | ボタン（または選んだボタン）を留めます。次のシミュレートで、そこが閉じます | button_ui.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | button_ui.py | ボタン名 | Fastened | 留めた | button_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | button_ui.py | 画面の文 | for show | 飾り（穴なし） | button_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | button_ui.py | ボタン名 | From BOM | BOM から | AC9_OT_SimButtonFromStitches / button_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -117,7 +117,7 @@
 | 引き継ぎ | button_ui.py | 押せない理由 / 画面の文 | No buttons in the BOM (short seams between internal lines of two pieces): use Line Up or Add Button | BOMにボタンがありません（2枚のピースの内部線どうしの短い縫い目）。並べる か ボタンを足す を使ってください | button_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・場所変更 | button_ui.py | 押せない理由 / 画面の文 | No buttons yet: Pattern > Fasteners (Add Button, Line Up, From BOM). | ボタンはまだありません: Pattern › 留め具（ボタンを足す・並べる・BOM から） | button_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | button_ui.py | ボタン名 | No Hole | 穴なし | AC9_OT_SimButtonNoHole / button_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | button_ui.py | 押せない理由 / 画面の文 | No hole already: Hole from Closes Onto gives it one again | もう穴なしです。「穴を自動に戻す」で穴を戻せます | button_ui.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 | 2026-12-22 |  |  |
+|  | button_ui.py | 押せない理由 / 画面の文 | No hole already: Hole from Closes Onto gives it one again | もう穴なしです。「穴を自動に戻す」で穴を戻せます | button_ui.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
 | 引き継ぎ | button_ui.py | 報告 | On its own piece the hole goes {0} or more from the button | 同じピースに置く穴は、ボタンから {0} 以上離します | button_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | button_ui.py | 画面の文 | On: {0} | 付いている所: {0} | button_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | button_ui.py | 画面の文 | own piece | 同じピース | button_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -138,7 +138,7 @@
 |  | button_ui.py | ツールチップ | The active button's hole from its piece's Closes onto again (a hole set by hand, or none, given back to it) | アクティブなボタンの穴を、ピースの「合わせる相手」から決め直します（クリックで置いた穴や「穴なし」を自動に戻します） | AC9_OT_SimButtonAutoHole | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | button_ui.py | ツールチップ | The buttons a BOM wrote as short seams (each button sewn to its hole, between internal lines of two pieces): a button and its hole at each, those seams turned off, the two pieces' Closes onto set to each other | BOM が短い縫い目として書いたボタン（2 枚のピースの内部線どうしで、ボタンと穴を縫ったもの）を読み、それぞれにボタンと穴を置きます。その縫い目はオフにし、2 枚の「合わせる相手」を互いに設定します | AC9_OT_SimButtonFromStitches | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | button_ui.py | ツールチップ | The selected piece closes onto nothing (its buttons' holes from Closes onto go; holes set by hand stay) | 選んだピースの合わせる相手を無しにします（相手から決めた穴は消え、クリックで置いた穴は残ります） | AC9_OT_SimClosesOntoClear | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 新規 | button_ui.py | tip / 実行時の文 | Unfasten the button (or the picked ones): the next Simulate opens the garment there | ボタン（または選んだボタン）を外します。次のシミュレートで、そこが開きます | button_ui.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | button_ui.py | tip / 実行時の文 | Unfasten the button (or the picked ones): the next Simulate opens the garment there | ボタン（または選んだボタン）を外します。次のシミュレートで、そこが開きます | button_ui.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | button_ui.py | ボタン名 | Unfastened | 外した | button_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | button_ui.py | ボタン名 | Use Object as Style | オブジェクトを種類にする | AC9_OT_SimButtonStyleFromObject | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | button_ui.py | 画面の文 | Your own button: | 自前のボタン: | button_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -160,7 +160,7 @@
 | 引き継ぎ | button_ui.py | 報告 | {0}: no button stitches | {0}: ボタンの縫い目がありません | button_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | button_ui.py | 画面の文 | {0}: {1} / {2}, closed {3:.0f}% | {0}: {1} / {2}、閉じた割合 {3:.0f}% | button_ui.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ・場所変更 | button_ui.py / diagnosis.py / operators.py / tool_tab.py / ui.py | 実行時の文 / 画面の文 | None | なし | button_ui.py / diagnosis.py / operators.py / tool_tab.py / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 訳変更・場所変更 | button_ui.py / draft_tool.py / dress.py / guide_edit.py / measure_tool.py / operators.py / piece_hide.py / pin_paint.py / placement.py / spread_ui.py / walk_ui.py | 押せない理由 / 画面の文 | No pattern yet: Import BOM, or draw a piece | 型紙がまだありません: BOM を読み込むか、ピースを描いてください | button_ui.py / draft_tool.py / dress.py / guide_edit.py / measure_tool.py / operators.py / piece_hide.py / pin_paint.py / placement.py / spread_ui.py / walk_ui.py | 2026-12-10 | 2026-12-24 | 0.7.0 | 未公開 |  |  |  |
+| 訳変更・場所変更 | button_ui.py / draft_tool.py / dress.py / guide_edit.py / measure_tool.py / operators.py / piece_hide.py / pin_paint.py / placement.py / spread_ui.py / walk_ui.py | 押せない理由 / 画面の文 | No pattern yet: Import BOM, or draw a piece | 型紙がまだありません: BOM を読み込むか、ピースを描いてください | button_ui.py / draft_tool.py / dress.py / guide_edit.py / measure_tool.py / operators.py / piece_hide.py / pin_paint.py / placement.py / spread_ui.py / walk_ui.py | 2026-12-10 | 2026-12-24 | 0.7.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・場所変更 | button_ui.py / draft_tool.py / properties.py | ツールチップ / 項目名 | Count | 個数 | AC9_OT_SimArrayPieces.count / AC9_OT_SimArraySettings.count / AC9_OT_SimButtonLineUp.count / Scene.ac9_button_count | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | button_ui.py / draft_tool.py / properties.py | ツールチップ / 項目名 | Spacing | 間隔 | AC9_OT_SimArrayPieces.step / AC9_OT_SimArraySettings.step / AC9_OT_SimButtonLineUp.spacing / Scene.ac9_button_spacing | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | button_ui.py / draft_tool.py / tool_tab.py / ui.py | 画面の文 | Shift+click: add / take out | Shift+クリック: 追加／外す | AC9_PT_ToolEdges / button_ui.py / draft_tool.py / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -177,30 +177,30 @@
 |  | copy_place.py | 次の一手 | Copy: click in the pattern view | 複製: 型紙ビューでクリック | copy_place.py | 2026-12-10 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 |  | copy_place.py | 次の一手 / 画面の文 | Copy: click in the pattern view to place; Esc / right click: cancel | 複製: 型紙ビューでクリックして配置 Esc / 右クリック: キャンセル | copy_place.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ・場所変更 | copy_place.py / messages.py | 報告 / 実行時の文 | Finish the current copy placement first | 先に複製の配置を完了してください | copy_place.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | core/arrays.py | 報告 | An array needs 2 pieces or more | 配列には 2 枚以上が要ります | core/arrays.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | core/arrays.py | 報告 | Set a row spacing to keep the new rows from overlapping | 追加する段が重なります。隣の段までの距離を入力してください | core/arrays.py | 2026-12-27 | 2026-12-27 | 未公開 | 未公開 |  |  |  |
-| 新規 | core/arrays.py | 報告 | {0}: a clone cannot be made an array: Unlink Clone first | {0}: クローンは配列にできません。先に「クローンの連動を切る」を押してください | core/arrays.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | core/arrays.py | 報告 | {0}: it is sewn to {1} mirrored: an array cannot follow it | {0}: {1} に裏返しで縫われているため、配列にできません | core/arrays.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | core/arrays.py | 報告 | {0}: it is sewn to {1}, a clone of the same group | {0}: 同じ組のクローン {1} に縫われています | core/arrays.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | core/arrays.py | 報告 | {0}: its line on {1} would leave {1} | {0}: {1} の上の線が {1} の外へ出ます | core/arrays.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | core/arrays.py | 報告 | {0}: the array would have no piece left | {0}: 配列にピースが残らなくなります | core/arrays.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | core/arrays.py / core/clones.py | 報告 | {0}: a piece of a left / right pair cannot be cloned | {0}: 左右のペアのピースはクローンにできません | core/arrays.py / core/clones.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規・場所変更 | core/arrays.py / draft_tool.py | 報告 | {0} is not in an array | {0} は配列に入っていません | core/arrays.py / draft_tool.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規 | core/arrays.py | 報告 | An array needs 2 pieces or more | 配列には 2 枚以上が要ります | core/arrays.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | core/arrays.py | 報告 | Set a row spacing to keep the new rows from overlapping | 追加する段が重なります。隣の段までの距離を入力してください | core/arrays.py | 2026-12-27 | 2026-12-27 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | core/arrays.py | 報告 | {0}: a clone cannot be made an array: Unlink Clone first | {0}: クローンは配列にできません。先に「クローンの連動を切る」を押してください | core/arrays.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | core/arrays.py | 報告 | {0}: it is sewn to {1} mirrored: an array cannot follow it | {0}: {1} に裏返しで縫われているため、配列にできません | core/arrays.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | core/arrays.py | 報告 | {0}: it is sewn to {1}, a clone of the same group | {0}: 同じ組のクローン {1} に縫われています | core/arrays.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | core/arrays.py | 報告 | {0}: its line on {1} would leave {1} | {0}: {1} の上の線が {1} の外へ出ます | core/arrays.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | core/arrays.py | 報告 | {0}: the array would have no piece left | {0}: 配列にピースが残らなくなります | core/arrays.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | core/arrays.py / core/clones.py | 報告 | {0}: a piece of a left / right pair cannot be cloned | {0}: 左右のペアのピースはクローンにできません | core/arrays.py / core/clones.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・場所変更 | core/arrays.py / draft_tool.py | 報告 | {0} is not in an array | {0} は配列に入っていません | core/arrays.py / draft_tool.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | core/blend.py | 報告 | the seam ends in the middle of an edge on {0}: no corner to blend across | 縫い目が {0} の辺の途中で終わっています。ブレンドする角がありません | core/blend.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/blend.py | 報告 | the seam is on an internal line | 内部線上の縫い目です | core/blend.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/bom_to_spec.py | 画面の文 | A renamed garment would be split or merged: {0} | 名前を変更した服が分割・統合されるため更新できません: {0} | core/bom_to_spec.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ・訳変更 | core/bom_to_spec.py | 画面の文 | BOM pattern or piece identity changed: {0}; use Import BOM instead | {0}: BOMの型紙かピースの対応が変わっています。「BOM を読み込む」を使ってください | core/bom_to_spec.py | 2026-12-01 | 2026-12-24 | 0.5.0 以前 | 未公開 |  |  |  |
-| 引き継ぎ・訳変更 | core/bom_to_spec.py | 画面の文 | BOM pieces changed; use Import BOM instead | BOMのピース構成が変わっています。「BOM を読み込む」を使ってください | core/bom_to_spec.py | 2026-12-01 | 2026-12-24 | 0.5.0 以前 | 未公開 |  |  |  |
+| 引き継ぎ・訳変更 | core/bom_to_spec.py | 画面の文 | BOM pattern or piece identity changed: {0}; use Import BOM instead | {0}: BOMの型紙かピースの対応が変わっています。「BOM を読み込む」を使ってください | core/bom_to_spec.py | 2026-12-01 | 2026-12-24 | 0.5.0 以前 | 0.8.0 |  |  |  |
+| 引き継ぎ・訳変更 | core/bom_to_spec.py | 画面の文 | BOM pieces changed; use Import BOM instead | BOMのピース構成が変わっています。「BOM を読み込む」を使ってください | core/bom_to_spec.py | 2026-12-01 | 2026-12-24 | 0.5.0 以前 | 0.8.0 |  |  |  |
 | 引き継ぎ | core/bom_to_spec.py | 画面の文 | BOM seam references are incompatible: {0} | BOMの縫い目の参照が一致しません: {0} | core/bom_to_spec.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 引き継ぎ・訳変更 | core/bom_to_spec.py | 画面の文 | BOM units changed; use Import BOM instead | BOMの単位が変わっています。「BOM を読み込む」を使ってください | core/bom_to_spec.py | 2026-12-01 | 2026-12-24 | 0.5.0 以前 | 未公開 |  |  |  |
+| 引き継ぎ・訳変更 | core/bom_to_spec.py | 画面の文 | BOM units changed; use Import BOM instead | BOMの単位が変わっています。「BOM を読み込む」を使ってください | core/bom_to_spec.py | 2026-12-01 | 2026-12-24 | 0.5.0 以前 | 0.8.0 |  |  |  |
 |  | core/bom_to_spec.py | 画面の文 | BOM update would remove seams with settings or references: {0} | 設定や参照のある縫い目が消えるため更新できません: {0} | core/bom_to_spec.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 |  | core/bom_to_spec.py | 画面の文 | Hand-made garment {0} ({1}) regrouped by the 3D drape | 自分で作った服のグループ {0}（{1}）を、着装の FBX のグループ分けに合わせて組み直しました | core/bom_to_spec.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 新規 | core/clones.py | 報告 | {0} and its clone {1} have different shapes: Unlink Clone first | {0} とクローンの {1} は、もう形が違います。先に「クローンの連動を切る」を実行してください | core/clones.py | 2026-12-25 | 2026-12-25 | 未公開 | 未公開 |  |  |  |
-| 新規 | core/clones.py | 報告 | {0} are clones of one another: edit one of them, the others follow | {0} はクローンどうしです。1 枚だけを直してください。ほかは同じ形になります | core/clones.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | core/clones.py | 報告 | {0} were edited together: the clones take {1}'s shape | {0} を一緒に直したため、クローンは {1} の形にそろえました | core/clones.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | core/clones.py | 報告 | {0}: line {1} of clone {2} has a seam or a fold on it: Unlink Clone first | {0}: クローン {2} の線 {1} に縫い目か折り目があります。先に「クローンの連動を切る」を押してください | core/clones.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 英語変更 | core/clones.py | 報告 | {0}: no longer a clone (not in the same AC9 Item as the others) | {0}: ほかのクローンと別の AC9 アイテムになったため、クローンの連動を切りました | core/clones.py | 2026-12-21 | 2026-12-25 | 未公開 | 未公開 |  | {0}: no longer a clone (moved to another AC9 Item) |  |
-| 新規・場所変更 | core/clones.py / tool_tab.py | tip / 報告 / 実行時の文 | {0} cannot be done on a clone: Unlink Clone first | {0}はクローンではできません。先に「クローンの連動を切る」を押してください | core/clones.py / tool_tab.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規 | core/clones.py | 報告 | {0} and its clone {1} have different shapes: Unlink Clone first | {0} とクローンの {1} は、もう形が違います。先に「クローンの連動を切る」を実行してください | core/clones.py | 2026-12-25 | 2026-12-25 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | core/clones.py | 報告 | {0} are clones of one another: edit one of them, the others follow | {0} はクローンどうしです。1 枚だけを直してください。ほかは同じ形になります | core/clones.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | core/clones.py | 報告 | {0} were edited together: the clones take {1}'s shape | {0} を一緒に直したため、クローンは {1} の形にそろえました | core/clones.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | core/clones.py | 報告 | {0}: line {1} of clone {2} has a seam or a fold on it: Unlink Clone first | {0}: クローン {2} の線 {1} に縫い目か折り目があります。先に「クローンの連動を切る」を押してください | core/clones.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 英語変更 | core/clones.py | 報告 | {0}: no longer a clone (not in the same AC9 Item as the others) | {0}: ほかのクローンと別の AC9 アイテムになったため、クローンの連動を切りました | core/clones.py | 2026-12-21 | 2026-12-25 | 0.8.0 | 0.8.0 |  | {0}: no longer a clone (moved to another AC9 Item) |  |
+| 新規・場所変更 | core/clones.py / tool_tab.py | tip / 報告 / 実行時の文 | {0} cannot be done on a clone: Unlink Clone first | {0}はクローンではできません。先に「クローンの連動を切る」を押してください | core/clones.py / tool_tab.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 |  | core/cut.py | 報告 | a saved interval crosses the cut and cannot retain its band; remove that setting before cutting | 帯（ゴム・縁取りなど）の範囲が切る線をまたいでいます。切る前にその設定を外してください | core/cut.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | core/cut.py | 報告 | a zipper crosses the cut; remove the zipper before cutting | ファスナーが切る線をまたいでいます。切る前にファスナーを外してください | core/cut.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | core/cut.py | 報告 | cut along an open line drawn from outline to outline, not a closed shape | 閉じた形ではなく、外周から外周へ引いた開いた線で切ってください | core/cut.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -221,7 +221,7 @@
 | 引き継ぎ | core/dart.py | 報告 | the new place is on the dart itself | 移動先がダーツ自体に重なっています | core/dart.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/dart.py | 報告 | the new place is too close to a corner | 移動先が角に近すぎます | core/dart.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/dart.py | 報告 | {0} is not a dart of {1} | {0} は {1} のダーツではありません | core/dart.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・場所変更 | core/dart.py / tool_tab.py | tip / 報告 / 実行時の文 | A dart | ダーツの操作 | core/dart.py / tool_tab.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | core/dart.py / tool_tab.py | tip / 報告 / 実行時の文 | A dart | ダーツの操作 | core/dart.py / tool_tab.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | core/draft.py | 報告 | a closed shape has no parallel line | 閉じた図形には平行な線を引けません | core/draft.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/draft.py | 報告 | a scale must be above 0 | 拡縮の倍率は 0 より大きくしてください | core/draft.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/draft.py | 報告 | an ellipse needs a width and a height | 楕円には幅と高さが必要です | core/draft.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -283,15 +283,15 @@
 | 引き継ぎ | core/extend.py | 報告 | {0}: the whole outline cannot be retained inside its translated copy | {0}: 外周全体の移動では元の外周を内部に残せません | core/extend.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/extend.py / core/parallel_curve.py | 報告 | The curve cannot be checked at the saved precision | 保存精度で曲線の交差を判定できません | core/extend.py / core/parallel_curve.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/extend.py / draft_tool.py | 報告 | Select an outline edge to extend | 延長する外周辺を選択してください | core/extend.py / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・場所変更 | core/extend.py / tool_tab.py | tip / 報告 / 実行時の文 | Extending an edge | 辺の延長 | core/extend.py / tool_tab.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | core/extend.py / tool_tab.py | tip / 報告 / 実行時の文 | Extending an edge | 辺の延長 | core/extend.py / tool_tab.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | core/fabric.py | 報告 | the default fabric: make another one the default first | 既定の生地です。先に他の生地を既定にしてください | core/fabric.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/iline.py | 報告 | that part of the line is straight: C curves it | その部分は直線です。C で曲線にできます | core/iline.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/iline.py | 報告 | this closed line has no points to edit: draw it again with the Ellipse or Rectangle tool | この閉じた線には編集できる点がありません。「楕円」か「四角」で描き直してください | core/iline.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/iline.py | 報告 | too close to a point of the line | 線の点に近すぎます | core/iline.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 英語変更・場所変更 | core/iline.py / tool_tab.py | tip / 報告 / 実行時の文 | a line keeps at least 2 points: right-click the line and choose {0} to delete it | 線には点を 2 つ以上残します。線ごと消すには、線を右クリックして「{0}」を選んでください | core/iline.py / tool_tab.py | 2026-12-01 | 2026-12-08 | 0.7.0 | 0.7.0 |  | a line keeps at least 2 points: X on the line removes it |  |
 | 引き継ぎ・場所変更 | core/iline.py / tool_tab.py | tip / 報告 / 実行時の文 | a line keeps at least 3 points | 線には点を 3 つ以上残します | core/iline.py / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | core/line_notch.py | 報告 | a grain line takes no notch | 地の目線には合印を付けられません | core/line_notch.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | core/line_notch.py | 報告 | a notch on a line goes at least {0} mm from its ends | 線の合印は、線の端から {0} mm 以上離して付けます | core/line_notch.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規 | core/line_notch.py | 報告 | a grain line takes no notch | 地の目線には合印を付けられません | core/line_notch.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | core/line_notch.py | 報告 | a notch on a line goes at least {0} mm from its ends | 線の合印は、線の端から {0} mm 以上離して付けます | core/line_notch.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | core/material_frame.py | 報告 | {0}: the pattern and cloth have different material references | {0}: 型紙と布の対応情報が一致しません | core/material_frame.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 |  | core/material_frame.py | 報告 | {0}: the pattern-to-cloth correspondence is unverified; previous shape kept. Back to Adjusted Shape, then Update 3D | {0}: 型紙と布の対応を確かめられないため、形は前のままにしました。「調整した形に戻す」→「3D を更新」の順に押してください | core/material_frame.py | 2026-12-01 | 2026-12-10 | 0.6.0 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | core/material_frame.py | 報告 | {0}: the saved material reference cannot be verified; previous shape kept | {0}: 保存された型紙と布の対応を確認できません。以前の形を保持します | core/material_frame.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
@@ -301,9 +301,9 @@
 | 引き継ぎ | core/parallel_curve.py | 報告 | no parallel line fits inside the outline | 外周の内側に収まる平行線を作れません | core/parallel_curve.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | core/parallel_curve.py | 報告 | that line bends too tightly for a parallel curve | 線の曲がりが急すぎるため、平行な曲線を作れません | core/parallel_curve.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | core/prepare_plan.py | 報告 | No placed pieces to simulate | シミュレーションする配置済みピースがありません | core/prepare_plan.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | core/preset.py | 報告 | This item preset was saved by a newer version of the add-on | このアイテムのプリセットは、新しい版のアドオンで保存されています | core/preset.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | core/preset.py / messages.py / preset_ops.py | 報告 / 実行時の文 | This file holds no item preset | このファイルにはアイテムのプリセットがありません | core/preset.py / messages.py / preset_ops.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | core/preset.py / preset_ops.py | 報告 / 押せない理由 / 画面の文 | Select the pieces to save | 保存するピースを選んでください | core/preset.py / preset_ops.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規 | core/preset.py | 報告 | This item preset was saved by a newer version of the add-on | このアイテムのプリセットは、新しい版のアドオンで保存されています | core/preset.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | core/preset.py / messages.py / preset_ops.py | 報告 / 実行時の文 | This file holds no item preset | このファイルにはアイテムのプリセットがありません | core/preset.py / messages.py / preset_ops.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | core/preset.py / preset_ops.py | 報告 / 押せない理由 / 画面の文 | Select the pieces to save | 保存するピースを選んでください | core/preset.py / preset_ops.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | core/seam_checks.py | 画面の文 | If that is meant (gathered or eased), switch it on | ギャザーやいせなど意図したものなら、オンにしてください | core/seam_checks.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | core/seam_checks.py | 画面の文 | If they are sewn (a pocket sitting off the body), switch it on | 縫われているもの（身頃から浮いたポケットなど）なら、オンにしてください | core/seam_checks.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | core/seam_checks.py | 画面の文 | Its two sides are {0:.1f} mm apart on the 3D drape, so it came in switched off | FBX の上で両側が {0:.1f} mm 離れていたので、オフで取り込みました | core/seam_checks.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
@@ -325,7 +325,7 @@
 | 引き継ぎ | core/svg_in.py | 報告 | bad path data near: {0} | パスのデータが読めません: {0} | core/svg_in.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/svg_in.py | 報告 | no piece outline found (a closed line of at least 2 x 2 cm) | ピースの外周が見つかりません（2 × 2 cm 以上の閉じた線） | core/svg_in.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | core/svg_in.py | 報告 | not an SVG file: {0} | SVG ファイルではありません: {0} | core/svg_in.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | core/transfer.py | 報告 | {0}: an internal check stopped the 3D update (cloth that should not move moved {1} mm); undo with Ctrl+Z, or select the piece and Back to Adjusted Shape | {0}: 内部の点検で 3D への反映を止めました（動かないはずの布が {1} mm 動きました）。Ctrl+Z で戻すか、ピースを選んで「調整した形に戻す」を押してください | core/transfer.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 |  |  |  |
+| 新規 | core/transfer.py | 報告 | {0}: an internal check stopped the 3D update (cloth that should not move moved {1} mm); undo with Ctrl+Z, or select the piece and Back to Adjusted Shape | {0}: 内部の点検で 3D への反映を止めました（動かないはずの布が {1} mm 動きました）。Ctrl+Z で戻すか、ピースを選んで「調整した形に戻す」を押してください | core/transfer.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | core/transfer.py | 報告 | {0}: the edit would lay cloth flat to nothing ({1} triangles) | {0}: この編集では布が潰れます（三角形 {1} 個） | core/transfer.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dart_ui.py | 報告 | ({0} mark(s) moved off its mouth) | （{0} 個の印を口から外しました） | dart_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dart_ui.py | 画面の文 | , turn {0} | 、{0} を回す | dart_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -352,7 +352,7 @@
 | 引き継ぎ | dart_ui.py | ツールチップ | Shift: move the apex with the mouth (off: the apex stays, the dart leans) | Shift: 口と一緒に先端も動かします（オフ: 先端は動かず、ダーツが傾きます） | AC9_OT_SimMoveDart.apex_follows / dart_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dart_ui.py | 選択肢 | Shorter Side | 短い側 | AC9_OT_SimMoveDart.side | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dart_ui.py | ツールチップ | Slide the dart along its own line (the outline does not turn) | ダーツを自身の線に沿ってスライドします（外周は回りません） | AC9_OT_SimMoveDart.mode | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | dart_ui.py | 報告 | The dart's mouth on {0} was not trued: adjust its corners by hand | {0} のダーツの口は整えられませんでした。角を手で直してください | dart_ui.py | 2026-12-23 | 2026-12-23 | 未公開 | 未公開 | 2026-12-23 |  |  |
+|  | dart_ui.py | 報告 | The dart's mouth on {0} was not trued: adjust its corners by hand | {0} のダーツの口は整えられませんでした。角を手で直してください | dart_ui.py | 2026-12-23 | 2026-12-23 | 0.8.0 | 0.8.0 | 2026-12-23 |  |  |
 | 引き継ぎ | dart_ui.py | 報告 | Too long for the piece: {0} mm | ピースに収まらないため {0} mm に縮めます | dart_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dart_ui.py | ボタン名 | True Mouth | ダーツ口を整える | AC9_OT_SimCloseDart | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dart_ui.py | 画面の文 | True Mouth ({0:.0f} deg) | ダーツ口を整える（{0:.0f}°） | dart_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -445,31 +445,31 @@
 |  | display_settings.py / silhouette.py | 実行時の文 / 押せない理由 / 画面の文 | Use the pattern view to move silhouettes | シルエットは型紙ビューで動かします | display_settings.py / silhouette.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | display_settings.py / ui.py | パネル名 / 実行時の文 / 項目名 | Pattern | 型紙 | AC9_PT_SimDraft / AC9_PT_SimOverlays / display_settings.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | display_settings.py / ui.py | 実行時の文 / 選択肢 / 項目名 | Seams | 縫い目 | AC9_PT_SimLists / AC9_PT_SimOverlays / display_settings.py / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | display_state.py | 画面の文 | No 3D shape was made for: {0} | 3D の形を作れなかったピース: {0} | display_state.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_state.py | 画面の文 | The 3D shape could not be made: {0} | 3D の形を作れませんでした: {0} | display_state.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_state.py | 画面の文 | The result does not match the pieces: its shape was kept, not rebuilt | 結果がピースと対応していないため、形はそのままにしました | display_state.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | 画面の文 | 0 px: show every cross-line | 0 px：すべての横線を表示 | display_style.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | 画面の文 | 3D Seams | 3D縫い目 | display_style.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | 画面の文 | Blender Theme | Blender全体のテーマ | display_style.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | 項目名 | Cross-Line Spacing (px) | 横線の間隔（px） | display_style.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | ボタン名 | Dark | ダーク | display_style.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | 項目名 | Darkness | 濃さ | display_style.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | パネル名 | Display Settings | 表示設定 | AC9_PT_DisplayTrial | 2026-12-19 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | ボタン名 | Light | ライト | display_style.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | 項目名 | Line Width (px) | 線の太さ（px） | display_style.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | 項目名 | Over Pattern Pieces | 型紙の上にも表示 | display_style.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | 項目名 | Piece Name Size | ピース名の大きさ | display_style.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | ボタン名 | Reference Silhouette Ordering | 参照シルエットの重なり順 | AC9_OT_DisplaySilhouetteInfo | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | ボタン名 | Reset Display Settings | 表示調整を初期値に戻す | AC9_OT_DisplayTrialReset | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | ツールチップ | Reset the five AC9 display settings. Leave the Blender theme unchanged | AC9の表示調整5項目を初期値に戻します。Blenderのテーマは変えません | AC9_OT_DisplayTrialReset | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | 画面の文 | Selected seams show every cross-line | 選択中の縫い目はすべて表示 | display_style.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | 画面の文 | Silhouette | シルエット | display_style.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | ツールチップ | Switch all of Blender to its standard Dark or Light theme, replacing the current theme colors | Blender全体を標準のダークまたはライトに切り替えます。現在のテーマの配色は置き換わります | AC9_OT_DisplayTheme | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | ボタン名 | Switch Blender Theme | Blenderの標準テーマを切り替える | AC9_OT_DisplayTheme | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | 画面の文 | The add-on preferences are unavailable | アドオンの設定を読み込めません | AC9_PT_DisplayTrial / display_style.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | tip | The reference silhouette is drawn behind the pattern pieces | 参照シルエットを型紙の後ろに表示しています | display_style.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | display_style.py | tip / 実行時の文 | The reference silhouette is drawn over the pattern pieces | 参照シルエットを型紙の上に重ねて表示しています | display_style.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規・場所変更 | display_style.py / messages.py | 報告 / 実行時の文 | The standard Blender theme was not found | Blenderの標準テーマが見つかりません | display_style.py / messages.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規 | display_state.py | 画面の文 | No 3D shape was made for: {0} | 3D の形を作れなかったピース: {0} | display_state.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_state.py | 画面の文 | The 3D shape could not be made: {0} | 3D の形を作れませんでした: {0} | display_state.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_state.py | 画面の文 | The result does not match the pieces: its shape was kept, not rebuilt | 結果がピースと対応していないため、形はそのままにしました | display_state.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | 画面の文 | 0 px: show every cross-line | 0 px：すべての横線を表示 | display_style.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | 画面の文 | 3D Seams | 3D縫い目 | display_style.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | 画面の文 | Blender Theme | Blender全体のテーマ | display_style.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | 項目名 | Cross-Line Spacing (px) | 横線の間隔（px） | display_style.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | ボタン名 | Dark | ダーク | display_style.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | 項目名 | Darkness | 濃さ | display_style.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | パネル名 | Display Settings | 表示設定 | AC9_PT_DisplayTrial | 2026-12-19 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | ボタン名 | Light | ライト | display_style.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | 項目名 | Line Width (px) | 線の太さ（px） | display_style.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | 項目名 | Over Pattern Pieces | 型紙の上にも表示 | display_style.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | 項目名 | Piece Name Size | ピース名の大きさ | display_style.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | ボタン名 | Reference Silhouette Ordering | 参照シルエットの重なり順 | AC9_OT_DisplaySilhouetteInfo | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | ボタン名 | Reset Display Settings | 表示調整を初期値に戻す | AC9_OT_DisplayTrialReset | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | ツールチップ | Reset the five AC9 display settings. Leave the Blender theme unchanged | AC9の表示調整5項目を初期値に戻します。Blenderのテーマは変えません | AC9_OT_DisplayTrialReset | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | 画面の文 | Selected seams show every cross-line | 選択中の縫い目はすべて表示 | display_style.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | 画面の文 | Silhouette | シルエット | display_style.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | ツールチップ | Switch all of Blender to its standard Dark or Light theme, replacing the current theme colors | Blender全体を標準のダークまたはライトに切り替えます。現在のテーマの配色は置き換わります | AC9_OT_DisplayTheme | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | ボタン名 | Switch Blender Theme | Blenderの標準テーマを切り替える | AC9_OT_DisplayTheme | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | 画面の文 | The add-on preferences are unavailable | アドオンの設定を読み込めません | AC9_PT_DisplayTrial / display_style.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | tip | The reference silhouette is drawn behind the pattern pieces | 参照シルエットを型紙の後ろに表示しています | display_style.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | display_style.py | tip / 実行時の文 | The reference silhouette is drawn over the pattern pieces | 参照シルエットを型紙の上に重ねて表示しています | display_style.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・場所変更 | display_style.py / messages.py | 報告 / 実行時の文 | The standard Blender theme was not found | Blenderの標準テーマが見つかりません | display_style.py / messages.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | distribution.py | 報告 | Allow Online Access in Blender Preferences to install the runtime | 物理エンジンの導入にはBlenderの設定でオンラインアクセスを許可してください | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | distribution.py | 報告 | Another extension operation is in progress | ほかの拡張機能の操作が終わるまでお待ちください | distribution.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | distribution.py | ボタン名 | Cancel Repair | 復旧を中止 | AC9_OT_RuntimeCancel | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -497,7 +497,7 @@
 | 引き継ぎ・訳変更 | distribution.py | 報告 | This build does not use a separate runtime | このバージョンの物理エンジンは別配布ではありません | distribution.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 |  |  |  |
 | 新規 | distribution.py | 実行時の文 / 画面の文 | You can close Preferences and start working. | プリファレンスを閉じて作業を始められます。 | distribution.py | 2026-12-12 | 2026-12-12 | 0.7.0 | 0.7.0 |  |  |  |
 | 新規 | distribution.py | 実行時の文 | You can create patterns and place pieces while preparation continues. | 準備中も型紙作成・配置は続けられます。 | distribution.py | 2026-12-12 | 2026-12-12 | 0.7.0 | 0.7.0 |  |  |  |
-| 新規 | distribution.py | 報告 | {0} {1} instead of {2} | {0} {2} → {1} | distribution.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | distribution.py | 報告 | {0} {1} instead of {2} | {0} {2} → {1} | distribution.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 新規・場所変更 | distribution.py / dress.py | 実行時の文 / 押せない理由 / 画面の文 | Simulation becomes available when preparation finishes. | 準備が終わるとシミュレーションできます。 | distribution.py / dress.py | 2026-12-12 | 2026-12-12 | 0.7.0 | 0.7.0 |  |  |  |
 | 引き継ぎ・場所変更 | distribution.py / messages.py | 報告 / 実行時の文 | Split installation requires an extension repository | 拡張機能のリポジトリから導入してください | distribution.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | ({0} items) | （{0} 個） | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -525,9 +525,9 @@
 | 引き継ぎ | draft_tool.py | ボタン名 | AC9 | （英語のまま） | AC9_MT_SimContext | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ボタン名 | AC9 Context Menu | AC9 コンテキストメニュー | AC9_OT_SimContextMenu | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ボタン名 | AC9 Context Menu Item | AC9 コンテキストメニューの項目 | AC9_OT_SimContextDo | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 英語変更・場所変更 | draft_tool.py | 実行時の文 | Add a corner on the edge (seams stay where they are) | 辺に角を足します（縫い目の位置は変わりません） | draft_tool.py | 2026-12-01 | 2026-12-24 | 未公開 | 未公開 |  | Add a corner on the edge under the cursor (seams stay where they are) |  |
-| 英語変更・場所変更 | draft_tool.py | 実行時の文 | Add a point on the internal line | 内部線に点を足します | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  | Add a point on the internal line under the cursor |  |
-| 新規 | draft_tool.py | ツールチップ | Add an empty AC9 Item and show it in Properties > Tool, where it is named. The pieces you draw next join it. With no pattern yet, this starts one | 空の AC9 アイテムを足し、プロパティ > ツールに表示します（名前はそこで付けます）。次に描いたピースはここに入ります。型紙がまだ無ければ、型紙を始めます | AC9_OT_SimNewPattern | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 英語変更・場所変更 | draft_tool.py | 実行時の文 | Add a corner on the edge (seams stay where they are) | 辺に角を足します（縫い目の位置は変わりません） | draft_tool.py | 2026-12-01 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Add a corner on the edge under the cursor (seams stay where they are) |  |
+| 英語変更・場所変更 | draft_tool.py | 実行時の文 | Add a point on the internal line | 内部線に点を足します | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Add a point on the internal line under the cursor |  |
+| 新規 | draft_tool.py | ツールチップ | Add an empty AC9 Item and show it in Properties > Tool, where it is named. The pieces you draw next join it. With no pattern yet, this starts one | 空の AC9 アイテムを足し、プロパティ > ツールに表示します（名前はそこで付けます）。次に描いたピースはここに入ります。型紙がまだ無ければ、型紙を始めます | AC9_OT_SimNewPattern | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Add fabric along selected outline edges and retain their original paths as internal lines | 選択した外周辺を延長し、元の辺を内部線として残します | AC9_OT_SimExtendOutline | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | draft_tool.py | ツールチップ / 実行時の文 | Add internal lines parallel to the outline edge or the internal line under the cursor (or the picked edges: edges next to each other give one line). The dialog asks how far and how many first | カーソルの下の外周の辺か内部線（または選んだ辺。隣り合う辺は 1 本の線になります）に平行な内部線を足します。先に小窓で距離と本数を聞きます | AC9_OT_SimParallelLine / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Added line {0} on {1} | {1} に線 {0} を追加しました | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -535,48 +535,48 @@
 | 引き継ぎ | draft_tool.py | 報告 | Added piece {0} | ピース {0} を追加しました | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Added piece {0} from {1} on {2} | {2} の {1} からピース {0} を作りました | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Added {0} mirrored ({1}), {2} seams | ミラーコピーを {0} 枚（{1}）、縫い目 {2} 本 | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規 | draft_tool.py | 報告 | All {0} piece(s) with read-in points | 読み込んだ点のあるピース全部（{0} 枚） | draft_tool.py | 2026-12-25 | 2026-12-25 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | 報告 | All {0} piece(s) with read-in points | 読み込んだ点のあるピース全部（{0} 枚） | draft_tool.py | 2026-12-25 | 2026-12-25 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | along {0} | {0} 方向 | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | and its seam(s) {0} | と縫い目 {0} | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | draft_tool.py | ボタン名 | Apply / Cancel | 確定 / キャンセル | AC9_OT_EditParameterAction | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 新規 | draft_tool.py | 報告 | Array: {0} added, {1} deleted | 配列: {0} 枚を足し、{1} 枚を消しました | draft_tool.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | 報告 | Array: {0} added, {1} deleted | 配列: {0} 枚を足し、{1} 枚を消しました | draft_tool.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 項目名 | At | 変える所 | AC9_OT_SimMatchLength.end | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 項目名 | Axis | 軸 | AC9_OT_SimExtendOutline.axis | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 選択肢 | Both | 両方 | AC9_OT_SimPatternScale.axis | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 項目名 | Both Sides | 両側 | AC9_OT_SimParallelLine.both | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | Cannot apply | 反映できません | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 項目名 | Change | 変更 | AC9_OT_SimMatchLength.side | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | ツールチップ / 実行時の文 | Change an existing array's count and spacing and preview what will be added, removed or moved | 配列の枚数と間隔を変更し、追加・削除・移動をプレビューします | AC9_OT_SimArraySettings / draft_tool.py | 2026-12-28 | 2026-12-28 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | ツールチップ / 実行時の文 | Change an existing array's count and spacing and preview what will be added, removed or moved | 配列の枚数と間隔を変更し、追加・削除・移動をプレビューします | AC9_OT_SimArraySettings / draft_tool.py | 2026-12-28 | 2026-12-28 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Change side A to fit side B | A 側を B 側に合わせて変えます | AC9_OT_SimMatchLength.side | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Change side B to fit side A | B 側を A 側に合わせて変えます | AC9_OT_SimMatchLength.side | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Change the side at its end | その側を終点で変えます | AC9_OT_SimMatchLength.end | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Change the side at its start | その側を始点で変えます | AC9_OT_SimMatchLength.end | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 訳変更 | draft_tool.py | 画面の文 | click on a piece: point (snaps to the outline: a cut line for Slash & Spread) Enter: finish click the first point: close (a shape) Shift: 15 degree steps Ctrl: no snap type a length Backspace: undo point Esc / right click: cancel | ピースの上をクリック: 点（外周にスナップ: 切り開きの切り線） Enter: 完了 最初の点をクリック: 閉じる（図形） Shift: 15° 刻み Ctrl: スナップなし 長さを入力 Backspace: 点を消す Esc / 右クリック: キャンセル | draft_tool.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 |  |  | 日本語の総点検（12/10） |
-| 新規 | draft_tool.py | ツールチップ | Click to select whole pieces and internal lines. Shift-click to add. Drag in empty space for a box selection. Move (G), rotate (R) or scale (S) the selection together. Scaling uses the center of the selection. Shift+D copies pieces. F2 renames a piece. To move corners, edges or the points of a line, switch to Edit Pieces. | ピース全体や内部線をクリックで選びます。 Shiftを押しながらクリックで追加。空いた所からドラッグで範囲選択。 選んだ物をまとめて移動（G）、回転（R）、拡大縮小（S）します。 拡大縮小の中心は選んだ物の中央です。 Shift+Dでピースを複製できます。F2で名前を変更できます。 角・辺・線の点を動かすときは「ピース編集」に切り替えます。 | AC9_WT_TransformPattern | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | ツールチップ | Click to select whole pieces and internal lines. Shift-click to add. Drag in empty space for a box selection. Move (G), rotate (R) or scale (S) the selection together. Scaling uses the center of the selection. Shift+D copies pieces. F2 renames a piece. To move corners, edges or the points of a line, switch to Edit Pieces. | ピース全体や内部線をクリックで選びます。 Shiftを押しながらクリックで追加。空いた所からドラッグで範囲選択。 選んだ物をまとめて移動（G）、回転（R）、拡大縮小（S）します。 拡大縮小の中心は選んだ物の中央です。 Shift+Dでピースを複製できます。F2で名前を変更できます。 角・辺・線の点を動かすときは「ピース編集」に切り替えます。 | AC9_WT_TransformPattern | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 |  |  |  |
 | 訳変更 | draft_tool.py | 画面の文 | click: corner click the first corner / Enter: close Shift: 15 degree steps Ctrl: no snap type a length: side Backspace: undo corner Esc / right click: cancel | クリック: 角 最初の角をクリック / Enter: 閉じる Shift: 15° 刻み Ctrl: スナップなし 長さを入力: 辺 Backspace: 角を消す Esc / 右クリック: キャンセル | draft_tool.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 |  |  | 日本語の総点検（12/10） |
 | 引き継ぎ | draft_tool.py | ボタン名 | Clone as Pattern | 型紙として複製 | AC9_OT_SimCloneShape | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 選択肢 | Connect corners | 角をつなぐ | AC9_OT_SimExtendOutline.join | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ボタン名 | Convert to Hole | 穴に変換 | AC9_OT_SimCutOut | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Copied {0} ({1}), {2} seams | {0} 枚を複製（{1}）、縫い目 {2} 本 | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・場所変更 | draft_tool.py | ツールチップ / 実行時の文 | Copy each selected piece as a clone: the copy keeps the same shape as its original, and editing either one edits both (not mirrored). Click in the pattern view to place. Unlink Clone makes it an ordinary piece | 選んだピースをクローンとして写します。写しは元と同じ形のまま連動し、どちらを直しても両方が変わります（左右反転はしません）。型紙ビューをクリックして置きます。「クローンの連動を切る」で普通のピースに戻ります | AC9_OT_SimClonePieces / draft_tool.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 英語変更 | draft_tool.py | ツールチップ / 実行時の文 | Copy selected pieces with the seams, buttons and other parts held between them; click in the pattern view to place. Esc or right click cancels the copy. Copies are independent; a copy of a placed piece shows over it in 3D, moved outside it as Move Outside does | 選んだピースを、その間の縫い目・ボタンなどと一緒に複製し、型紙ビューでクリックして配置します。Esc・右クリックでキャンセルします。コピーは独立します。配置済みのピースのコピーは、3Dで元のピースの上に出て、「外側へ重ねる」と同じように外側へずらします | AC9_OT_SimDuplicatePieces / draft_tool.py | 2026-12-01 | 2026-12-28 | 未公開 | 未公開 |  | Copy selected pieces with the seams, buttons, zippers and other parts held between them; click in the pattern view to place. Esc or right click cancels the copy. Copies are independent; a copy of a placed piece shows over it in 3D, moved outside it as Move Outside does | 日本語の総点検（12/10） |
+| 新規・場所変更 | draft_tool.py | ツールチップ / 実行時の文 | Copy each selected piece as a clone: the copy keeps the same shape as its original, and editing either one edits both (not mirrored). Click in the pattern view to place. Unlink Clone makes it an ordinary piece | 選んだピースをクローンとして写します。写しは元と同じ形のまま連動し、どちらを直しても両方が変わります（左右反転はしません）。型紙ビューをクリックして置きます。「クローンの連動を切る」で普通のピースに戻ります | AC9_OT_SimClonePieces / draft_tool.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 英語変更 | draft_tool.py | ツールチップ / 実行時の文 | Copy selected pieces with the seams, buttons and other parts held between them; click in the pattern view to place. Esc or right click cancels the copy. Copies are independent; a copy of a placed piece shows over it in 3D, moved outside it as Move Outside does | 選んだピースを、その間の縫い目・ボタンなどと一緒に複製し、型紙ビューでクリックして配置します。Esc・右クリックでキャンセルします。コピーは独立します。配置済みのピースのコピーは、3Dで元のピースの上に出て、「外側へ重ねる」と同じように外側へずらします | AC9_OT_SimDuplicatePieces / draft_tool.py | 2026-12-01 | 2026-12-28 | 0.8.0 | 0.8.0 |  | Copy selected pieces with the seams, buttons, zippers and other parts held between them; click in the pattern view to place. Esc or right click cancels the copy. Copies are independent; a copy of a placed piece shows over it in 3D, moved outside it as Move Outside does | 日本語の総点検（12/10） |
 | 場所変更 | draft_tool.py | ツールチップ / 実行時の文 | Copy the closed internal shape as a pattern piece; move the pointer into the pattern view and click to place. Esc or right click cancels the copy. The source shape stays | 閉じた内部図形を型紙として複製します。マウスを型紙ビューへ移し、クリックして配置します。Esc・右クリックでキャンセルします。元の図形は残ります | AC9_OT_SimCloneShape / draft_tool.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 |  |  | 日本語の総点検（12/10） |
 | 引き継ぎ | draft_tool.py | 項目名 | Corner treatment | 角の処理 | AC9_OT_SimExtendOutline.join | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 実行時の文 / 画面の文 | Corners: {0} | 角: {0} 個 | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Could not read the DXF: {0} | DXF を読めませんでした: {0} | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Could not read the SVG: {0} | SVG を読めませんでした: {0} | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | tip / 実行時の文 | Cut the closed internal line out of the piece as a hole (no cloth inside it). Its mirror on the pair and across the center line follows | 閉じた内部線の内側をくり抜いて、布のない穴にします。ペアや中心線の反対側の線も一緒に変わります | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | tip / 実行時の文 | Cut the closed internal line out of the piece as a hole (no cloth inside it). Its mirror on the pair and across the center line follows | 閉じた内部線の内側をくり抜いて、布のない穴にします。ペアや中心線の反対側の線も一緒に変わります | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Cut the closed internal shape out of the piece as a hole (no cloth inside it), or fill the hole again. Its mirror on the twin and across the center line follow | 閉じた内部の図形をピースから穴としてくり抜きます（中に布は無くなります）。もう一度押すと穴を戻します。ペアと中心線の向こうのミラーの図形も同じになります | AC9_OT_SimCutOut | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ボタン名 | Delete Internal Line | 内部線を削除 | AC9_OT_SimDeleteInternal | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 英語変更 | draft_tool.py | tip / 実行時の文 | Delete the internal line, with the seams sewn along it and its folds | 内部線を、その線の縫い目と折りの設定ごと削除します | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  | Delete the internal line under the cursor, with the seams sewn along it and its folds |  |
-| 英語変更 | draft_tool.py | tip / 実行時の文 | Delete the notch | 合印を削除します | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  | Delete the notch under the cursor |  |
+| 英語変更 | draft_tool.py | tip / 実行時の文 | Delete the internal line, with the seams sewn along it and its folds | 内部線を、その線の縫い目と折りの設定ごと削除します | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Delete the internal line under the cursor, with the seams sewn along it and its folds |  |
+| 英語変更 | draft_tool.py | tip / 実行時の文 | Delete the notch | 合印を削除します | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Delete the notch under the cursor |  |
 | 引き継ぎ・場所変更 | draft_tool.py | ツールチップ / 実行時の文 | Delete the picked internal lines, with the seams sewn along them and their folds | 選択した内部線を、それに沿って縫った縫い目と折りとともに削除します（複数可） | AC9_OT_SimDeleteInternal / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 英語変更 | draft_tool.py | tip / 実行時の文 | Delete the point of the internal line; the rest of the line stays | 内部線の点を削除します。線の残りはそのままです | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  | Delete the point of the internal line under the cursor; the rest of the line stays |  |
+| 英語変更 | draft_tool.py | tip / 実行時の文 | Delete the point of the internal line; the rest of the line stays | 内部線の点を削除します。線の残りはそのままです | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Delete the point of the internal line under the cursor; the rest of the line stays |  |
 | 引き継ぎ・場所変更 | draft_tool.py | ツールチップ / 実行時の文 | Delete the selected pattern pieces, with their seams, placement and fold lines | 選択した型紙ピースを、縫い目・配置・折り線とともに削除します | AC9_OT_SimDeletePiece / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 新規・場所変更 | draft_tool.py | ツールチップ | Delete this internal line whole, with the seams sewn along it and its folds | この内部線を線ごと削除します（沿って縫った縫い目と折りも消えます） | AC9_OT_SimDeleteInternalLine | 2026-12-08 | 2026-12-08 | 0.7.0 | 0.7.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Deleted {0} piece(s) and {1} seam(s) | ピース {0} 枚と縫い目 {1} 本を削除しました | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 実行時の文 / 画面の文 | Deselect All | 選択を解除 | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | tip / 実行時の文 | Deselect all the pieces on the pattern (the other objects are left as they are) | 型紙のピースの選択をすべて外します（ほかのオブジェクトの選択は変えません） | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | tip / 実行時の文 | Deselect all the pieces on the pattern (the other objects are left as they are) | 型紙のピースの選択をすべて外します（ほかのオブジェクトの選択は変えません） | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 項目名 | Distance | 距離 | AC9_OT_SimExtendOutline.distance / AC9_OT_SimParallelLine.distance | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Double-click: select the whole piece under the cursor, whatever lies on it (internal lines, notches, seams). Shift: add it or take it out | ダブルクリック: カーソルの下のピースを、上に乗っている物（内部線・合印・縫い目）ごと選びます。Shift: 選択に足す・外す | AC9_OT_SimPickPieceUnder | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | draft_tool.py | ツールチップ | Drag a corner, an edge or a curve handle of a flat pattern piece (X / Y: axis, Shift: 0/45/90 deg, type a length, Ctrl: no snap) | 平面の型紙ピースの角・辺・カーブのハンドルをドラッグします（X / Y: 軸、Shift: 0/45/90°、長さを入力、Ctrl: スナップなし） | AC9_OT_SimPatternDrag | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
@@ -601,15 +601,15 @@
 |  | draft_tool.py | ボタン名 | Extend Outline | 外周を延長 | AC9_OT_SimExtendOutline | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | draft_tool.py | 項目名 | Extension method | 延長方法 | AC9_OT_SimExtendOutline.method | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 項目名 | Factor | 倍率 | AC9_OT_SimPatternScale.factor | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | tip | Fill the hole with cloth again; its line stays as a closed internal line. The hole's mirror on the pair and across the center line follows | 穴を布で埋め直します。線は閉じた内部線として残ります。ペアや中心線の反対側の穴も一緒に変わります | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規・場所変更 | draft_tool.py | ツールチップ | From one piece to the next in a row (mm) | 列の中で、隣のピースまでの間隔（mm） | AC9_OT_SimArrayPieces.step / AC9_OT_SimArraySettings.step / draft_tool.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規・場所変更 | draft_tool.py | ツールチップ | From one row to the next (mm) | 隣の段までの間隔（mm） | AC9_OT_SimArrayPieces.row_step / AC9_OT_SimArraySettings.row_step / draft_tool.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | tip | Fill the hole with cloth again; its line stays as a closed internal line. The hole's mirror on the pair and across the center line follows | 穴を布で埋め直します。線は閉じた内部線として残ります。ペアや中心線の反対側の穴も一緒に変わります | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・場所変更 | draft_tool.py | ツールチップ | From one piece to the next in a row (mm) | 列の中で、隣のピースまでの間隔（mm） | AC9_OT_SimArrayPieces.step / AC9_OT_SimArraySettings.step / draft_tool.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・場所変更 | draft_tool.py | ツールチップ | From one row to the next (mm) | 隣の段までの間隔（mm） | AC9_OT_SimArrayPieces.row_step / AC9_OT_SimArraySettings.row_step / draft_tool.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 項目名 | Gaps | 隙間 | AC9_OT_SimSetGap.gaps | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Give the dressed garment and the adjusted shapes the pattern edits made with 3D Follows Edits off (no simulation) | 「編集を 3D に写す」をオフにして直した型紙を、着装した服と調整した形に写します（シミュレーションはしません） | AC9_OT_SimSync3D | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Height only | 高さだけ | AC9_OT_SimPatternScale.axis | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | height only | 高さだけ | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | Horizontal | 水平 | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | 画面の文 | Horizontal (X) | 横（X） | draft_tool.py | 2026-12-27 | 2026-12-27 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | 画面の文 | Horizontal (X) | 横（X） | draft_tool.py | 2026-12-27 | 2026-12-27 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | How far from the edge or line (each next line as far again) | 辺・線からの距離（2 本目からは同じ間隔で） | AC9_OT_SimParallelLine.distance / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | How far to move it to the right (left: below 0) | 右へ動かす量（左へは 0 未満） | AC9_OT_SimSetGap.move_x / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | How far to move it up (down: below 0) | 上へ動かす量（下へは 0 未満） | AC9_OT_SimSetGap.move_y / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -624,29 +624,29 @@
 | 新規 | draft_tool.py | 報告 | Joined {0} lines into {1} | {0} 本の線を {1} に結合しました | draft_tool.py | 2026-12-15 | 2026-12-15 | 0.7.0 | 0.7.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 項目名 | Keep | 残す側 | AC9_OT_SimSymmetrize.keep | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | draft_tool.py | ツールチップ / 実行時の文 | Keep the chosen pattern and restore its pair as a mirror image, keeping the other piece's identity, internal lines and settings | 残す型紙を基準に相手を対称形へ戻します。相手のピースID・内部線・設定を保持します | AC9_OT_SimRestorePair / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 新規 | draft_tool.py | tip / 実行時の文 | Keep the left half of the selected piece and make the right half again as its mirror image. Symmetric Edit is switched on | 選んだピースの左半分を残し、右半分をその鏡像で作り直します。「対称編集」がオンになります | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | tip / 実行時の文 | Keep the left half of the selected piece and make the right half again as its mirror image. Symmetric Edit is switched on | 選んだピースの左半分を残し、右半分をその鏡像で作り直します。「対称編集」がオンになります | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Keep the left half, the right is made again | 左半分を残し、右を作り直します | AC9_OT_SimSymmetrize.keep | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | tip / 実行時の文 | Keep the right half of the selected piece and make the left half again as its mirror image. Symmetric Edit is switched on | 選んだピースの右半分を残し、左半分をその鏡像で作り直します。「対称編集」がオンになります | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | tip / 実行時の文 | Keep the right half of the selected piece and make the left half again as its mirror image. Symmetric Edit is switched on | 選んだピースの右半分を残し、左半分をその鏡像で作り直します。「対称編集」がオンになります | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Keep the right half, the left is made again | 右半分を残し、左を作り直します | AC9_OT_SimSymmetrize.keep | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | tip / 実行時の文 | Keep {0} and make {1} again as its mirror image. The identity, internal lines and settings of {1} stay | {0} を残し、{1} をその鏡像で作り直します。{1} の名前・内部線・設定はそのままです | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | tip / 実行時の文 | Keep {0} and make {1} again as its mirror image. The identity, internal lines and settings of {1} stay | {0} を残し、{1} をその鏡像で作り直します。{1} の名前・内部線・設定はそのままです | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 選択肢 | Left Half | 左半分 | AC9_OT_SimSymmetrize.keep | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | 画面の文 | Light blue: layout after applying. Red: pieces to remove. | 水色は変更後の位置、赤は削除するピースです | draft_tool.py | 2026-12-27 | 2026-12-27 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | 画面の文 | Light blue: layout after applying. Red: pieces to remove. | 水色は変更後の位置、赤は削除するピースです | draft_tool.py | 2026-12-27 | 2026-12-27 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 項目名 | Lines | 本数 | AC9_OT_SimParallelLine.count | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | draft_tool.py | tip / 実行時の文 | Make a new piece from the closed internal shape and sew its edges to the shape (a pocket sewn on where it was drawn). Where the piece is placed or worn, the new piece shows over it, moved outside it as Move Outside does | 閉じた内部図形から新しいピースを作り、その辺を図形に縫い付けます（描いた場所に縫い付けるポケットなど）。元のピースが配置済み・着装済みのときは、新しいピースを元のピースの上に出し、「外側へ重ねる」と同じように外側へずらします | draft_tool.py | 2026-12-01 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 | Make a new piece from the closed internal shape and sew its edges to the shape (a pocket sewn on where it was drawn). Where the piece is placed or worn, the new piece shows on it, just off its face | 日本語の総点検（12/10） |
 | 引き継ぎ | draft_tool.py | ツールチップ | Make Edit Pieces the active tool: drag corners, edges and curve handles of the flat pattern | ピース編集をアクティブなツールにします。平面の型紙の角・辺・カーブのハンドルをドラッグできます | AC9_OT_SimEditPatternTool | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 場所変更 | draft_tool.py | ツールチップ / 実行時の文 | Make linked mirrored copies with their seams; click in the pattern view to place. Esc or right click cancels the copy. Placed originals also get mirrored 3D copies | 縫い目とともに連動するミラーコピーを作り、型紙ビューでクリックして配置します。Esc・右クリックでキャンセルします。配置済みの元には3Dのミラー像も作ります | AC9_OT_SimMirrorCopy / draft_tool.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 |  |  | 日本語の総点検（12/10） |
 | 引き継ぎ | draft_tool.py | ツールチップ | Make one side of the active seam as long as the other plus the ease: a corner at its end moves along the side, an end mid-edge slides (twins follow) | アクティブな縫い目の片側を、もう片側の長さにいせ分を足した長さにします。端が角なら辺に沿って動き、辺の途中なら端がスライドします（ペアも連動） | AC9_OT_SimMatchLength | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | tip / 実行時の文 | Make side A of the selected seam as long as side B, plus the ease. A corner at its end moves along the side, an end in the middle of an edge slides; the pair follows | 選んだ縫い目の A 側を、B 側の長さ＋いせに合わせます。端が角なら角が辺に沿って動き、辺の途中なら端がずれます。ペアも一緒に変わります | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | draft_tool.py | tip / 実行時の文 | Make side B of the selected seam as long as side A, plus the ease. A corner at its end moves along the side, an end in the middle of an edge slides; the pair follows | 選んだ縫い目の B 側を、A 側の長さ＋いせに合わせます。端が角なら角が辺に沿って動き、辺の途中なら端がずれます。ペアも一緒に変わります | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | tip / 実行時の文 | Make side A of the selected seam as long as side B, plus the ease. A corner at its end moves along the side, an end in the middle of an edge slides; the pair follows | 選んだ縫い目の A 側を、B 側の長さ＋いせに合わせます。端が角なら角が辺に沿って動き、辺の途中なら端がずれます。ペアも一緒に変わります | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | draft_tool.py | tip / 実行時の文 | Make side B of the selected seam as long as side A, plus the ease. A corner at its end moves along the side, an end in the middle of an edge slides; the pair follows | 選んだ縫い目の B 側を、A 側の長さ＋いせに合わせます。端が角なら角が辺に沿って動き、辺の途中なら端がずれます。ペアも一緒に変わります | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・場所変更 | draft_tool.py | tip / 実行時の文 | Make the corner sharp again: each handle moves on its own | とがった角に戻します: ハンドルは片方ずつ動きます | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | draft_tool.py | tip / 実行時の文 | Make the corner smooth: the curve handles either side of it stay on one line (their lengths free), so the outline does not kink there | 角をなめらかにします: 両側のカーブのハンドルが一直線のまま動き（長さは別々）、外周がそこで折れません | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | tip / 実行時の文 | Make the curve this handle belongs to straight again | このハンドルのカーブを直線に戻します | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 英語変更・場所変更 | draft_tool.py | 実行時の文 | Make the edge a curve with two handles, or straight again | 辺をハンドル 2 つのカーブにします。カーブなら直線に戻します | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  | Make the stretch of the internal line under the cursor a curve with two handles, or straight again |  |
+| 新規 | draft_tool.py | tip / 実行時の文 | Make the curve this handle belongs to straight again | このハンドルのカーブを直線に戻します | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 英語変更・場所変更 | draft_tool.py | 実行時の文 | Make the edge a curve with two handles, or straight again | 辺をハンドル 2 つのカーブにします。カーブなら直線に戻します | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Make the stretch of the internal line under the cursor a curve with two handles, or straight again |  |
 | 引き継ぎ・場所変更 | draft_tool.py | tip / 実行時の文 | Make the point sharp again: each handle moves on its own | とがった点に戻します: ハンドルは片方ずつ動きます | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | draft_tool.py | tip / 実行時の文 | Make the point smooth: the curve handles either side of it stay on one line (their lengths free), so the line does not kink there | 点をなめらかにします: 両側のカーブのハンドルが一直線のまま動き（長さは別々）、線がそこで折れません | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・場所変更 | draft_tool.py | ツールチップ / 実行時の文 | Make the selected clones ordinary pieces: their shapes stay, and are no longer edited together | 選んだクローンを普通のピースに戻します。形はそのままで、連動しなくなります | AC9_OT_SimUnlinkClone / draft_tool.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | draft_tool.py | ツールチップ / 実行時の文 | Make the selected clones ordinary pieces: their shapes stay, and are no longer edited together | 選んだクローンを普通のピースに戻します。形はそのままで、連動しなくなります | AC9_OT_SimUnlinkClone / draft_tool.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Make the selected piece symmetric about its center line: the half you choose stays and the other is made again as its mirror image. Symmetric Edit is switched on | 選んだピースを中心線で対称にします。選んだ半分を残し、もう半分をそのミラー像で作り直します。対称編集はオンになります | AC9_OT_SimSymmetrize | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 英語変更・場所変更 | draft_tool.py | 実行時の文 | Make this stretch of the internal line a curve with two handles, or straight again | 内部線のこの区間を、ハンドル 2 つのカーブにします。カーブなら直線に戻します | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  | Make the stretch of the internal line under the cursor a curve with two handles, or straight again |  |
+| 英語変更・場所変更 | draft_tool.py | 実行時の文 | Make this stretch of the internal line a curve with two handles, or straight again | 内部線のこの区間を、ハンドル 2 つのカーブにします。カーブなら直線に戻します | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Make the stretch of the internal line under the cursor a curve with two handles, or straight again |  |
 | 引き継ぎ | draft_tool.py | 選択肢 | Millimeter | ミリメートル | AC9_OT_SimImportSVG.units | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | draft_tool.py | ツールチップ | Mirror front to back: the copy upside down beside the piece; in 3D a piece laid flat is mirrored about the garment's center (where it is, for the first pair), one on the body across the body's center (Y) | 前後にミラー。コピーは上下を逆にしてピースの横に並びます。3D では、平らに置いたピースは服の中心（最初のペアならその場）で、ボディの上のピースはボディの中心（Y）でミラーになります | AC9_OT_SimMirrorCopy.plane | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 |  | draft_tool.py | ツールチップ | Mirror left to right: the copy beside the piece; in 3D a piece laid flat is mirrored about the garment's center, one on the body across the body's center (X) | 左右にミラー。コピーはピースの横に並びます。3D では、平らに置いたピースは服の中心で、ボディの上のピースはボディの中心（X）でミラーになります | AC9_OT_SimMirrorCopy.plane | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
@@ -657,19 +657,19 @@
 | 引き継ぎ | draft_tool.py | 項目名 | Move seams to new outline | 縫い目を新しい外周に移す | AC9_OT_SimExtendOutline.move_seams | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Move the picked edges, corners and internal lines by a number: how far along X and Y from where they are, or for one of them, the distance a gap should be (along that gap's arrow). A whole piece or a closed internal shape: its width and height too | 選んだ辺・角・内部線を数値で動かします。今の場所から X・Y にどれだけ動かすか、または 1 つだけ選んだときは間隔の矢印に沿った距離を指定します。ピース全体と閉じた内部図形では幅と高さも指定できます | AC9_OT_SimSetGap | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | Move the {0} picked from where they are | 選んだ {0} 個を今の位置から動かす | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・場所変更 | draft_tool.py | 実行時の文 | Move what is selected on the pattern (G). Type a number for the distance, X or Y for one direction; hold Ctrl for no snapping | 型紙で選んだ物を動かします（G）。数字で距離、X・Y で方向を決めます。Ctrl を押している間はスナップしません | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | draft_tool.py | 実行時の文 | Move what is selected on the pattern (G). Type a number for the distance, X or Y for one direction; hold Ctrl for no snapping | 型紙で選んだ物を動かします（G）。数字で距離、X・Y で方向を決めます。Ctrl を押している間はスナップしません | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | Move {0}, {1} | 移動 {0}, {1} | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | Move {0}, {1} ({2}) | 移動 {0}, {1}（{2}） | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | ボタン名 | New AC9 Item | AC9 アイテムを新規作成 | AC9_OT_SimNewPattern | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | ボタン名 | New AC9 Item | AC9 アイテムを新規作成 | AC9_OT_SimNewPattern | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | No active seam | アクティブな縫い目がありません | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | no notched seams on {0} | {0} に合印のある縫い目はありません | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 |  | draft_tool.py | 押せない理由 / 画面の文 | No pattern edits waiting for 3D | 3D に反映を待つ型紙の編集はありません | draft_tool.py | 2026-12-10 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Not simulated: {0} | シミュレートしていません: {0} | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | Nothing here | ここには何もありません | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Nothing that way | その向きには何もありません | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | 押せない理由 / 画面の文 | Nothing to rebuild: the edges and lines are already straight lines and curves | 組み直す所はありません（辺と線はもう直線かカーブです） | draft_tool.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | 押せない理由 / 画面の文 | Nothing to rebuild: the edges and lines are already straight lines and curves | 組み直す所はありません（辺と線はもう直線かカーブです） | draft_tool.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Off: keep sewing at the original material positions | オフ: 元の位置で縫い続け、新しい外周は縫いません | AC9_OT_SimExtendOutline.move_seams / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | 報告 | Only the {0} selected piece(s) | 選んだ {0} 枚だけ | draft_tool.py | 2026-12-25 | 2026-12-25 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | 報告 | Only the {0} selected piece(s) | 選んだ {0} 枚だけ | draft_tool.py | 2026-12-25 | 2026-12-25 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | パネル名 | Options | オプション | AC9_PT_EditParameters | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | Or the distance to the outline / lines | または外周・線までの距離 | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 項目名 | Other Side | 反対側 | AC9_OT_SimParallelLine.flip | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -679,24 +679,24 @@
 | 引き継ぎ | draft_tool.py | ボタン名 | Pattern Hover | 型紙のホバー | AC9_OT_SimPatternHover | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Pattern saved; pattern objects not updated: {0} | 型紙は保存しました。型紙のオブジェクトは更新していません: {0} | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Pattern saved; {0} not updated: {1} | 型紙は保存しました。{0} は更新していません: {1} | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規・場所変更 | draft_tool.py | ツールチップ | Pieces in a row | 1 列のピースの数 | AC9_OT_SimArrayPieces.count / AC9_OT_SimArraySettings.count / draft_tool.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | draft_tool.py | ツールチップ | Pieces in a row | 1 列のピースの数 | AC9_OT_SimArrayPieces.count / AC9_OT_SimArraySettings.count / draft_tool.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 項目名 | Pieces On Only | オンのピースだけ | AC9_OT_SimExportDXF.only_on | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | 画面の文 | Pieces per row | 1 段の枚数 | draft_tool.py | 2026-12-27 | 2026-12-27 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | 画面の文 | Pieces per row | 1 段の枚数 | draft_tool.py | 2026-12-27 | 2026-12-27 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 選択肢 | Pixel | ピクセル | AC9_OT_SimImportSVG.units | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 選択肢 | Point | ポイント | AC9_OT_SimImportSVG.units | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | draft_tool.py | ツールチップ | Points for a file a drawing app that works in points wrote, else px (1/96 inch) | ポイント単位で保存する描画アプリのファイルならポイント、それ以外は px（1/96 インチ） | AC9_OT_SimImportSVG.units | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | draft_tool.py | 画面の文 | Points: {0} | 点: {0} 個 | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Preload not started: {0} | 事前の準備を始められませんでした: {0} | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 英語変更・場所変更 | draft_tool.py | 実行時の文 | Put a notch (a matching mark) on the outline or the internal line; X removes it, a drag slides it | 外周か内部線に合印を付けます。X で削除し、ドラッグで位置をずらします | draft_tool.py | 2026-12-01 | 2026-12-24 | 未公開 | 未公開 |  | Put a notch (a matching mark) on the outline or the internal line under the cursor; X removes it, a drag slides it |  |
-|  | draft_tool.py | ツールチップ | Read a DXF-AAMA pattern from a 2D pattern CAD (outlines, corners, internal lines, notches, piece names). With a pattern in the scene it is added beside it as an AC9 Item. DXF has no seams: sew the pieces with Edit Seams | 2D型紙CADのDXF-AAMAの型紙を読み込みます（外周・角・内部線・合印・ピース名）。シーンに型紙があれば、その横に AC9 アイテムとして足します。DXFには縫い目がないので、縫い目編集でピースを縫い合わせてください | AC9_OT_SimImportDXF | 2026-12-01 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 | Read a DXF-AAMA pattern from a 2D pattern CAD as a new garment (outlines, corners, internal lines, notches, piece names). DXF has no seams: sew the pieces with Edit Seams |  |
-|  | draft_tool.py | ツールチップ | Read an SVG pattern from a drawing app or a pattern generator (outlines, corners, internal lines, notches, piece names). With a pattern in the scene it is added beside it as an AC9 Item. Every closed line not inside another is a piece; a cut line round a sewing line is left out. SVG has no seams: sew the pieces with Edit Seams | 描画アプリや型紙ジェネレーターの SVG の型紙を読み込みます（外周・角・内部線・合印・ピース名）。シーンに型紙があれば、その横に AC9 アイテムとして足します。ほかの線の中にない閉じた線が 1 枚のピースです。仕上がり線を囲む裁断線（縫い代の線）は読みません。SVG には縫い目がないので、縫い目編集でピースを縫い合わせてください | AC9_OT_SimImportSVG | 2026-12-01 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 | Read an SVG pattern from a drawing app or a pattern generator as a new garment (outlines, corners, internal lines, notches, piece names). Every closed line not inside another is a piece; a cut line round a sewing line is left out. SVG has no seams: sew the pieces with Edit Seams |  |
-| 新規 | draft_tool.py | tip / 実行時の文 | Rebuild the read-in points of the selected internal lines (a DXF or SVG line made of many points) as straight lines and curves with handles. The seams, notches and other marks stay where they are | 選んだ内部線の読み込んだ点（DXF や SVG の、点の多い線）を、直線とハンドル付きのカーブに作り直します。縫い目・合印などの印は動きません | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 英語変更・場所変更 | draft_tool.py | ツールチップ / 実行時の文 | Rebuild the selected pieces' read-in points (a DXF, SVG or BOM outline or line made of many points) as straight lines and curves with handles. Nothing selected: every piece, after a question. The corners, seams, notches and other marks stay where they are. A BOM's Update Seams is refused afterwards | 選んだピースの読み込んだ点（DXF・SVG・BOM の、多くの点でできた外周や線）を、直線とハンドル付きのカーブに組み直します。何も選んでいなければ、確認してから全部のピースを組み直します。角・縫い目・ノッチなどの印は元の場所に残ります。BOM は、組み直した後は「縫い目を更新」が使えません | AC9_OT_SimTraceCurves / draft_tool.py | 2026-12-19 | 2026-12-25 | 未公開 | 未公開 |  | Rebuild the selected pieces' read-in points (a DXF or SVG outline or line made of many points) as straight lines and curves with handles. The corners, seams, notches and other marks stay where they are |  |
-| 新規 | draft_tool.py | 画面の文 | Rebuild {0} piece(s) as curves? | {0} 枚のピースをカーブに組み直しますか？ | draft_tool.py | 2026-12-25 | 2026-12-25 | 未公開 | 未公開 |  |  |  |
-| 新規 | draft_tool.py | 報告 | Rebuilt {0} edges and lines: {1} points to {2} spans, within {3} | {0} 本の辺と線を組み直しました（点 {1} 個 → 区間 {2}、ずれは最大 {3}） | draft_tool.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 英語変更・場所変更 | draft_tool.py | 実行時の文 | Put a notch (a matching mark) on the outline or the internal line; X removes it, a drag slides it | 外周か内部線に合印を付けます。X で削除し、ドラッグで位置をずらします | draft_tool.py | 2026-12-01 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Put a notch (a matching mark) on the outline or the internal line under the cursor; X removes it, a drag slides it |  |
+|  | draft_tool.py | ツールチップ | Read a DXF-AAMA pattern from a 2D pattern CAD (outlines, corners, internal lines, notches, piece names). With a pattern in the scene it is added beside it as an AC9 Item. DXF has no seams: sew the pieces with Edit Seams | 2D型紙CADのDXF-AAMAの型紙を読み込みます（外周・角・内部線・合印・ピース名）。シーンに型紙があれば、その横に AC9 アイテムとして足します。DXFには縫い目がないので、縫い目編集でピースを縫い合わせてください | AC9_OT_SimImportDXF | 2026-12-01 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 | Read a DXF-AAMA pattern from a 2D pattern CAD as a new garment (outlines, corners, internal lines, notches, piece names). DXF has no seams: sew the pieces with Edit Seams |  |
+|  | draft_tool.py | ツールチップ | Read an SVG pattern from a drawing app or a pattern generator (outlines, corners, internal lines, notches, piece names). With a pattern in the scene it is added beside it as an AC9 Item. Every closed line not inside another is a piece; a cut line round a sewing line is left out. SVG has no seams: sew the pieces with Edit Seams | 描画アプリや型紙ジェネレーターの SVG の型紙を読み込みます（外周・角・内部線・合印・ピース名）。シーンに型紙があれば、その横に AC9 アイテムとして足します。ほかの線の中にない閉じた線が 1 枚のピースです。仕上がり線を囲む裁断線（縫い代の線）は読みません。SVG には縫い目がないので、縫い目編集でピースを縫い合わせてください | AC9_OT_SimImportSVG | 2026-12-01 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 | Read an SVG pattern from a drawing app or a pattern generator as a new garment (outlines, corners, internal lines, notches, piece names). Every closed line not inside another is a piece; a cut line round a sewing line is left out. SVG has no seams: sew the pieces with Edit Seams |  |
+| 新規 | draft_tool.py | tip / 実行時の文 | Rebuild the read-in points of the selected internal lines (a DXF or SVG line made of many points) as straight lines and curves with handles. The seams, notches and other marks stay where they are | 選んだ内部線の読み込んだ点（DXF や SVG の、点の多い線）を、直線とハンドル付きのカーブに作り直します。縫い目・合印などの印は動きません | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 英語変更・場所変更 | draft_tool.py | ツールチップ / 実行時の文 | Rebuild the selected pieces' read-in points (a DXF, SVG or BOM outline or line made of many points) as straight lines and curves with handles. Nothing selected: every piece, after a question. The corners, seams, notches and other marks stay where they are. A BOM's Update Seams is refused afterwards | 選んだピースの読み込んだ点（DXF・SVG・BOM の、多くの点でできた外周や線）を、直線とハンドル付きのカーブに組み直します。何も選んでいなければ、確認してから全部のピースを組み直します。角・縫い目・ノッチなどの印は元の場所に残ります。BOM は、組み直した後は「縫い目を更新」が使えません | AC9_OT_SimTraceCurves / draft_tool.py | 2026-12-19 | 2026-12-25 | 0.8.0 | 0.8.0 |  | Rebuild the selected pieces' read-in points (a DXF or SVG outline or line made of many points) as straight lines and curves with handles. The corners, seams, notches and other marks stay where they are |  |
+| 新規 | draft_tool.py | 画面の文 | Rebuild {0} piece(s) as curves? | {0} 枚のピースをカーブに組み直しますか？ | draft_tool.py | 2026-12-25 | 2026-12-25 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | draft_tool.py | 報告 | Rebuilt {0} edges and lines: {1} points to {2} spans, within {3} | {0} 本の辺と線を組み直しました（点 {1} 個 → 区間 {2}、ずれは最大 {3}） | draft_tool.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 新規 | draft_tool.py | 画面の文 | Red: the shape it would make; dots: where it goes wrong | 赤: できる形、点: 問題の場所 | draft_tool.py | 2026-12-09 | 2026-12-09 | 0.7.0 | 0.7.0 |  |  |  |
-| 新規 | draft_tool.py | 報告 | Reference piece: {0} | 基準ピース {0} | draft_tool.py | 2026-12-27 | 2026-12-27 | 未公開 | 未公開 |  |  |  |
-| 英語変更・場所変更 | draft_tool.py | 実行時の文 | Remove the corner: its two edges become one straight edge (seam ends keep their fraction of it) | 角を削除し、両側の辺を 1 本の直線にします（縫い目の端は辺に対する割合を保ちます） | draft_tool.py | 2026-12-01 | 2026-12-24 | 未公開 | 未公開 |  | Remove the corner under the cursor: its two edges become one straight edge (seam ends keep their fraction of it) |  |
+| 新規 | draft_tool.py | 報告 | Reference piece: {0} | 基準ピース {0} | draft_tool.py | 2026-12-27 | 2026-12-27 | 0.8.0 | 0.8.0 |  |  |  |
+| 英語変更・場所変更 | draft_tool.py | 実行時の文 | Remove the corner: its two edges become one straight edge (seam ends keep their fraction of it) | 角を削除し、両側の辺を 1 本の直線にします（縫い目の端は辺に対する割合を保ちます） | draft_tool.py | 2026-12-01 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Remove the corner under the cursor: its two edges become one straight edge (seam ends keep their fraction of it) |  |
 | 引き継ぎ | draft_tool.py | 報告 | Removed line {0} | 線 {0} を消しました | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Removed the line and its seam(s) {0} | 線と縫い目 {0} を消しました | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Removed {0} internal lines | 内部線を {0} 本消しました | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
@@ -708,30 +708,30 @@
 | 新規 | draft_tool.py | 報告 / 押せない理由 / 画面の文 | Right-click the line and choose {0} to delete it whole | 線ごと消すには、線を右クリックして「{0}」を選んでください | draft_tool.py | 2026-12-08 | 2026-12-08 | 0.7.0 | 0.7.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ボタン名 | Rotate Piece | ピースを回転 | AC9_OT_SimPatternRotate | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Rotate the whole pattern piece about its center (type degrees, Shift: 15 degree steps); its direction follows in 3D | 型紙ピース全体を中心まわりに回転します（角度を入力、Shift: 15°刻み）。3Dの向きにも反映します | AC9_OT_SimPatternRotate | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 新規・場所変更 | draft_tool.py | 実行時の文 | Rotate what is selected on the pattern about its middle (R). Type a number for the angle | 型紙で選んだ物を、その中心で回します（R）。数字で角度を決めます | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | draft_tool.py | 実行時の文 | Rotate what is selected on the pattern about its middle (R). Type a number for the angle | 型紙で選んだ物を、その中心で回します（R）。数字で角度を決めます | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | Rotate {0:+.1f} deg | 回転 {0:+.1f}° | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | Rotate {0}: {1:+.1f} deg | {0} を回転: {1:+.1f}° | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・場所変更 | draft_tool.py | 項目名 | Row Spacing | 段の間隔 | AC9_OT_SimArrayPieces.row_step / AC9_OT_SimArraySettings.row_step | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規・場所変更 | draft_tool.py | 画面の文 / 項目名 | Rows | 段の数 | AC9_OT_SimArrayPieces.rows / AC9_OT_SimArraySettings.rows / draft_tool.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規・場所変更 | draft_tool.py | ツールチップ | Rows of pieces | ピースの段の数 | AC9_OT_SimArrayPieces.rows / AC9_OT_SimArraySettings.rows / draft_tool.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | draft_tool.py | 項目名 | Row Spacing | 段の間隔 | AC9_OT_SimArrayPieces.row_step / AC9_OT_SimArraySettings.row_step | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・場所変更 | draft_tool.py | 画面の文 / 項目名 | Rows | 段の数 | AC9_OT_SimArrayPieces.rows / AC9_OT_SimArraySettings.rows / draft_tool.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・場所変更 | draft_tool.py | ツールチップ | Rows of pieces | ピースの段の数 | AC9_OT_SimArrayPieces.rows / AC9_OT_SimArraySettings.rows / draft_tool.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Run their ends on (or cut them back) to the outline; else as long as the line | 端を外周まで延ばし（はみ出す分は切り）ます。オフなら元の線と同じ長さ | AC9_OT_SimParallelLine.extend / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ボタン名 | Scale Piece | ピースを拡大・縮小 | AC9_OT_SimPatternScale | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Scale the pattern piece under the cursor about its center (move the mouse, or type a factor; X / Y: one direction); its seams stay on its edges, a dressed garment takes the new shape | カーソル下の型紙ピースを中心から拡大・縮小します（マウスを動かすか倍率を入力、X / Y: 片方向）。縫い目は辺に残り、着装した服は新しい形になります | AC9_OT_SimPatternScale | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規・場所変更 | draft_tool.py | 実行時の文 | Scale what is selected on the pattern about its middle (S). Type a number for the size, X or Y for one direction | 型紙で選んだ物を、その中心で拡大・縮小します（S）。数字で大きさ、X・Y で方向を決めます | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | draft_tool.py | 実行時の文 | Scale what is selected on the pattern about its middle (S). Type a number for the size, X or Y for one direction | 型紙で選んだ物を、その中心で拡大・縮小します（S）。数字で大きさ、X・Y で方向を決めます | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | Scale x{0:.3f} | 拡大縮小 ×{0:.3f} | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | Scale {0}: x{1:.3f} | {0} を拡大・縮小: x{1:.3f} | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Scaled {0} x{1:.3f} | {0} を x{1:.3f} に拡大・縮小 | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | seam {0}: {1} / {2} ({3}) | 縫い目 {0}: {1} / {2}（{3}） | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Seams: {0} | 縫い目: {0} | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | 押せない理由 / 画面の文 | Select a clone | クローンを選んでください | draft_tool.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | draft_tool.py | 押せない理由 / 画面の文 | Select a piece of an array | 配列のピースを選んでください | draft_tool.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | 押せない理由 / 画面の文 | Select a clone | クローンを選んでください | draft_tool.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | draft_tool.py | 押せない理由 / 画面の文 | Select a piece of an array | 配列のピースを選んでください | draft_tool.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 実行時の文 / 画面の文 | Select All | すべて選択 | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ボタン名 | Select All Pieces | ピースをすべて選択 | AC9_OT_SimSelectAllPieces | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Select all the flat pattern's pieces, or none (the other objects are left as they are) | 平面の型紙のピースをすべて選ぶ、またはすべて外します（ほかのオブジェクトはそのまま） | AC9_OT_SimSelectAllPieces | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | tip / 実行時の文 | Select all the pieces on the pattern (the other objects are left as they are) | 型紙のピースをすべて選びます（ほかのオブジェクトの選択は変えません） | draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | draft_tool.py | 画面の文 | Select pieces first to rebuild only those. | 一部だけなら、先にピースを選びます。 | draft_tool.py | 2026-12-25 | 2026-12-25 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | tip / 実行時の文 | Select all the pieces on the pattern (the other objects are left as they are) | 型紙のピースをすべて選びます（ほかのオブジェクトの選択は変えません） | draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | draft_tool.py | 画面の文 | Select pieces first to rebuild only those. | 一部だけなら、先にピースを選びます。 | draft_tool.py | 2026-12-25 | 2026-12-25 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Select the pieces to copy | 複製するピースを選んでください | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | ツールチップ / 実行時の文 | Set the number and spacing of the copies and preview the array before applying | 枚数と間隔を指定し、適用前に配列をプレビューします | AC9_OT_SimArrayPieces / draft_tool.py | 2026-12-28 | 2026-12-28 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | ツールチップ / 実行時の文 | Set the number and spacing of the copies and preview the array before applying | 枚数と間隔を指定し、適用前に配列をプレビューします | AC9_OT_SimArrayPieces / draft_tool.py | 2026-12-28 | 2026-12-28 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 項目名 | Sew | 縫う | AC9_OT_SimCloneShape.sew | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Sew the new piece's edges to the shape (a pocket sewn on where it was drawn) | 新しいピースの辺を図形に縫い付けます（描いた場所に縫い付けるポケットなど） | AC9_OT_SimCloneShape.sew / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | Sewing preview: pink | 縫う位置: ピンクの線 | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -751,26 +751,26 @@
 | 引き継ぎ | draft_tool.py | 報告 | The parallel line leaves the piece; enable Extend to Outline or reduce the distance | 平行線が型紙の外に出ます。「外周まで」をオンにするか、距離を小さくしてください | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | The parallel line leaves the piece; reduce the distance | 平行線が型紙の外に出ます。距離を小さくしてください | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 |  | draft_tool.py | ツールチップ | The piece states, from the right-click menu of a placed or dressed piece: all four, the current one grayed | 配置済み・着装済みのピースの右クリックから選ぶピースの状態です。4 つすべてを出し、今の状態はグレーになります | AC9_MT_SimContextState | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 新規 | draft_tool.py | 押せない理由 / 画面の文 | The selected pieces have nothing to rebuild. Deselect them to rebuild every piece | 選んだピースには組み直す点がありません。選択を外すと全部が対象です | draft_tool.py | 2026-12-25 | 2026-12-25 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | 押せない理由 / 画面の文 | The selected pieces have nothing to rebuild. Deselect them to rebuild every piece | 選んだピースには組み直す点がありません。選択を外すと全部が対象です | draft_tool.py | 2026-12-25 | 2026-12-25 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | The width of its bounding box | 外接する箱の幅 | AC9_OT_SimSetGap.width / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | draft_tool.py | 画面の文 | This run began with the line flat: it folds from the next run | 今回のシミュレーションは線が平らな状態で開始しました。次のシミュレーションから折り曲げます | draft_tool.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 新規 | draft_tool.py | 画面の文 | To the next piece (mm) | 隣のピースの中心まで（mm） | draft_tool.py | 2026-12-27 | 2026-12-27 | 未公開 | 未公開 |  |  |  |
-| 新規 | draft_tool.py | 画面の文 | To the next row (mm) | 隣の段の中心まで（mm） | draft_tool.py | 2026-12-27 | 2026-12-27 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | 画面の文 | To the next piece (mm) | 隣のピースの中心まで（mm） | draft_tool.py | 2026-12-27 | 2026-12-27 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | draft_tool.py | 画面の文 | To the next row (mm) | 隣の段の中心まで（mm） | draft_tool.py | 2026-12-27 | 2026-12-27 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 項目名 | To the Outline | 外周まで | AC9_OT_SimParallelLine.extend | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | draft_tool.py | ツールチップ | Toggle pattern editing together; relinking keeps the selected pattern and replaces its partner's outline | 型紙の形の連動を切り替えます。再連動では選択側の型紙を残し、相手の外形をミラー形状にそろえます | AC9_OT_SimPatternPairLink | 2026-12-02 | 2026-12-02 | 0.6.0 | 0.6.0 | 2026-12-02 |  |  |
 | 引き継ぎ | draft_tool.py | ボタン名 | Transform Picked | 選んだ物を変形 | AC9_OT_SimPatternTransform | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | type a factor X / Y: one direction click / Enter: done Esc / right click: cancel | 倍率を入力 X / Y: 片方向 クリック / Enter: 決定 Esc / 右クリック: キャンセル | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | draft_tool.py | 画面の文 | type a number X/Y: one direction Shift: angle Ctrl: no snap click / Enter: done Esc / right click: cancel | 数値を入力 X/Y: 一方向 Shift: 角度 Ctrl: スナップなし クリック / Enter: 確定 Esc / 右クリック: キャンセル | draft_tool.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | draft_tool.py | 画面の文 | type degrees Shift: 15 deg steps click / Enter: done Esc / right click: cancel | 角度を入力 Shift: 15°刻み クリック / Enter: 確定 Esc / 右クリック: キャンセル | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | 画面の文 | Update Seams is refused for a BOM rebuilt as curves; Add FBX still works. | BOM は、組み直した後は「縫い目を更新」が使えません（FBX の追加はできます）。 | draft_tool.py | 2026-12-25 | 2026-12-25 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | 画面の文 | Update Seams is refused for a BOM rebuilt as curves; Add FBX still works. | BOM は、組み直した後は「縫い目を更新」が使えません（FBX の追加はできます）。 | draft_tool.py | 2026-12-25 | 2026-12-25 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | Vertical | 垂直 | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | 画面の文 | Vertical (Y) | 縦（Y） | draft_tool.py | 2026-12-27 | 2026-12-27 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | 画面の文 | Vertical (Y) | 縦（Y） | draft_tool.py | 2026-12-27 | 2026-12-27 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | What one unit is in a file whose size is in px or has no unit (a size in mm, cm, in or pt is read as written) | 大きさが px か単位なしのファイルで、1 単位を何とみなすか（mm・cm・in・pt で書かれた大きさは書かれたとおりに読みます） | AC9_OT_SimImportSVG.units / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Width and height | 幅と高さ | AC9_OT_SimPatternScale.axis | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 選択肢 | Width from outline | 外周からの幅 | AC9_OT_SimExtendOutline.method | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Width only | 幅だけ | AC9_OT_SimPatternScale.axis | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | width only | 幅だけ | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | draft_tool.py | 押せない理由 / 画面の文 | Works on a piece that is not paired: Unpair it first | ペアでないピースで使えます。先に「ペア解除」してください | draft_tool.py | 2026-12-01 | 2026-12-22 | 未公開 | 未公開 | 2026-12-22 | The selected piece is not placed: Place it first |  |
+|  | draft_tool.py | 押せない理由 / 画面の文 | Works on a piece that is not paired: Unpair it first | ペアでないピースで使えます。先に「ペア解除」してください | draft_tool.py | 2026-12-01 | 2026-12-22 | 0.8.0 | 0.8.0 | 2026-12-22 | The selected piece is not placed: Place it first |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Write the pattern as DXF-AAMA for a 2D pattern CAD (outline, corners, internal lines, piece names; each piece and corner carries its AC9 id so a piece that comes back can be matched again). Seams are not in DXF: they stay in AC9 | 2D型紙CAD向けに、型紙をDXF-AAMAとして書き出します（外周・角・内部線・ピース名。各ピースと角に AC9 の ID を持たせるので、戻ってきたピースを再び対応づけられます）。縫い目はDXFに含まれず、AC9 に残ります | AC9_OT_SimExportDXF | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | ツールチップ | Write the pieces that are on (off: every piece) | オンのピースを書き出します（オフ: すべてのピース） | AC9_OT_SimExportDXF.only_on / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | Wrote {0} pieces, {1} corners, {2} internal lines to {3} | {0} 個のピース、{1} 個の角、{2} 本の内部線を {3} に書き出しました | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -778,9 +778,9 @@
 | 引き継ぎ | draft_tool.py | 選択肢 | X/Y displacement | X・Y移動量 | AC9_OT_SimExtendOutline.method | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | draft_tool.py | 画面の文 | X/Y: axis Shift: 0/45/90 deg type a length Ctrl: no snap Esc / right click: cancel | X/Y: 軸 Shift: 0/45/90° 長さを入力 Ctrl: スナップなし Esc / 右クリック: キャンセル | draft_tool.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | draft_tool.py | 選択肢 | Y axis | Y軸 | AC9_OT_SimExtendOutline.axis | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | 報告 | {0} could not move with the edge sewn to them and stayed: check them before Simulate | {0} は縫い付けた辺に付いて動けず、元の場所に残りました。シミュレートの前に確かめてください | draft_tool.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 |  |  |  |
-| 新規 | draft_tool.py | 報告 | {0} edges and lines left as their points: no curves keep within {1} of them | {0} 本の辺と線は点のまま残しました（{1} 以内に収まるカーブにできません） | draft_tool.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | draft_tool.py | 報告 | {0} moved with the edge sewn to them ({1} mm) | {0} は縫い付けた辺に付いて動きました（{1} mm） | draft_tool.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | 報告 | {0} could not move with the edge sewn to them and stayed: check them before Simulate | {0} は縫い付けた辺に付いて動けず、元の場所に残りました。シミュレートの前に確かめてください | draft_tool.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | draft_tool.py | 報告 | {0} edges and lines left as their points: no curves keep within {1} of them | {0} 本の辺と線は点のまま残しました（{1} 以内に収まるカーブにできません） | draft_tool.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | draft_tool.py | 報告 | {0} moved with the edge sewn to them ({1} mm) | {0} は縫い付けた辺に付いて動きました（{1} mm） | draft_tool.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | {0} on {1}: cut out | {1} の {0} を穴にしました | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | {0} on {1}: filled | {1} の {0} の穴を戻しました | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 画面の文 | {0} outline edges / {1} pieces | 外周{0}辺・{1}ピース | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -791,25 +791,25 @@
 | 引き継ぎ | draft_tool.py | 報告 | {0}: each has its mirrored twin already | {0}: どれもミラーのペアがもうある | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | {0}: each side edited on its own | {0}: 左右を別々に編集します | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | {0}: edited symmetrically about the center line | {0}: 中心線に対して左右対称に編集します | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py | 報告 | {0}: no longer a clone | {0}: クローンの連動を切りました | draft_tool.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | draft_tool.py | 報告 | {0}: not placed: Place them | {0}: 配置していません。「Place」で置いてください | draft_tool.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py | 報告 | {0}: no longer a clone | {0}: クローンの連動を切りました | draft_tool.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | draft_tool.py | 報告 | {0}: not placed: Place them | {0}: 配置していません。「Place」で置いてください | draft_tool.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | {0}: not symmetric about the center line (corners more than {1:g} mm off their mirror images): press Symmetrize | {0}: 中心線に対して対称ではありません（角がミラー像から {1:g} mm 以上ずれています）。「対称にそろえる」を押してください | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | {0}: symmetric, the left half kept | {0}: 対称にしました（左半分を残した） | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py | 報告 | {0}: symmetric, the right half kept | {0}: 対称にしました（右半分を残した） | draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 場所変更 | draft_tool.py / dress.py | ツールチップ / 実行時の文 | After a simulation: return to the adjusted shapes as they were when it started (Part to Seam, Band on Edge and hand moves kept). With no simulation: return to the prepared shapes before Part to Seam and Band on Edge, keeping hand moves, mesh edits and folds. Selected pieces only; nothing selected returns the whole garment. Back to Placed Shape also discards hand moves | シミュレーション後: シミュレーションを始めたときの調整した形に戻します（縫い目へ寄せた形・縁に載せた形・ビューで動かした位置は残します）。シミュレーション前: 縫い目へ寄せる・縁に載せる前の形に戻します。ビューで動かした位置・頂点の編集・折りは残します。選んだピースだけ、何も選んでいないときは服全体を戻します。「配置した形に戻す」はビューで動かした位置も消します | AC9_OT_SimReset / draft_tool.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 |  |  | 日本語の総点検（12/10） |
 | 引き継ぎ | draft_tool.py / dress.py | 報告 | Could not mesh: {0} | メッシュを作れませんでした: {0} | draft_tool.py / dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py / dress.py / garment_view.py / messages.py | 報告 / 実行時の文 | The shown garment could not be read as a result | 表示中の服を結果として読めませんでした | draft_tool.py / dress.py / garment_view.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | draft_tool.py / dress.py / item_ops.py / operators.py / pin_list.py / pin_paint.py / place_check.py / place_lay.py / place_seam.py / place_settle.py / placement.py / tool_tab.py | tip / 実行時の文 / 押せない理由 / 画面の文 | Stop the simulation to use this | シミュレーションを止めると使えます | draft_tool.py / dress.py / item_ops.py / operators.py / pin_list.py / pin_paint.py / place_check.py / place_lay.py / place_seam.py / place_settle.py / placement.py / tool_tab.py | 2026-12-15 | 2026-12-19 | 未公開 | 未公開 | 2026-12-22 | Stop the Simulate first |  |
+|  | draft_tool.py / dress.py / item_ops.py / operators.py / pin_list.py / pin_paint.py / place_check.py / place_lay.py / place_seam.py / place_settle.py / placement.py / tool_tab.py | tip / 実行時の文 / 押せない理由 / 画面の文 | Stop the simulation to use this | シミュレーションを止めると使えます | draft_tool.py / dress.py / item_ops.py / operators.py / pin_list.py / pin_paint.py / place_check.py / place_lay.py / place_seam.py / place_settle.py / placement.py / tool_tab.py | 2026-12-15 | 2026-12-19 | 0.8.0 | 0.8.0 | 2026-12-22 | Stop the Simulate first |  |
 | 引き継ぎ | draft_tool.py / dress.py / ui.py | ボタン名 | Phase Sim | フェーズシム | AC9_OT_SimDress / AC9_OT_SimUpdate3D / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | draft_tool.py / guide_edit.py / tool_tab.py | 実行時の文 / 選択肢 / 項目名 | Height | 高さ | AC9_OT_SimPatternScale.axis / AC9_OT_SimSetGap.height / guide_edit.py / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 場所変更 | draft_tool.py / mesh_import.py / messages.py / operators.py / preset_ops.py | 報告 / 実行時の文 | Added as an AC9 Item: | AC9 アイテムとして足しました: | draft_tool.py / mesh_import.py / messages.py / operators.py / preset_ops.py | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 |  |  |  |
+| 場所変更 | draft_tool.py / mesh_import.py / messages.py / operators.py / preset_ops.py | 報告 / 実行時の文 | Added as an AC9 Item: | AC9 アイテムとして足しました: | draft_tool.py / mesh_import.py / messages.py / operators.py / preset_ops.py | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・場所変更 | draft_tool.py / messages.py | 報告 / 実行時の文 | Delete the pieces and the internal lines separately | ピースと内部線は別々に削除してください | draft_tool.py / messages.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・訳変更・場所変更 | draft_tool.py / messages.py | 報告 / 実行時の文 | Finish the current operation first | 現在の操作を確定またはキャンセルしてください | draft_tool.py / messages.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 |  |  |  |
-|  | draft_tool.py / messages.py | 報告 / 実行時の文 | New AC9 Item: the pieces you draw next join it | 新しい AC9 アイテム: 次に描いたピースはここに入ります | draft_tool.py / messages.py | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  |  |
+|  | draft_tool.py / messages.py | 報告 / 実行時の文 | New AC9 Item: the pieces you draw next join it | 新しい AC9 アイテム: 次に描いたピースはここに入ります | draft_tool.py / messages.py | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  |  |
 | 引き継ぎ・場所変更 | draft_tool.py / messages.py | 報告 / 実行時の文 | Not applied: | 反映していません: | draft_tool.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py / messages.py | 報告 / 実行時の文 | Not simulated: {0}{1}. Ctrl+Z takes the edit back. Or select the piece, press Reset, then Simulate: it is placed and sewn on again | シミュレートしていません: {0}{1}。Ctrl+Z で編集を取り消せます。または、ピースを選択してリセットを押し、シミュレートすると、配置して縫い付け直します | draft_tool.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | draft_tool.py / messages.py | 報告 / 実行時の文 | Nothing picked to delete | 削除するものが選ばれていません | draft_tool.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | draft_tool.py / messages.py | 報告 / 実行時の文 | Nothing to rebuild | 組み直す所はありません | draft_tool.py / messages.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規 | draft_tool.py / messages.py | 報告 / 実行時の文 | Nothing to rebuild | 組み直す所はありません | draft_tool.py / messages.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・場所変更 | draft_tool.py / messages.py | 報告 / 実行時の文 | Open this operation in a pattern 3D view | 型紙を表示している3Dビューから操作してください | draft_tool.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py / messages.py | 報告 / 実行時の文 | Pattern edit: {0} | 型紙の編集: {0} | draft_tool.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | draft_tool.py / messages.py | 報告 / 実行時の文 | Point at an outline edge or an internal line, or pick one | 外周の辺か内部線にカーソルを置くか、選んでください | draft_tool.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -821,8 +821,8 @@
 | 引き継ぎ・場所変更 | draft_tool.py / messages.py / seam_edit_tool.py | 報告 / 実行時の文 | The pattern changed during this edit; start the edit again | 編集中に型紙が変わりました。編集をやり直してください | draft_tool.py / messages.py / seam_edit_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py / messages.py / shape_sync.py | 報告 / 実行時の文 | adjusted shape not updated: {0} | 調整した形は更新していません: {0} | draft_tool.py / messages.py / shape_sync.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | draft_tool.py / messages.py / spread_ui.py | 報告 / 実行時の文 | the line is gone | 線がありません | draft_tool.py / messages.py / spread_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 英語変更・場所変更 | draft_tool.py / operators.py | ツールチップ / 実行時の文 | Make a new AC9 Item of the selected pieces, e.g. when a skirt came in as one item with the top. The BOM seams of the new item and of the items the pieces came from are found again; the other items are not touched. Rename it in Properties > Tool | 選んだピースで新しい AC9 アイテムを作ります。スカートとトップスが 1 つのアイテムとして入ったときなどに使います。新しいアイテムと元のアイテムの BOM の縫い目は探し直し、ほかのアイテムは変えません。名前は「リスト」の「ピース」にある鉛筆で変えられます | AC9_OT_SimGarmentFromSelection / draft_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  | Make a new AC9 Item of the selected pieces, e.g. when a skirt came in as one item with the top. The BOM seams of the new item and of the items the pieces came from are found again; the other items are not touched. Rename it with the pencil in Lists > Pieces |  |
-| 場所変更 | draft_tool.py / operators.py | ツールチップ / 実行時の文 | Put the selected pattern pieces (with their other halves) into an AC9 Item you pick. The BOM seams of the items they leave and join are found again; a seam a fold or a held line is on is not dropped: then nothing changes | 選んだピース（対の相手も）を、選んだ AC9 アイテムへ移します。移す前と後のアイテムの BOM の縫い目を探し直します。折りやテープに留める線が付いた縫い目が消える場合は、何も変えません | AC9_OT_SimMoveToItem / draft_tool.py | 2026-12-18 | 2026-12-18 | 未公開 | 未公開 |  |  |  |
+| 英語変更・場所変更 | draft_tool.py / operators.py | ツールチップ / 実行時の文 | Make a new AC9 Item of the selected pieces, e.g. when a skirt came in as one item with the top. The BOM seams of the new item and of the items the pieces came from are found again; the other items are not touched. Rename it in Properties > Tool | 選んだピースで新しい AC9 アイテムを作ります。スカートとトップスが 1 つのアイテムとして入ったときなどに使います。新しいアイテムと元のアイテムの BOM の縫い目は探し直し、ほかのアイテムは変えません。名前は「リスト」の「ピース」にある鉛筆で変えられます | AC9_OT_SimGarmentFromSelection / draft_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Make a new AC9 Item of the selected pieces, e.g. when a skirt came in as one item with the top. The BOM seams of the new item and of the items the pieces came from are found again; the other items are not touched. Rename it with the pencil in Lists > Pieces |  |
+| 場所変更 | draft_tool.py / operators.py | ツールチップ / 実行時の文 | Put the selected pattern pieces (with their other halves) into an AC9 Item you pick. The BOM seams of the items they leave and join are found again; a seam a fold or a held line is on is not dropped: then nothing changes | 選んだピース（対の相手も）を、選んだ AC9 アイテムへ移します。移す前と後のアイテムの BOM の縫い目を探し直します。折りやテープに留める線が付いた縫い目が消える場合は、何も変えません | AC9_OT_SimMoveToItem / draft_tool.py | 2026-12-18 | 2026-12-18 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py / operators.py | ボタン名 | Select Piece | ピースを選ぶ | AC9_OT_SimPickPieceUnder / AC9_OT_SimSelectPiece | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | draft_tool.py / operators.py / properties.py / tool_tab.py | ツールチップ / ボタン名 / 実行時の文 / 画面の文 / 項目名 | Fold Angle | 折り角度 | AC9_OT_SimSetFold / AC9_PT_ToolSeam / Scene.ac9_iline_fold_angle / Scene.ac9_seam_fold_angle / draft_tool.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | draft_tool.py / operators.py / ui.py | ボタン名 / 画面の文 / 項目名 | Units | 単位 | AC9_OT_SimImportSVG.units / AC9_OT_SimSetUnits / AC9_PT_SimMain / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -840,7 +840,7 @@
 | 場所変更 | draft_tool.py / placement.py | ツールチップ / 実行時の文 | Remove selected pieces from 3D so they can be placed again. Nothing selected: every placed piece, after a question. Linked pairs return together. Keep the 2D patterns, internal lines, fold settings, seams and fabrics; discard their 3D placement and hand edits. Ctrl+Z restores the change | 選んだピースを 3D から外し、配置し直せる状態に戻します。何も選んでいなければ、確認してから配置したピース全部が対象です。連動中のペアは両側が対象です。型紙・内部線・折りの設定・縫い目・生地は残り、3D の配置とBlender のモデリング機能で直した形は消えます。Ctrl+Z で元に戻せます | AC9_OT_SimUnplace / draft_tool.py | 2026-12-01 | 2026-12-10 | 0.7.0 | 0.7.0 |  | Remove selected pieces from 3D so they can be placed again. Linked pairs return together. Keep the 2D patterns, internal lines, fold settings, seams and fabrics; discard their 3D placement and hand edits. Select pieces first. Ctrl+Z restores the change | 日本語の総点検（12/10） |
 | 場所変更 | draft_tool.py / placement.py | ツールチップ / 実行時の文 | Swap the selected pair's sides: each piece goes where its partner was (a hand move and folds stay with the place; a shape moved to its seams, laid on its edge or edited in Edit Mode is made again) | 選んだペアの左右を入れ替えます。それぞれのピースが相手のいた場所へ移ります（ビューで動かした量と折りはその場所に残ります。縫い目へ寄せた形・縁に載せた形・編集モードで直した形は作り直します） | AC9_OT_SimSwapSides / draft_tool.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 |  |  | 日本語の総点検（12/10） |
 | 場所変更 | draft_tool.py / placement.py | ツールチップ / 実行時の文 | Toggle 3D placement together; relinking mirrors the selected piece's placement and hand movement onto its partner. Pattern linking is separate | 3D 配置の連動を切り替えます。連動を戻すと、選んだ側の配置（ビューで動かした位置・向きも含む）を相手へミラーで写します。型紙の形の連動は別に設定します | AC9_OT_SimUnlinkPair / draft_tool.py | 2026-12-02 | 2026-12-10 | 0.6.0 | 0.7.0 |  |  | 日本語の総点検（12/10） |
-| 新規・場所変更 | draft_tool.py / preset_ops.py | ツールチップ / 実行時の文 | Save the selected pieces, with the seams, clones and other parts held between them, as an item preset file to add to another pattern later (Add Item Preset). The body, the dressed shape and pins are not saved | 選んだピースを、その間の縫い目・クローンなどと一緒に、アイテムのプリセットのファイルへ保存します。あとで別の型紙に「アイテムのプリセットを追加」で足せます。体・着た形・ピンは保存しません | AC9_OT_SimSaveItemPreset / draft_tool.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | draft_tool.py / preset_ops.py | ツールチップ / 実行時の文 | Save the selected pieces, with the seams, clones and other parts held between them, as an item preset file to add to another pattern later (Add Item Preset). The body, the dressed shape and pins are not saved | 選んだピースを、その間の縫い目・クローンなどと一緒に、アイテムのプリセットのファイルへ保存します。あとで別の型紙に「アイテムのプリセットを追加」で足せます。体・着た形・ピンは保存しません | AC9_OT_SimSaveItemPreset / draft_tool.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py / properties.py | ツールチップ / 項目名 | Direction | 方向 | AC9_OT_SimPatternScale.axis / Scene.ac9_iline_fold_dir / Scene.ac9_seam_fold_dir / WindowManager.ac9_tape_plane | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | draft_tool.py / properties.py | ツールチップ | Distance over which the fold angle fades to zero at an internal endpoint; 0 keeps a constant angle. Simulation only | ピースの内側で止まる線の端に向かって、折り角度を 0 まで弱めていく長さ。0 なら角度は一定。シミュレーションだけに効きます | Scene.ac9_iline_end_taper / draft_tool.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | draft_tool.py / properties.py | ツールチップ | Fold angle on the picked internal line: + mountain, - valley, seen from the pattern's face; 0 = no fold | 選択した内部線の折り角度: 布の表から見て + は山折り、- は谷折り、0 = 折りなし | Scene.ac9_iline_fold / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -859,9 +859,9 @@
 | 引き継ぎ・場所変更 | draft_tool.py / spread_ui.py | ツールチップ / 実行時の文 | Cut the piece in two along the internal line under the cursor (drawn from outline to outline): the line becomes an edge of each half and a new seam sews them together; nothing moves, so a dressed garment hangs as before (the twin is cut along the mirror image) | カーソルの下の内部線（外周から外周まで引いたもの）でピースを 2 枚に切ります。線は両方の辺になり、新しい縫い目で縫い合わされます。何も動かないので、シミュレート済みの服は以前のまま垂れます（ペアはミラー像の位置で切られます） | AC9_OT_SimCutLine / draft_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py / spread_ui.py | 選択肢 | End | 終点 | AC9_OT_SimMatchLength.end / AC9_OT_SimSpread.hinge | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py / spread_ui.py | 選択肢 | Start | 始点 | AC9_OT_SimMatchLength.end / AC9_OT_SimSpread.hinge | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・場所変更 | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 | Array | 配列 | AC9_OT_SimArrayPieces / tool_tab.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規・場所変更 | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 | Array Settings | 配列の設定 | AC9_OT_SimArraySettings / tool_tab.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規・場所変更 | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 | Clone | クローン | AC9_OT_SimClonePieces / tool_tab.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 | Array | 配列 | AC9_OT_SimArrayPieces / tool_tab.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・場所変更 | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 | Array Settings | 配列の設定 | AC9_OT_SimArraySettings / tool_tab.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・場所変更 | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 | Clone | クローン | AC9_OT_SimClonePieces / tool_tab.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 | Delete Piece | ピースを削除 | AC9_OT_SimDeletePiece / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 場所変更 | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 | Delete Whole Line | 線ごと削除 | AC9_OT_SimDeleteInternalLine / tool_tab.py | 2026-12-08 | 2026-12-10 | 0.7.0 | 0.7.0 |  |  | 日本語の総点検（12/10） |
 | 引き継ぎ | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 | Duplicate | 複製 | AC9_OT_SimDuplicatePieces / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -874,7 +874,7 @@
 | 引き継ぎ | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 | Smooth Corner | 角をなめらかに | AC9_OT_SimCornerSmooth / AC9_OT_SimIPointSmooth / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py / tool_tab.py | ボタン名 / 画面の文 | State | 状態 | AC9_MT_SimContextState / AC9_PT_ToolPiece / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 / 画面の文 | Symmetrize | 対称にそろえる | AC9_OT_SimSymmetrize / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・場所変更 | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 | Unlink Clone | クローンの連動を切る | AC9_OT_SimUnlinkClone / tool_tab.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | draft_tool.py / tool_tab.py | ボタン名 / 実行時の文 | Unlink Clone | クローンの連動を切る | AC9_OT_SimUnlinkClone / tool_tab.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py / tool_tab.py | ボタン名 | Update 3D | 3D を更新 | AC9_OT_SimSync3D / AC9_PT_ToolRun | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py / toolbar.py / ui.py | ツール名 / ボタン名 / 実行時の文 | Draw Piece | ピースを描く | AC9_OT_SimDrawPiece / AC9_WT_DrawPiece / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py / toolbar.py / ui.py | ツール名 / ボタン名 / 実行時の文 | Internal Line | 内部線 | AC9_OT_SimDrawLine / AC9_WT_DrawLine / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -883,7 +883,7 @@
 | 引き継ぎ | draft_tool.py / ui.py | 実行時の文 / 画面の文 | Flat | 折りなし | draft_tool.py / ui.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | draft_tool.py / ui.py | ボタン名 | Import DXF | DXF を読み込む | AC9_OT_SimImportDXF / AC9_PT_SimMain | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py / ui.py | ボタン名 | Import SVG | SVG を読み込む | AC9_OT_SimImportSVG / AC9_PT_SimMain | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・場所変更 | draft_tool.py / ui.py | ボタン名 / 画面の文 | Rebuild as Curves | カーブに組み直す | AC9_OT_SimTraceCurves / AC9_PT_SimMain / draft_tool.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | draft_tool.py / ui.py | ボタン名 / 画面の文 | Rebuild as Curves | カーブに組み直す | AC9_OT_SimTraceCurves / AC9_PT_SimMain / draft_tool.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | draft_tool.py / ui.py | ボタン名 / 画面の文 | Restore Pieces | ピースを復元 | AC9_OT_SimRestorePieces / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | draft_tool.py / ui.py | ツール名 / ボタン名 / 実行時の文 | Whole Pieces | ピース全体 | AC9_PT_SimDraft / AC9_WT_TransformPattern / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | draft_tool.py / walk_ui.py | 押せない理由 / 画面の文 | Select a seam first | 先に縫い目を選んでください | draft_tool.py / walk_ui.py | 2026-12-10 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 |  |  |
@@ -902,7 +902,7 @@
 |  | dress.py | 報告 | ; {0} modifier(s) of yours off while it runs | 。付けてあったモディファイアー {0} 個をシミュレーション中だけオフにしました | dress.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | dress.py | ボタン名 | AC9 Simulation Log | AC9 シミュレーションのログ | AC9_OT_SimLog | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | dress.py | 報告 | Accurate (Experimental): frame {0} ({1:.0f} s). Ctrl+drag pulls the cloth (+Alt: through cloth, Ctrl+Shift: smooth), Esc or Stop keeps it | 精密（試験中）: フレーム {0}（{1:.0f} 秒）。Ctrl+ドラッグで布を引けます（+Alt: 布をすり抜け、Ctrl+Shift: ならす）。Esc または「停止」で今の形を残します | dress.py | 2026-12-01 | 2026-12-10 | 0.6.0 | 0.7.0 | 2026-12-10 |  | 0.6.0 の紙 §4 で本人 OK 日本語の総点検（12/10） |
-| 新規 | dress.py | ツールチップ | Approximate cross-line spacing on screen. Use 0 to show every line. Selected seams, endpoints and curves keep every line | 画面上で横線を残す間隔の目安です。0ですべて表示します。選択中・両端・曲線は残します | dress.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | ツールチップ | Approximate cross-line spacing on screen. Use 0 to show every line. Selected seams, endpoints and curves keep every line | 画面上で横線を残す間隔の目安です。0ですべて表示します。選択中・両端・曲線は残します | dress.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 |  | dress.py | 報告 | Back to adjusted shape: the next Simulate run dresses from the adjusted shapes | 調整した形に戻しました: 次のシミュレートは調整した形から着装します | dress.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 |  | dress.py | ツールチップ | Delete the folders of the older Simulate runs of this file's garments (beside the .blend and in the temporary folders). The latest run of each garment is kept, and the garments' shapes and frames do not change. Deleted at once, not to the Recycle Bin | このファイルの服の、古いシミュレートの結果フォルダーを消します（.blend の隣と一時フォルダー）。服ごとに最新の 1 回は残し、服の形とフレームは変わりません。ごみ箱を通さずすぐ消します | AC9_OT_SimCleanUp | 2026-12-01 | 2026-12-10 | 0.6.0 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | dress.py | ツールチップ | Delete the frames of the last Simulate run and their files: the garment keeps the shape it shows, and Simulate still goes on from it. The frames cannot be brought back (Ctrl+Z gives the shape back, not the frames) | 前回のシミュレートのフレームとそのファイルを消します。服は表示中の形のままで、シミュレートはそこから続けられます。フレームは戻せません（Ctrl+Z で戻るのは形だけです） | AC9_OT_SimDeleteCache | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
@@ -943,10 +943,10 @@
 |  | dress.py | 押せない理由 / 画面の文 | Nothing to go back from: no simulated garment or placed piece | 戻す元がありません: シミュレートした服も置いたピースもありません | dress.py | 2026-12-10 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 |  |  |
 |  | dress.py | 報告 | Nothing to go on from: no dressed garment | 続ける元がありません: 着装した服がありません | dress.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | dress.py | 報告 | Nothing to go on from: this garment has no finished result | 続ける元がありません: この服には完了した結果がありません | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規 | dress.py | ツールチップ | On: draw the reference silhouette over the pieces. Off: draw it behind the pieces | オンでは参照シルエットを型紙の上にも重ねます。オフでは型紙の後ろに表示します | dress.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | ツールチップ | On: draw the reference silhouette over the pieces. Off: draw it behind the pieces | オンでは参照シルエットを型紙の上にも重ねます。オフでは型紙の後ろに表示します | dress.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 |  | dress.py | ツールチップ | On: every frame from the start of a Simulate run until you stop it stays on the timeline to play back (the longer it runs, the more disk it takes). Off: only the shape when it stops is kept. A run that fails keeps its frames either way, to show where it went wrong. For this computer, not per file | オン: シミュレートを始めてから止めるまでの全フレームをタイムラインに残し、再生できます（長く回すほどディスクを使います）。オフ: 止めたときの形だけを残します。失敗したシミュレーションは、どこで崩れたかを見るため、どちらでもフレームを残します。ファイルごとではなく、このパソコンの設定です | dress.py | 2026-12-01 | 2026-12-10 | 0.6.0 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | dress.py | ボタン名 | Open Timing Logs | 計測ログを開く | AC9_OT_OpenLatencyLogs | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | dress.py | ツールチップ | Path to the Python executable in the HIP environment with Newton and AMD Warp | Newton と AMD Warp が入った HIP 環境の Python 実行ファイルのパス | dress.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | ツールチップ | Path to the Python executable in the HIP environment with Newton and AMD Warp | Newton と AMD Warp が入った HIP 環境の Python 実行ファイルのパス | dress.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 |  | dress.py | 押せない理由 / 画面の文 | Pieces on the body's guides need the body and its guides (Body) | ボディのガイドに置いたピースには、ボディとそのガイドが要ります（ボディ） | dress.py | 2026-12-10 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 |  |  |
 | 引き継ぎ | dress.py | 報告 | prepared in {0} s ({1}, {2} verts) | 準備 {0} 秒（{1}、頂点 {2}） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | Prepared; display refresh failed: {0} | 準備はできました。表示の更新に失敗しました: {0} | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -986,7 +986,7 @@
 | 引き継ぎ | dress.py | 報告 | stopped, but the frames were not loaded: {0} | 停止しましたが、フレームを読み込めませんでした: {0} | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 / 実行時の文 / 画面の文 | stopped: {0} | 停止: {0} | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | stopping... | 停止中… | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | dress.py | ツールチップ | Strength of the reference silhouette over the pattern. Does not change the transparency of the pattern pieces | 型紙に重ねる参照シルエットの濃さです。型紙そのものの透過率は変えません | dress.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | ツールチップ | Strength of the reference silhouette over the pattern. Does not change the transparency of the pattern pieces | 型紙に重ねる参照シルエットの濃さです。型紙そのものの透過率は変えません | dress.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | Temporary backup cleanup failed: {0} | 一時バックアップの片付けに失敗しました: {0} | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | the garment's mesh is its shape: fix it, then Simulate | 服のメッシュがそのまま服の形です。直してから、シミュレートを押してください | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | dress.py | 報告 | The GPU could not prepare the simulation. This is a problem in the add-on, not in your PC: please send the folder {0} to the developers (details: {1}) | GPU でシミュレーションの準備ができませんでした。お使いの PC ではなくアドオン側の不具合です。フォルダー {0} を開発元へお送りください（詳細: {1}） | dress.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
@@ -1004,7 +1004,7 @@
 |  | dress.py | ツールチップ | Use the selected objects (a garment already simulated, an accessory) as static collision objects for the next simulation, or stop using them | 選んだオブジェクト（シミュレート済みの服、付属品）を、次のシミュレーションで動かないコリジョンとして使います。または使用をやめます | AC9_OT_SimCollider | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | dress.py | 報告 | Waiting for the previous Newton process to end | 前のNewtonプロセスの終了を待っています | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | ツールチップ | When an action in the 3D view or the pattern view cannot be done, show why next to the cursor as well as in the status bar | 3D ビューまたは型紙ビューで操作を実行できなかった場合、その理由をステータスバーに加えてマウスカーソル付近にも表示します | dress.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 新規 | dress.py | ツールチップ | Width of the 3D seam display. Does not change the sewing calculation or fabric thickness | 3Dで表示する縫い目の線幅です。縫い合わせの計算や布の厚みは変えません | dress.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規 | dress.py | ツールチップ | Width of the 3D seam display. Does not change the sewing calculation or fabric thickness | 3Dで表示する縫い目の線幅です。縫い合わせの計算や布の厚みは変えません | dress.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | {0} (frames not loaded: {1}) | {0}（フレームを読み込めませんでした: {1}） | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | {0} did not start as shown on screen: see the log | {0} が画面の形から始まりませんでした。ログを見てください | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | dress.py | 報告 | {0} did not start: {1} | {0} を始められませんでした: {1} | dress.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1044,7 +1044,7 @@
 |  | dress.py / messages.py | 報告 / 実行時の文 | The result's job folder is not readable: Simulate again first | 結果のフォルダーが読めません。先にシミュレートをやり直してください | dress.py / messages.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ・場所変更 | dress.py / messages.py | 報告 / 実行時の文 | The shape was kept, but simulation state could not be saved | 形は残しましたが、シミュレーションの状態を保存できませんでした | dress.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・場所変更 | dress.py / messages.py | 報告 / 実行時の文 | {0} before its first frame: everything is as before the press | {0}（最初のフレームの前）: 押す前の状態に戻しました | dress.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | dress.py / place_lay.py / place_seam.py / placement.py / tool_tab.py | tip / 実行時の文 / 押せない理由 / 画面の文 | Works on a piece placed in 3D: place it first | 3D に配置したピースで使えます。先に配置してください | dress.py / place_lay.py / place_seam.py / placement.py / tool_tab.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 | 2026-12-22 |  |  |
+|  | dress.py / place_lay.py / place_seam.py / placement.py / tool_tab.py | tip / 実行時の文 / 押せない理由 / 画面の文 | Works on a piece placed in 3D: place it first | 3D に配置したピースで使えます。先に配置してください | dress.py / place_lay.py / place_seam.py / placement.py / tool_tab.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
 |  | dress.py / tool_tab.py | ボタン名 / 実行時の文 | Back to Adjusted Shape | 調整した形に戻す | AC9_OT_SimReset / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 | 2026-12-15 |  | Tool タブと右クリックへ（N の 3D 配置パネルから移した、DECISIONS cloth-sim-panel-roles-2026-12-11） |
 | 引き継ぎ | dress.py / tool_tab.py | ボタン名 | Delete Frames | フレームを削除 | AC9_OT_SimDeleteCache / AC9_PT_ToolRun | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | dress.py / ui.py | ボタン名 / 選択肢 | Collision | コリジョン | AC9_OT_SimCollider / AC9_PT_SimLists | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1052,8 +1052,8 @@
 | 引き継ぎ | edit_window.py | 画面の文 | Apply | 適用 | edit_window.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | edit_window.py | 画面の文 | Cancel | キャンセル | edit_window.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | edit_window.py | 画面の文 | Invalid value | 有効な数値を入力してください | edit_window.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | export_retopo.py | ツールチップ | Make an AC9 Cloth Retopo Guide from the dressed garment (seams closed exactly, flat ShapeKey added, set as the Guide if Cloth Retopo is on). With all the pieces of one AC9 Item selected (click its row in Lists), of that item alone | 着装した服から AC9 Cloth Retopo のガイドを作ります（縫い目は正確に閉じ、平面のシェイプキーを追加。Cloth Retopo がオンならガイドに設定）。1 つの AC9 アイテムのピースを全部選んでいれば（Lists でその行を押す）、そのアイテムだけで作ります | AC9_OT_SimExportRetopo | 2026-12-01 | 2026-12-18 | 未公開 | 未公開 | 2026-12-18 | Make an AC9 Cloth Retopo Guide from the dressed garment (seams closed exactly, flat ShapeKey added, set as the Guide if Cloth Retopo is on) |  |
-|  | export_retopo.py | 報告 | The AC9 Item has no faces in the dressed garment: Simulate it first | 着装した服にこの AC9 アイテムの面がありません。先にシミュレートしてください | export_retopo.py | 2026-12-18 | 2026-12-18 | 未公開 | 未公開 | 2026-12-18 |  |  |
+|  | export_retopo.py | ツールチップ | Make an AC9 Cloth Retopo Guide from the dressed garment (seams closed exactly, flat ShapeKey added, set as the Guide if Cloth Retopo is on). With all the pieces of one AC9 Item selected (click its row in Lists), of that item alone | 着装した服から AC9 Cloth Retopo のガイドを作ります（縫い目は正確に閉じ、平面のシェイプキーを追加。Cloth Retopo がオンならガイドに設定）。1 つの AC9 アイテムのピースを全部選んでいれば（Lists でその行を押す）、そのアイテムだけで作ります | AC9_OT_SimExportRetopo | 2026-12-01 | 2026-12-18 | 0.8.0 | 0.8.0 | 2026-12-18 | Make an AC9 Cloth Retopo Guide from the dressed garment (seams closed exactly, flat ShapeKey added, set as the Guide if Cloth Retopo is on) |  |
+|  | export_retopo.py | 報告 | The AC9 Item has no faces in the dressed garment: Simulate it first | 着装した服にこの AC9 アイテムの面がありません。先にシミュレートしてください | export_retopo.py | 2026-12-18 | 2026-12-18 | 0.8.0 | 0.8.0 | 2026-12-18 |  |  |
 | 引き継ぎ | export_retopo.py | 報告 | {0}: {1} verts; seams closed (were up to {2} apart) | {0}: 頂点 {1} 個。縫い目を閉じました（最大 {2} 離れていました） | export_retopo.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | export_retopo.py / measure_tool.py | 押せない理由 / 画面の文 | Simulate the garment first | 先に服をシミュレートしてください | export_retopo.py / measure_tool.py | 2026-12-10 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 |  |  |
 | 引き継ぎ・場所変更 | export_retopo.py / messages.py | 報告 / 実行時の文 | ; set as the Cloth Retopo Guide | 。Cloth Retopo の Guide に設定しました | export_retopo.py / messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1067,7 +1067,7 @@
 |  | garment_view.py | 画面の文 | The saved run does not match the garment shown | 保存された結果が表示中の服と合いません | garment_view.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 |  | garment_view.py | ボタン名 | Use the Shown Garment | 表示中の服を使う | AC9_OT_UseShownGarment | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 |  | garment_view.py / messages.py | 報告 / 実行時の文 / 画面の文 | The next run starts from the garment as shown | 次のシミュレーションは表示中の服から始まります | garment_view.py / messages.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 新規 | guide_add.py | 画面の文 | (none) | （なし） | guide_add.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | guide_add.py | 画面の文 | (none) | （なし） | guide_add.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 |  | guide_add.py | ツールチップ | Add a guide along the bones selected on the Body's armature (one side: the other side is found by name or place). Each connected run of bones gives one cylinder, as thick as the Body round it | ボディのアーマチュアで選んだボーンに沿ってガイドを追加します（片側だけ選びます。反対側は名前か位置で見つけます）。つながったボーンの並び 1 つが円柱 1 本になり、太さはその周りのボディから測ります | AC9_OT_SimAddGuideBones | 2026-12-09 | 2026-12-09 | 0.7.0 | 0.7.0 | 2026-12-09 |  |  |
 |  | guide_add.py | ツールチップ | Add a guide between two points clicked on the Body (a shoulder and a wrist): it goes through the Body's middle there, as thick as the Body round it, and on the other side too. It follows the Body when it is posed: Detect measures it again | ボディの上でクリックした 2 点（肩と手首など）の間にガイドを追加します。その間のボディの真ん中を通り、太さは周りのボディから測ります。反対側にも作ります。ボディのポーズを変えたら「検出」で測り直します | AC9_OT_SimAddGuidePoints | 2026-12-10 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 |  |  |
 |  | guide_add.py | 次の一手 | Add from 2 Points: click on the Body in the 3D view | 2 点で追加: 3D ビューでボディをクリック | guide_add.py | 2026-12-10 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 |  |  |
@@ -1100,42 +1100,42 @@
 |  | guide_add.py / guide_edit.py | 報告 | No guide {0} | ガイド {0} はありません | guide_add.py / guide_edit.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
 | 場所変更 | guide_add.py / guide_edit.py | ボタン名 / 画面の文 | Remove Guide | ガイドを削除 | AC9_OT_SimGuideRemovePicked / AC9_OT_SimRemoveGuide / guide_edit.py | 2026-12-09 | 2026-12-09 | 0.7.0 | 0.7.0 |  |  |  |
 |  | guide_add.py / measure_tool.py / placement.py | 報告 / 押せない理由 / 画面の文 | Choose the body first (Body) | 先に「ボディ」欄でボディを選んでください | guide_add.py / measure_tool.py / placement.py | 2026-12-10 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-22 |  | 日本語の総点検（12/10） |
-|  | guide_add.py / measure_tool.py / placement.py | 押せない理由 / 画面の文 | The body is not a mesh: choose a mesh (Body) | ボディがメッシュではありません。「ボディ」欄でメッシュを選んでください | guide_add.py / measure_tool.py / placement.py | 2026-12-10 | 2026-12-22 | 未公開 | 未公開 | 2026-12-22 | The body is not a mesh |  |
+|  | guide_add.py / measure_tool.py / placement.py | 押せない理由 / 画面の文 | The body is not a mesh: choose a mesh (Body) | ボディがメッシュではありません。「ボディ」欄でメッシュを選んでください | guide_add.py / measure_tool.py / placement.py | 2026-12-10 | 2026-12-22 | 0.8.0 | 0.8.0 | 2026-12-22 | The body is not a mesh |  |
 |  | guide_add.py / messages.py | 報告 / 実行時の文 | No guide made | ガイドを作れませんでした | guide_add.py / messages.py | 2026-12-09 | 2026-12-09 | 0.7.0 | 0.7.0 | 2026-12-09 |  |  |
 | 場所変更 | guide_add.py / ui.py | 押せない理由 / 画面の文 | No guides: Rebuild Auto Guides, or add one | ガイドがありません: 自動のガイドを作り直すか、ガイドを足してください | guide_add.py / ui.py | 2026-12-10 | 2026-12-11 | 0.7.0 | 0.7.0 |  | No guides yet: Detect Guides, or add one |  |
-| 英語変更 | guide_edit.py | ツールチップ | Add a copy of the picked guide (a left / right pair: of both) beside it as the 3D view shows it, to move into place with the gizmo | 選んだガイドの写しを、3D ビューで見て隣に足します（左右のペアはペアごと、体の外側へ）。続きはギズモで動かします | AC9_OT_SimGuideDuplicate | 2026-12-11 | 2026-12-24 | 未公開 | 未公開 |  | Add a copy of the picked guide (a left / right pair: of both) in front of it, to move into place |  |
+| 英語変更 | guide_edit.py | ツールチップ | Add a copy of the picked guide (a left / right pair: of both) beside it as the 3D view shows it, to move into place with the gizmo | 選んだガイドの写しを、3D ビューで見て隣に足します（左右のペアはペアごと、体の外側へ）。続きはギズモで動かします | AC9_OT_SimGuideDuplicate | 2026-12-11 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Add a copy of the picked guide (a left / right pair: of both) in front of it, to move into place |  |
 |  | guide_edit.py | ツールチップ | Add the picked guide's mirror image on the other side of the body as its partner (named _L / _R); the two then move together with L/R together on | 選んだガイドのミラー像をボディの反対側に足し、ペアにします（名前に _L・_R が付きます）。左右の連動がオンなら一緒に動きます | AC9_OT_SimGuideMakePair | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
-|  | guide_edit.py | 押せない理由 / 画面の文 | Already a pair with {0} | もう {0} とペアです | guide_edit.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 | 2026-12-22 |  |  |
+|  | guide_edit.py | 押せない理由 / 画面の文 | Already a pair with {0} | もう {0} とペアです | guide_edit.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
 |  | guide_edit.py | ボタン名 | Box | 箱 | guide_edit.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
-| 新規 | guide_edit.py | ボタン名 | Change to Box | 箱に変える | guide_edit.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | guide_edit.py | ボタン名 | Change to Cylinder | 円柱に変える | guide_edit.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | guide_edit.py | ボタン名 | Change to Box | 箱に変える | guide_edit.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | guide_edit.py | ボタン名 | Change to Cylinder | 円柱に変える | guide_edit.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 |  | guide_edit.py | ボタン名 | Cylinder | 円柱 | guide_edit.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
 | 場所変更 | guide_edit.py | ボタン名 / 画面の文 | Duplicate Guide | ガイドを複製 | AC9_OT_SimGuideDuplicate / guide_edit.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 |  |  |  |
 |  | guide_edit.py | ツールチップ | Edit the placement guides by hand: click a cylinder to pick it (orange), move and turn it with the gizmo, set its thickness and length in the Tool tab. With Mirror on, a left / right pair follows as its mirror image (light orange). Done puts the adjusted shapes back on the new guides | 配置ガイドを手で直します。円柱をクリックすると選ばれ（オレンジ）、ギズモで移動・回転できます。太さと長さは Tool タブで入力します。ミラーがオンなら、左右のペアがミラー像として付いて来ます（薄いオレンジ）。完了で、調整した形を新しいガイドの上に作り直します | AC9_OT_SimEditGuides | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
 |  | guide_edit.py | ボタン名 | Guide Shape | ガイドの形 | AC9_OT_SimGuideSetShape | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
 |  | guide_edit.py | 報告 | Guide {0} duplicated: {1} | ガイド {0} を複製しました: {1} | guide_edit.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
-| 新規 | guide_edit.py | 画面の文 | Left | 左 | guide_edit.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | guide_edit.py | 画面の文 | Left | 左 | guide_edit.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 |  | guide_edit.py | ボタン名 | Make a Pair | ペアを作る | AC9_OT_SimGuideMakePair | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
 |  | guide_edit.py | ツールチップ | Make the picked guide (and its partner) a cylinder, which pieces wrap round, or a box, each of whose faces is a floor a piece is laid flat on (its face out; with Inside, in) | 選んだガイド（とペア）を円柱か箱にします。円柱にはピースを巻き付けます。箱は各面が床で、ピースを平らに置きます（表は外向き。内側がオンなら内向き） | AC9_OT_SimGuideSetShape | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 | Make the picked guide (and its partner) a cylinder, which pieces wrap round, or a box, each of whose faces is a floor a piece is laid flat on (the walls face out, the bottom up) |  |
-| 新規 | guide_edit.py | 報告 | Mirrored pieces are placed round {0}: {1}. Unplace them or place them round another guide first | {0} の周りに、左右対称のピースが配置されています: {1}。先に未配置に戻すか、別のガイドへ配置してください | guide_edit.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 英語変更 | guide_edit.py | ツールチップ | Move the picked guide sideways to the body's center and stand it straight. Its height, front-back position and size stay | 選んだガイドの左右の位置をボディの中心に合わせ、傾きも戻してまっすぐ立てます。高さ・前後の位置・大きさはそのままです | AC9_OT_SimGuideCenter | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  | Move the picked guide sideways to the body's center and stand it straight. Its height, front-back position and size stay. A guide lying down, like a tail's, only loses its lean to the side |  |
-| 新規 | guide_edit.py | 画面の文 | Not trimmed: left and right positions differ by {0} mm (up to {1} mm) | 切りそろえません: 左右の位置のずれ {0} mm（{1} mm まで） | guide_edit.py | 2026-12-18 | 2026-12-18 | 未公開 | 未公開 |  |  |  |
-| 新規 | guide_edit.py | 画面の文 | Not trimmed: left and right radii differ by {0} mm (up to {1} mm) | 切りそろえません: 左右の半径の差 {0} mm（{1} mm まで） | guide_edit.py | 2026-12-18 | 2026-12-18 | 未公開 | 未公開 |  |  |  |
-| 新規 | guide_edit.py | 画面の文 | Not trimmed: left and right tilts differ by {0}° (up to {1}°) | 切りそろえません: 左右の傾きの差 {0}°（{1}° まで） | guide_edit.py | 2026-12-18 | 2026-12-18 | 未公開 | 未公開 |  |  |  |
-| 新規 | guide_edit.py | 画面の文 | Not trimmed: the two guides are on the same side of the center | 切りそろえません: 2 本のガイドが中心の同じ側にあります | guide_edit.py | 2026-12-18 | 2026-12-18 | 未公開 | 未公開 |  |  |  |
-| 新規 | guide_edit.py | 画面の文 | Not trimmed: tilt {0}° (up to {1}°) | 切りそろえません: 傾き {0}°（{1}° まで） | guide_edit.py | 2026-12-18 | 2026-12-18 | 未公開 | 未公開 |  |  |  |
-| 英語変更 | guide_edit.py | 報告 | Number {0} belongs to a guide found on the Body: it cannot be exchanged | 番号 {0} はボディから検出したガイドなので、入れ替えられません | guide_edit.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  | Number {0} is a guide found on the Body: it stays |  |
+| 新規 | guide_edit.py | 報告 | Mirrored pieces are placed round {0}: {1}. Unplace them or place them round another guide first | {0} の周りに、左右対称のピースが配置されています: {1}。先に未配置に戻すか、別のガイドへ配置してください | guide_edit.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 英語変更 | guide_edit.py | ツールチップ | Move the picked guide sideways to the body's center and stand it straight. Its height, front-back position and size stay | 選んだガイドの左右の位置をボディの中心に合わせ、傾きも戻してまっすぐ立てます。高さ・前後の位置・大きさはそのままです | AC9_OT_SimGuideCenter | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Move the picked guide sideways to the body's center and stand it straight. Its height, front-back position and size stay. A guide lying down, like a tail's, only loses its lean to the side |  |
+| 新規 | guide_edit.py | 画面の文 | Not trimmed: left and right positions differ by {0} mm (up to {1} mm) | 切りそろえません: 左右の位置のずれ {0} mm（{1} mm まで） | guide_edit.py | 2026-12-18 | 2026-12-18 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | guide_edit.py | 画面の文 | Not trimmed: left and right radii differ by {0} mm (up to {1} mm) | 切りそろえません: 左右の半径の差 {0} mm（{1} mm まで） | guide_edit.py | 2026-12-18 | 2026-12-18 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | guide_edit.py | 画面の文 | Not trimmed: left and right tilts differ by {0}° (up to {1}°) | 切りそろえません: 左右の傾きの差 {0}°（{1}° まで） | guide_edit.py | 2026-12-18 | 2026-12-18 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | guide_edit.py | 画面の文 | Not trimmed: the two guides are on the same side of the center | 切りそろえません: 2 本のガイドが中心の同じ側にあります | guide_edit.py | 2026-12-18 | 2026-12-18 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | guide_edit.py | 画面の文 | Not trimmed: tilt {0}° (up to {1}°) | 切りそろえません: 傾き {0}°（{1}° まで） | guide_edit.py | 2026-12-18 | 2026-12-18 | 0.8.0 | 0.8.0 |  |  |  |
+| 英語変更 | guide_edit.py | 報告 | Number {0} belongs to a guide found on the Body: it cannot be exchanged | 番号 {0} はボディから検出したガイドなので、入れ替えられません | guide_edit.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Number {0} is a guide found on the Body: it stays |  |
 |  | guide_edit.py | 報告 | Pair made: {0} | ペアを作りました: {0} | guide_edit.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
 |  | guide_edit.py | 報告 | Pieces are wrapped round {0}: {1}. A box is not wrapped round: place them elsewhere first | {0} にピースが巻き付けてあります: {1}。箱には巻き付けられないため、先に別の場所へ配置してください | guide_edit.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
 |  | guide_edit.py | ツールチップ | Remove the picked guide and its left / right partner (the six found on the Body too: Rebuild Auto Guides makes those again). Not while pieces are placed round them | 選んだガイドを左右のペアごと削除します（ボディで見つけた 6 本も。自動のガイドを作り直すと戻ります）。周りにピースが配置されている間は削除できません | AC9_OT_SimGuideRemovePicked | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
-| 新規 | guide_edit.py | 画面の文 | Right | 右 | guide_edit.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | guide_edit.py | ツールチップ | Set the picked guide and its left / right partner apart: each stays where it is and is then moved, shaped and removed alone | 選んだガイドの左右のペアを解除します。位置はそのままで、以後は 1 本ずつ動かす・形を変える・削除することができます | AC9_OT_SimGuideUnpair | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | guide_edit.py | 画面の文 | Right | 右 | guide_edit.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | guide_edit.py | ツールチップ | Set the picked guide and its left / right partner apart: each stays where it is and is then moved, shaped and removed alone | 選んだガイドの左右のペアを解除します。位置はそのままで、以後は 1 本ずつ動かす・形を変える・削除することができます | AC9_OT_SimGuideUnpair | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 |  | guide_edit.py | 画面の文 | Shape | 形 | guide_edit.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
 |  | guide_edit.py | 報告 | The six found on the Body stay cylinders | ボディで見つけた 6 本は円柱のままです | guide_edit.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
-| 新規 | guide_edit.py | 押せない理由 / 画面の文 | Works on a guide without a pair | ペアでないガイドで使えます | guide_edit.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | guide_edit.py | 報告 / 画面の文 | Works on a pair of cylinder guides | 円柱のペアで使えます | guide_edit.py | 2026-12-18 | 2026-12-18 | 未公開 | 未公開 |  |  |  |
-| 新規 | guide_edit.py | 報告 / 押せない理由 / 画面の文 | Works on a pair of guides | ペアのガイドで使えます | guide_edit.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 訳変更 | guide_edit.py | 画面の文 | {0} (found on the Body) | {0}（ボディから検出） | guide_edit.py | 2026-12-11 | 2026-12-24 | 0.7.0 | 未公開 |  |  |  |
+| 新規 | guide_edit.py | 押せない理由 / 画面の文 | Works on a guide without a pair | ペアでないガイドで使えます | guide_edit.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | guide_edit.py | 報告 / 画面の文 | Works on a pair of cylinder guides | 円柱のペアで使えます | guide_edit.py | 2026-12-18 | 2026-12-18 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | guide_edit.py | 報告 / 押せない理由 / 画面の文 | Works on a pair of guides | ペアのガイドで使えます | guide_edit.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 訳変更 | guide_edit.py | 画面の文 | {0} (found on the Body) | {0}（ボディから検出） | guide_edit.py | 2026-12-11 | 2026-12-24 | 0.7.0 | 0.8.0 |  |  |  |
 |  | guide_edit.py | 報告 | {0} already has a partner | {0} にはもうペアがあります | guide_edit.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
 |  | guide_edit.py | 報告 | {0} cannot be a guide's name ({1}) | {0} はガイドの名前にできません（{1}） | guide_edit.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
 |  | guide_edit.py | 画面の文 | {0} guides picked | ガイド {0} 本を選択中 | guide_edit.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
@@ -1150,12 +1150,12 @@
 |  | guide_edit.py / properties.py | ツールチップ | The box's depth (along its own y) | 箱の奥行き（箱自身の Y 方向） | Scene.ac9_guide_depth / guide_edit.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
 |  | guide_edit.py / properties.py | ツールチップ | The box's width (along its own x) | 箱の幅（箱自身の X 方向） | Scene.ac9_guide_width / guide_edit.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
 |  | guide_edit.py / properties.py | ツールチップ | The guide's name (a left / right pair: the name both share, _L and _R added) | ガイドの名前（左右のペアは共通の名前に _L・_R が付きます） | Scene.ac9_guide_name / guide_edit.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
-| 新規・場所変更 | guide_edit.py / properties.py | ツールチップ / ボタン名 | Trim Guides at Center | 中心で円柱を切りそろえる | AC9_OT_SimGuideTrimInfo / Scene.ac9_guide_trim | 2026-12-18 | 2026-12-18 | 未公開 | 未公開 |  |  |  |
-| 新規・場所変更 | guide_edit.py / properties.py | ツールチップ | Where the pieces of a left and right pair cross the center, keep each to its own side (the guides trimmed at the center). On for a pair from the start | 左右のペアのピースが中心を越える所で、それぞれを自分の側に収めます（中心で円柱を切りそろえます）。ペアなら最初からオンです | Scene.ac9_guide_trim / guide_edit.py | 2026-12-18 | 2026-12-18 | 未公開 | 未公開 |  |  |  |
-| 新規 | guide_edit.py / properties.py | ツールチップ | Which one of that part and side it is (Other: of that name), given when it is made. A number another guide has is exchanged with it | 同じ部位・同じ左右の中で何番目か（「その他」は同じ名前の中で）。作ったときに自動で付きます。使用中の番号を入れると、相手と入れ替わります | Scene.ac9_guide_no / guide_edit.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | guide_edit.py / properties.py | ツールチップ | Which part of a body the guide is, told apart by this, its number and its side, not by its name (Other: by its name, number and side) | ガイドが体のどこのものか。ガイドは名前でなく、部位・番号・左右で見分けます（「その他」は名前・番号・左右） | Scene.ac9_guide_part / guide_edit.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | guide_edit.py / properties.py | ツールチップ / ボタン名 | Trim Guides at Center | 中心で円柱を切りそろえる | AC9_OT_SimGuideTrimInfo / Scene.ac9_guide_trim | 2026-12-18 | 2026-12-18 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・場所変更 | guide_edit.py / properties.py | ツールチップ | Where the pieces of a left and right pair cross the center, keep each to its own side (the guides trimmed at the center). On for a pair from the start | 左右のペアのピースが中心を越える所で、それぞれを自分の側に収めます（中心で円柱を切りそろえます）。ペアなら最初からオンです | Scene.ac9_guide_trim / guide_edit.py | 2026-12-18 | 2026-12-18 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | guide_edit.py / properties.py | ツールチップ | Which one of that part and side it is (Other: of that name), given when it is made. A number another guide has is exchanged with it | 同じ部位・同じ左右の中で何番目か（「その他」は同じ名前の中で）。作ったときに自動で付きます。使用中の番号を入れると、相手と入れ替わります | Scene.ac9_guide_no / guide_edit.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | guide_edit.py / properties.py | ツールチップ | Which part of a body the guide is, told apart by this, its number and its side, not by its name (Other: by its name, number and side) | ガイドが体のどこのものか。ガイドは名前でなく、部位・番号・左右で見分けます（「その他」は名前・番号・左右） | Scene.ac9_guide_part / guide_edit.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 場所変更 | guide_edit.py / tool_tab.py | パネル名 / ボタン名 | AC9 Guide | AC9 ガイド | AC9_MT_SimGuideContext / AC9_PT_ToolGuide | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 |  |  |  |
-| 新規 | guide_edit.py / tool_tab.py | tip / 報告 / 実行時の文 / 押せない理由 / 画面の文 | Fixed on a guide found on the Body: duplicate it to change this | ボディから検出したガイドでは変えられません。複製すると変えられます | guide_edit.py / tool_tab.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | guide_edit.py / tool_tab.py | tip / 報告 / 実行時の文 / 押せない理由 / 画面の文 | Fixed on a guide found on the Body: duplicate it to change this | ボディから検出したガイドでは変えられません。複製すると変えられます | guide_edit.py / tool_tab.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・場所変更 | guide_edit.py / toolbar.py / ui.py | ボタン名 | Done | 完了 | AC9_MT_SimGuideContext / guide_edit.py / toolbar.py / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | guide_edit.py / ui.py | ボタン名 | Edit Guides | ガイドを編集 | AC9_OT_SimEditGuides / AC9_PT_SimBody | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 | 2026-12-10 |  |  |
 | 引き継ぎ | i18n.py | 実行時の文 | Canvas | キャンバス | i18n.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1185,11 +1185,11 @@
 |  | measure_edit.py | ツールチップ | Copy the picked tape to the mirror position on the other side of the body (the copy is a tape of its own) | 選択したテープを、ボディの反対側のミラー位置にコピーします（コピーは独立したテープになります） | AC9_OT_MeasureMirror | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | measure_edit.py | ボタン名 | Delete Measurement | 採寸を削除 | AC9_OT_MeasureDelete | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | measure_edit.py | ツールチップ | Delete the picked tape or pattern length; a measured line goes back to where Measure Body puts it | 選んだテープまたは型紙の長さを削除します。採寸の線は、「ボディを採寸」で置かれる位置に戻ります | AC9_OT_MeasureDelete | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 新規 | measure_edit.py | tip / 実行時の文 | Delete the selected tape or pattern length | 選んだテープか、型紙の長さを削除します | measure_edit.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | measure_edit.py | tip / 実行時の文 | Delete the selected tape or pattern length | 選んだテープか、型紙の長さを削除します | measure_edit.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 |  | measure_edit.py | 画面の文 | Measure Body (Measure panel), or lay a tape | 「ボディを採寸」（採寸パネル）を押すか、テープを引いてください | measure_edit.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | measure_edit.py | ボタン名 | Mirror | ミラー | AC9_OT_MeasureMirror | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | measure_edit.py | 画面の文 | Moved {0} (Edit Measure) | {0} 動かしました（採寸編集） | measure_edit.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規 | measure_edit.py | tip | Put the selected measured line back where Measure Body places it | 選んだ採寸の線を、「ボディを採寸」が置いた位置に戻します | measure_edit.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | measure_edit.py | tip | Put the selected measured line back where Measure Body places it | 選んだ採寸の線を、「ボディを採寸」が置いた位置に戻します | measure_edit.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | measure_edit.py | ボタン名 | Ring Direction | 輪の向き | AC9_OT_TapePlane | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | measure_edit.py | 押せない理由 / 画面の文 | Select a measurement first | 先に採寸を選んでください | measure_edit.py | 2026-12-10 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 |  |  |
 | 引き継ぎ | measure_edit.py | ボタン名 | Select Measurement | 採寸を選ぶ | AC9_OT_MeasureSelect | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1280,13 +1280,13 @@
 | 引き継ぎ | mesh_import.py | 報告 | From Mesh failed: {0} | メッシュから型紙を作れませんでした: {0} | mesh_import.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | mesh_import.py | 報告 | From Mesh: {0} | メッシュから: {0} | mesh_import.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | mesh_import.py | 報告 | From Mesh: {0} pieces, {1} seams in {2} s; | メッシュから: ピース {0} 枚、縫い目 {1} 本、{2} 秒。 | mesh_import.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | mesh_import.py | ツールチップ | Make the pattern from the mesh in the Mesh field (empty: the active mesh): each UV island is a piece, edges shared by two islands are seams. The garment starts as modeled (Simulate settles it); with a pattern in the scene it is added as an AC9 Item, placed round the body. Model it single-layered and open, as shown (modifiers applied); pick the body first | 「メッシュ」欄のメッシュ（空ならアクティブなメッシュ）から型紙を作ります。UVアイランドがそれぞれピースになり、2つのアイランドが共有する辺が縫い目になります。服はモデリングした形のまま始まります（シミュレートで落ち着かせます）。シーンに型紙があれば、AC9 アイテムとして足し、体の周りに置きます。表示どおりの1枚仕立てで開いた形（モディファイアー適用済み）でモデリングし、先にボディを選択してください | AC9_OT_SimFromMesh | 2026-12-01 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 | Make the pattern from the mesh in the Mesh field (empty: the active mesh): each UV island is a piece, edges shared by two islands are seams. The garment starts as modeled (Simulate settles it). Model it single-layered and open, as shown (modifiers applied); pick the body first | 日本語の総点検（12/10） |
+|  | mesh_import.py | ツールチップ | Make the pattern from the mesh in the Mesh field (empty: the active mesh): each UV island is a piece, edges shared by two islands are seams. The garment starts as modeled (Simulate settles it); with a pattern in the scene it is added as an AC9 Item, placed round the body. Model it single-layered and open, as shown (modifiers applied); pick the body first | 「メッシュ」欄のメッシュ（空ならアクティブなメッシュ）から型紙を作ります。UVアイランドがそれぞれピースになり、2つのアイランドが共有する辺が縫い目になります。服はモデリングした形のまま始まります（シミュレートで落ち着かせます）。シーンに型紙があれば、AC9 アイテムとして足し、体の周りに置きます。表示どおりの1枚仕立てで開いた形（モディファイアー適用済み）でモデリングし、先にボディを選択してください | AC9_OT_SimFromMesh | 2026-12-01 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 | Make the pattern from the mesh in the Mesh field (empty: the active mesh): each UV island is a piece, edges shared by two islands are seams. The garment starts as modeled (Simulate settles it). Model it single-layered and open, as shown (modifiers applied); pick the body first | 日本語の総点検（12/10） |
 |  | mesh_import.py | 報告 | none inside the body | ボディの中の点はありません | mesh_import.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | mesh_import.py | 押せない理由 / 画面の文 | Pick a mesh of your own: this one is a piece or the garment of AC9 Cloth Sim | 自分のメッシュを選んでください: これは AC9 Cloth Sim のピースか服です | mesh_import.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | mesh_import.py | 報告 | placed round the body. Simulate to settle it | 体の周りに置きました。「シミュレート」で落ち着かせてください | mesh_import.py | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  |  |
+|  | mesh_import.py | 報告 | placed round the body. Simulate to settle it | 体の周りに置きました。「シミュレート」で落ち着かせてください | mesh_import.py | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  |  |
 |  | mesh_import.py | 報告 | {0} points start inside the body; use Diagnose to locate them | ボディの中から始まる点が {0} 個あります。場所は「診断」で確認できます | mesh_import.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | mesh_import.py / ui.py | ボタン名 | From Mesh | メッシュから | AC9_OT_SimFromMesh / AC9_PT_SimMain | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | messages.py | 画面の文 | and {0} more | ほか {0} 枚 | messages.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | messages.py | 画面の文 | and {0} more | ほか {0} 枚 | messages.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | messages.py | 実行時の文 | Pair: {0} | ペア: {0} | messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | messages.py | 実行時の文 | Preparing Newton | Newtonを準備中 | messages.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 未訳・新規 | messages.py | 実行時の文 | retired source {0} |  | messages.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
@@ -1312,8 +1312,8 @@
 |  | messages.py / placement.py | 報告 / 実行時の文 | Place: this placed piece cannot be moved here (is the body hidden?) | 配置: 配置したピースはここへは動かせません（ボディを非表示にしていませんか？） | messages.py / placement.py | 2026-12-01 | 2026-12-10 | 0.6.0 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ・場所変更 | messages.py / placement.py | 報告 / 実行時の文 | Result piece mapping is invalid; nothing was changed | 結果のピース対応が不明なため、変更しませんでした | messages.py / placement.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・訳変更・場所変更 | messages.py / placement.py | 報告 / 実行時の文 | Select a placed pattern piece or adjusted shape first | 配置済みの型紙ピースか調整した形を選択してください | messages.py / placement.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規 | messages.py / preset_ops.py | 報告 / 実行時の文 | Choose a file to save to | 保存するファイルを選んでください | messages.py / preset_ops.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | messages.py / preset_ops.py | 報告 / 実行時の文 | Choose another file: this is the file open now | 別のファイルを選んでください。今開いているファイルです | messages.py / preset_ops.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規 | messages.py / preset_ops.py | 報告 / 実行時の文 | Choose a file to save to | 保存するファイルを選んでください | messages.py / preset_ops.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | messages.py / preset_ops.py | 報告 / 実行時の文 | Choose another file: this is the file open now | 別のファイルを選んでください。今開いているファイルです | messages.py / preset_ops.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 |  | messages.py / seam_edit_tool.py | 報告 / 実行時の文 | Point at a piece (or select one) | ピースにカーソルを合わせるか、選択してください | messages.py / seam_edit_tool.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ・場所変更 | messages.py / seam_edit_tool.py | 報告 / 実行時の文 | Point at a seam on an outline | 外周の縫い目を指してください | messages.py / seam_edit_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | messages.py / seam_edit_tool.py | 報告 / 実行時の文 | That side's piece is off | その側のピースはオフです | messages.py / seam_edit_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1325,10 +1325,10 @@
 | 引き継ぎ・場所変更 | messages.py / spread_ui.py | 報告 / 実行時の文 | ; its mirror line too | 。ミラー側の線も同じだけ開きました | messages.py / spread_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・場所変更 | messages.py / spread_ui.py | 報告 / 実行時の文 | Not cut: | 切っていません: | messages.py / spread_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | messages.py / spread_ui.py | 報告 / 実行時の文 | Point at an internal line drawn from outline to outline | 外周から外周まで引いた内部線を指してください | messages.py / spread_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・場所変更 | messages.py / studio_view.py | 報告 / 実行時の文 | Lighting restored; later changes to display settings were kept | 元の照明に戻しました。後から変更した表示設定は保ちました | messages.py / studio_view.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | messages.py / studio_view.py | 報告 / 実行時の文 | Some studio settings could not be restored; the restoration data was kept | 一部を復元できませんでした。復元用の情報は残しています | messages.py / studio_view.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | messages.py / studio_view.py | 報告 / 実行時の文 | Studio lighting is ready | スタジオ照明を準備しました | messages.py / studio_view.py | 2026-12-26 | 2026-12-26 | 未公開 | 未公開 |  |  |  |
-| 新規・場所変更 | messages.py / studio_view.py | 報告 / 実行時の文 | Studio lighting is ready. Use Rendered shading to see it | スタジオ照明を準備しました。レンダー表示で確認できます | messages.py / studio_view.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | messages.py / studio_view.py | 報告 / 実行時の文 | Lighting restored; later changes to display settings were kept | 元の照明に戻しました。後から変更した表示設定は保ちました | messages.py / studio_view.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | messages.py / studio_view.py | 報告 / 実行時の文 | Some studio settings could not be restored; the restoration data was kept | 一部を復元できませんでした。復元用の情報は残しています | messages.py / studio_view.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | messages.py / studio_view.py | 報告 / 実行時の文 | Studio lighting is ready | スタジオ照明を準備しました | messages.py / studio_view.py | 2026-12-26 | 2026-12-26 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・場所変更 | messages.py / studio_view.py | 報告 / 実行時の文 | Studio lighting is ready. Use Rendered shading to see it | スタジオ照明を準備しました。レンダー表示で確認できます | messages.py / studio_view.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・場所変更 | messages.py / support_info.py | 報告 / 実行時の文 | Check the pasted text in a local editor before sharing. | ローカルのテキストエディターに貼り、内容を確認してから共有してください。 | messages.py / support_info.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | messages.py / support_info.py | 報告 / 実行時の文 | Could not copy the diagnostics. | 診断情報をコピーできませんでした。 | messages.py / support_info.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | messages.py / support_info.py | 報告 / 実行時の文 | Review the diagnostics before copying. | 診断情報を確認してからコピーしてください。 | messages.py / support_info.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1338,7 +1338,7 @@
 | 引き継ぎ | operators.py | ツールチップ | + mountain, - valley, seen from the pattern's face; 0 = no fold | 布の表から見て + は山折り、- は谷折り、0 = 折りなし | AC9_OT_SimSetFold.deg / operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | operators.py | 報告 | , {0} of yours kept | 、自分で設定した {0} 個はそのまま | operators.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 |  | operators.py | 報告 | 3D drape: {0} / {1} BOM seams found | 着装の FBX: BOM の縫い目 {0} / {1} 本が見つかりました | operators.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-|  | operators.py | 報告 | ; not merged, dressed on another body: {0} | 。別の体に着せた型紙はまとめていません: {0} | operators.py | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  |  |
+|  | operators.py | 報告 | ; not merged, dressed on another body: {0} | 。別の体に着せた型紙はまとめていません: {0} | operators.py | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  |  |
 | 引き継ぎ | operators.py | 報告 | ; {0} adjusted shape(s) created | 。調整した形を {0} 個作りました | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 報告 | ; {0} apart on it, switched off | 。{0} 本は FBX の上で離れていたのでオフ | operators.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 |  | operators.py | 報告 | ; {0} made the mirror image of the other half again | 。{0} をペアの相手のミラー形に戻しました | operators.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
@@ -1350,11 +1350,11 @@
 | 引き継ぎ・訳変更 | operators.py | 報告 | A saved adjusted shape is shared; no data was changed | 保存された調整した形が共有されています。データは変更していません | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 |  | operators.py | 画面の文 | A tape along the body: {0} | ボディに沿うテープ: {0} | operators.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 |  | operators.py | 画面の文 | A tape round the body: {0} | ボディを一周するテープ: {0} | operators.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 新規 | operators.py | 報告 | AC9 Item {0} has pieces: move them to another item first | AC9 アイテム「{0}」にはピースがあります。先に別のアイテムへ移してください | operators.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | operators.py | 報告 | AC9 Item {0}: kept as it is | AC9 アイテム {0}: このまま残します | operators.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | operators.py | 報告 | AC9 Item {0} has pieces: move them to another item first | AC9 アイテム「{0}」にはピースがあります。先に別のアイテムへ移してください | operators.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | operators.py | 報告 | AC9 Item {0}: kept as it is | AC9 アイテム {0}: このまま残します | operators.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Add a preset fabric to this garment's list (its numbers are copied in: a later preset change leaves it as it is) | プリセットの生地をこの服のリストに追加します（値はコピーされ、あとでプリセットを変えても影響しません） | AC9_OT_SimFabricAdd | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Add Fabric | 生地を追加 | AC9_OT_SimFabricAdd | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | operators.py | 画面の文 | Added beside the pattern as AC9 Items | 型紙の横に AC9 アイテムとして足します | operators.py | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  |  |
+|  | operators.py | 画面の文 | Added beside the pattern as AC9 Items | 型紙の横に AC9 アイテムとして足します | operators.py | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Added to the fabric's bending. Higher: the piece is stiffer (a real fused pair is a little stiffer still) | 生地の曲げに足します。上げる: ピースが硬くなります（実物の接着した 2 枚は、これより少し硬くなります） | AC9_OT_SimInterliningEdit.bending_uNm / operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Added to the fabric's weight. Higher: the piece hangs heavier | 生地の目付に足します。上げる: ピースが重く垂れます | AC9_OT_SimInterliningEdit.weight_gsm / operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | All Layers to 0 | すべてのレイヤーを 0 に | AC9_OT_SimLayersToZero | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1364,21 +1364,21 @@
 | 引き継ぎ | operators.py | 項目名 | Bending +µN·m | 曲げ +µN·m | AC9_OT_SimInterliningEdit.bending_uNm | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 項目名 | Bending µN·m | 曲げ µN·m | AC9_OT_SimFabricEdit.bending_uNm | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 報告 / 画面の文 | BOM not found: {0} | BOM がありません: {0} | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | operators.py | 報告 | BOM seams -{0} / +{1} | BOM の縫い目 −{0}／＋{1} | operators.py | 2026-12-18 | 2026-12-18 | 未公開 | 未公開 | 2026-12-18 |  |  |
+|  | operators.py | 報告 | BOM seams -{0} / +{1} | BOM の縫い目 −{0}／＋{1} | operators.py | 2026-12-18 | 2026-12-18 | 0.8.0 | 0.8.0 | 2026-12-18 |  |  |
 | 引き継ぎ | operators.py | 報告 | BOM seams were not updated: {0} | BOMの縫い目は更新していません: {0} | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-|  | operators.py | ツールチップ | Bring the file's other patterns into this one as AC9 Items (a file from an older version holds one pattern per garment). Their pieces come in beside this pattern, to be dressed again; their dressed garments are hidden and no longer obstacles | このファイルのほかの型紙を、AC9 アイテムとしてこの型紙にまとめます（古い版のファイルは服ごとに型紙が分かれています）。ピースはこの型紙の横に入るので、着せ直してください。前の着た服は隠し、障害物にもしません | AC9_OT_SimMergePatterns | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  |  |
+|  | operators.py | ツールチップ | Bring the file's other patterns into this one as AC9 Items (a file from an older version holds one pattern per garment). Their pieces come in beside this pattern, to be dressed again; their dressed garments are hidden and no longer obstacles | このファイルのほかの型紙を、AC9 アイテムとしてこの型紙にまとめます（古い版のファイルは服ごとに型紙が分かれています）。ピースはこの型紙の横に入るので、着せ直してください。前の着た服は隠し、障害物にもしません | AC9_OT_SimMergePatterns | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Change this fabric's numbers (every piece on it takes them at the next simulation). An edited preset is no longer the preset: its name gets (edited) | この生地の数値を変えます（使っているピースすべてに、次のシミュレーションで反映します）。プリセットを編集するとプリセットから外れ、名前に「（編集済み）」が付きます | AC9_OT_SimFabricEdit | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Change this interlining's numbers (every piece with it takes them at the next simulation). An edited preset is no longer the preset: its name gets (edited) | この芯地の値を変更します（この芯地のピースすべてに、次のシミュレーションで反映）。編集したプリセットはプリセットではなくなり、名前に (edited) が付きます | AC9_OT_SimInterliningEdit | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-|  | operators.py | 画面の文 | Changed seams of a BOM already read: use Update Seams | 読み込み済みの BOM の縫い目の変更は「縫い目を更新」で | operators.py | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  |  |
-|  | operators.py | 報告 | Choose the BOM in the BOM box: this pattern holds {0} | BOM の欄で BOM を選んでください: この型紙には BOM が {0} 個あります | operators.py | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  |  |
+|  | operators.py | 画面の文 | Changed seams of a BOM already read: use Update Seams | 読み込み済みの BOM の縫い目の変更は「縫い目を更新」で | operators.py | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  |  |
+|  | operators.py | 報告 | Choose the BOM in the BOM box: this pattern holds {0} | BOM の欄で BOM を選んでください: この型紙には BOM が {0} 個あります | operators.py | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  |  |
 | 引き継ぎ・場所変更 | operators.py | ツールチップ | Choose the garment's FBX exported with the BOM: it decides which pieces each BOM seam sews and which pieces are one garment. The dressed shape and placement are kept | BOM と一緒に書き出した服の FBX を選びます。どのピースどうしを縫うか、どのピースが 1 着かを決めます。着装した形と配置は保ちます | AC9_OT_SimReadDrape | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 新規 | operators.py | ボタン名 | Confirm AC9 Item | AC9 アイテムを確定 | AC9_OT_SimConfirmGarment | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | operators.py | ボタン名 | Confirm AC9 Item | AC9 アイテムを確定 | AC9_OT_SimConfirmGarment | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | operators.py | 報告 | Could not read the BOM: {0} | BOM を読めませんでした: {0} | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | operators.py | 画面の文 | Default | デフォルト | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 実行時の文 / 画面の文 | Default ({0}) | デフォルト（{0}） | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | operators.py | ボタン名 | Delete Empty AC9 Item | 空の AC9 アイテムを削除 | AC9_OT_SimRemoveGarment | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規・場所変更 | operators.py | ツールチップ | Delete this empty AC9 Item. It has no piece, so nothing else changes | ピースの入っていない AC9 アイテムを一覧から消します。型紙は変わりません | AC9_OT_SimRemoveGarment | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | operators.py | 報告 | Deleted the empty AC9 Item {0} | 空の AC9 アイテム「{0}」を消しました | operators.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | operators.py | ボタン名 | Delete Empty AC9 Item | 空の AC9 アイテムを削除 | AC9_OT_SimRemoveGarment | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・場所変更 | operators.py | ツールチップ | Delete this empty AC9 Item. It has no piece, so nothing else changes | ピースの入っていない AC9 アイテムを一覧から消します。型紙は変わりません | AC9_OT_SimRemoveGarment | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | operators.py | 報告 | Deleted the empty AC9 Item {0} | 空の AC9 アイテム「{0}」を消しました | operators.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | operators.py | 画面の文 | distance {0:g} mm | 粒子間隔 {0:g} mm | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Edit Fabric | 生地を編集 | AC9_OT_SimFabricEdit | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Edit Interlining | 芯地を編集 | AC9_OT_SimInterliningEdit | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1386,13 +1386,13 @@
 | 引き継ぎ | operators.py | 画面の文 | edited from the preset {0}: | プリセット {0} から編集: | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 項目名 | Elastic % | ゴム % | AC9_OT_SimPieceElastic.percent | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 画面の文 | elastic {0:g} % | ゴム {0:g} % | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・訳変更 | operators.py | tip / 実行時の文 | Every piece of this AC9 Item that is not {0}, or all of them when all are: {1} | この AC9 アイテムのピース全部。「{0}」にしてあるピースは、ほかのピースが無い時だけ変わります: {1} | operators.py | 2026-12-25 | 2026-12-25 | 未公開 | 未公開 |  |  |  |
+| 新規・訳変更 | operators.py | tip / 実行時の文 | Every piece of this AC9 Item that is not {0}, or all of them when all are: {1} | この AC9 アイテムのピース全部。「{0}」にしてあるピースは、ほかのピースが無い時だけ変わります: {1} | operators.py | 2026-12-25 | 2026-12-25 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | operators.py | tip / 実行時の文 | Every piece of this garment that is not {0}: {1} | この服の「{0}」ではないピース全部: {1} | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Fabric Preset | 生地のプリセット | AC9_OT_SimFabricPreset | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Fold angle on an internal line: + folds it as a mountain seen from the pattern's face, - as a valley, 0 removes it | 内部線の折り角度: 布の表から見て + は山折り、- は谷折り、0 で折りを取り除きます | AC9_OT_SimSetFold | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Freeze the selected pattern pieces (they stay where they are while the rest drapes), or unfreeze them | 選択した型紙ピースをフリーズします（残りがドレープする間、その場に留まります）。またはフリーズを解除します | AC9_OT_SimFreeze | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | operators.py | ツールチップ | Give this fabric to all the selected pieces (a mirrored pair takes it together). Used at the next simulation | 選択中のすべてのピースを、この生地にします（左右の対は一緒に変わります）。次のシミュレーションから使います | AC9_OT_SimFabricAssign | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | operators.py | ツールチップ | Give this interlining to all the selected pieces (a mirrored pair takes it together). Used at the next simulation | 選択中のすべてのピースに、この芯地を付けます（左右の対は一緒に変わります）。次のシミュレーションから使います | AC9_OT_SimInterliningAssign | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | operators.py | ツールチップ | Give this fabric to all the selected pieces (a mirrored pair takes it together). Used at the next simulation | 選択中のすべてのピースを、この生地にします（左右の対は一緒に変わります）。次のシミュレーションから使います | AC9_OT_SimFabricAssign | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | operators.py | ツールチップ | Give this interlining to all the selected pieces (a mirrored pair takes it together). Used at the next simulation | 選択中のすべてのピースに、この芯地を付けます（左右の対は一緒に変わります）。次のシミュレーションから使います | AC9_OT_SimInterliningAssign | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | operators.py | 画面の文 | Go round the {0} guide's axis | {0} のガイドの軸を回って通します | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Held in every stage | どの段でも留めます | AC9_OT_SimSeamAttachUntil.until | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Hold to Tape | テープに留める | AC9_OT_SimSeamAttachUntil | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1407,37 +1407,37 @@
 | 引き継ぎ | operators.py | 項目名 | Hysteresis /m | ヒステリシス /m | AC9_OT_SimFabricEdit.bend_hyst_per_m | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Interlining Preset | 芯地のプリセット | AC9_OT_SimInterliningPreset | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 画面の文 | interlining {0} | 芯地 {0} | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | operators.py | 押せない理由 / 画面の文 | It has pieces: move or delete them first | ピースが入っています。移すか削除すると消せます | operators.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | operators.py | 押せない理由 / 画面の文 | It has pieces: move or delete them first | ピースが入っています。移すか削除すると消せます | operators.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | operators.py | 報告 | Its mirror image too: {0} | ミラー側の縫い目も同じく: {0} | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規・場所変更 | operators.py | ツールチップ | Keep this AC9 Item as it was split: the red goes. No piece moves | 今の分け方のままにして、赤い印を消します。ピースは移りません | AC9_OT_SimConfirmGarment | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | operators.py | ツールチップ | Keep this AC9 Item as it was split: the red goes. No piece moves | 今の分け方のままにして、赤い印を消します。ピースは移りません | AC9_OT_SimConfirmGarment | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | operators.py | 画面の文 | look {0} | マテリアル {0} | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Make the selected pattern pieces elastic: the cloth's rest length along the piece's long axis becomes this share of the pattern's (a waistband, a cuff, a hem band); 100 % takes it off. A mirrored pair takes it together. Used at the next simulation (spec elastic, core/elastic.py) | 選んだ型紙のピースにゴムを入れます。ピースの長い軸に沿う布の自然長を型紙の長さに対する割合で指定します（ウエスト帯・カフス・裾の帯など）。100 % で外します。ミラーのペアには両方に入り、次のシミュレーションで使います | AC9_OT_SimPieceElastic | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 英語変更 | operators.py | ツールチップ | Make the selected pieces one AC9 Item and switch the other pieces off (New AC9 Item from Selection, then the selected on and the rest off; no other item's seams change) | 選んだピースを 1 つの AC9 アイテムにして、ほかのピースをオフにします（「選択から AC9 アイテムを作る」のあと、選択をオン・残りをオフ。ほかのアイテムの縫い目は変わりません） | AC9_OT_SimUseSelectedPieces | 2026-12-01 | 2026-12-24 | 未公開 | 未公開 |  | Make the selected pattern pieces one garment and switch the other pieces off (Garment from Selection, then the selected on and the rest off; no other garment's seams change) |  |
+| 英語変更 | operators.py | ツールチップ | Make the selected pieces one AC9 Item and switch the other pieces off (New AC9 Item from Selection, then the selected on and the rest off; no other item's seams change) | 選んだピースを 1 つの AC9 アイテムにして、ほかのピースをオフにします（「選択から AC9 アイテムを作る」のあと、選択をオン・残りをオフ。ほかのアイテムの縫い目は変わりません） | AC9_OT_SimUseSelectedPieces | 2026-12-01 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Make the selected pattern pieces one garment and switch the other pieces off (Garment from Selection, then the selected on and the rest off; no other garment's seams change) |  |
 | 引き継ぎ | operators.py | ツールチップ | Make this fabric the garment's default: every piece without a fabric of its own takes it at the next simulation | この生地を服のデフォルトにします。専用の生地がないピースは、次のシミュレーションでこの生地になります | AC9_OT_SimFabricDefault | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 新規・場所変更 | operators.py | 実行時の文 | Mark the seam as checked (clears the orange flag) | 縫い目を確認済みにします（オレンジの印を消します） | operators.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Match Mirror A/B | ミラーの A/B をそろえる | AC9_OT_SimFoldMatchMirror | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-|  | operators.py | ボタン名 | Merge Patterns | 型紙をまとめる | AC9_OT_SimMergePatterns | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  |  |
+|  | operators.py | ボタン名 | Merge Patterns | 型紙をまとめる | AC9_OT_SimMergePatterns | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  |  |
 | 引き継ぎ | operators.py | 項目名 | Mesh mm | 粒子間隔 mm | AC9_OT_SimPieceMesh.mesh_mm | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Mesh the selected pattern pieces at their own size (finer for a small part, a particle distance per piece); 0 gives them back the Mesh Size. A mirrored pair takes the finer of its two. Used at the next Dress or Continue, and written in the simulation log | 選んだ型紙のピースを個別の粒子間隔でメッシュ化します（小さい部品は細かく、ピースごとに粒子間隔を指定）。0 で服の粒子間隔に戻します。ミラーのペアは細かい方に合わせます。次のシミュレートで使い、シミュレーションのログに記録されます | AC9_OT_SimPieceMesh | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | operators.py | ボタン名 | Move to AC9 Item | AC9 アイテムへ移す | AC9_OT_SimMoveToItem | 2026-12-18 | 2026-12-18 | 未公開 | 未公開 | 2026-12-18 |  |  |
+|  | operators.py | ボタン名 | Move to AC9 Item | AC9 アイテムへ移す | AC9_OT_SimMoveToItem | 2026-12-18 | 2026-12-18 | 0.8.0 | 0.8.0 | 2026-12-18 |  |  |
 |  | operators.py | ツールチップ | Name the sides of this line's mirror lines as here: A on each is the mirror image of A here. The folds on them are written as this one, so the sides that turn and the layers kept stay where they were | ミラーの相手の線の A/B を、この線に合わせて付け直します（相手の A がこの線の A のミラーになります）。折りも同じに書き直すので、倒す側と残す層は変わりません | AC9_OT_SimFoldMatchMirror | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 英語変更 | operators.py | ボタン名 | New AC9 Item from Selection | 選択から AC9 アイテムを作る | AC9_OT_SimGarmentFromSelection | 2026-12-01 | 2026-12-24 | 未公開 | 未公開 |  | Garment from Selection |  |
+| 英語変更 | operators.py | ボタン名 | New AC9 Item from Selection | 選択から AC9 アイテムを作る | AC9_OT_SimGarmentFromSelection | 2026-12-01 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Garment from Selection |  |
 | 引き継ぎ | operators.py | ボタン名 / 画面の文 | New Fabric | 新しい生地 | AC9_OT_SimFabricNew / operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 / 画面の文 | New Interlining | 新しい芯地 | AC9_OT_SimInterliningNew / operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 報告 | No fabric {0!r} | 生地 {0!r} がありません | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | operators.py | 画面の文 | No FBX beside the BOM | BOM と同じフォルダーに FBX がありません | operators.py | 2026-12-01 | 2026-12-10 | 0.6.0 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 新規 | operators.py | 画面の文 | No FBX: seams by length | FBX なし（縫い目は長さで判断） | operators.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | operators.py | 画面の文 | No FBX: seams by length | FBX なし（縫い目は長さで判断） | operators.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | operators.py | 画面の文 | no interlining | 芯地なし | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | operators.py | 押せない理由 / 画面の文 | No other pattern in this file | このファイルにほかの型紙はありません | operators.py | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  |  |
+|  | operators.py | 押せない理由 / 画面の文 | No other pattern in this file | このファイルにほかの型紙はありません | operators.py | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  |  |
 | 引き継ぎ | operators.py | 報告 | No pattern pieces were found in this BOM | このBOMには型紙ピースがありません | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | operators.py | 報告 | No preset {0!r} | プリセット {0!r} がありません | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 画面の文 | no thickness | 厚みなし | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 画面の文 | not elastic | ゴムなし | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 報告 | Not removed: {0} | 消していません: {0} | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 英語変更 | operators.py | 報告 | Nothing changed: a fold or a held line is on BOM seam(s) {0}, which would go | 変更していません: 消える BOM の縫い目 {0} に、折りかテープに留める線が付いています | operators.py | 2026-12-18 | 2026-12-24 | 未公開 | 未公開 |  | Not moved: a fold or a held line is on BOM seam(s) {0}, which the move drops |  |
+| 英語変更 | operators.py | 報告 | Nothing changed: a fold or a held line is on BOM seam(s) {0}, which would go | 変更していません: 消える BOM の縫い目 {0} に、折りかテープに留める線が付いています | operators.py | 2026-12-18 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Not moved: a fold or a held line is on BOM seam(s) {0}, which the move drops |  |
 | 引き継ぎ | operators.py | 選択肢 | On Edge | 縁に載せる | AC9_OT_SimSetStart.start | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | one piece by name instead of the selection | 選択の代わりに名前で 1 枚 | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | operators.py | 画面の文 | Part: Placed | 部位: 配置のまま | operators.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | operators.py | 画面の文 | Part: Placed | 部位: 配置のまま | operators.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | operators.py | 画面の文 | Part: {0} | 部位: {0} | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Particle distance of the selected pieces in mm (0: the garment's) | 選んだピースの粒子間隔（mm）（0: 服の値） | AC9_OT_SimPieceMesh.mesh_mm / operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Piece Elastic | ピースのゴム | AC9_OT_SimPieceElastic | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1456,17 +1456,17 @@
 |  | operators.py | ツールチップ | Pull them round the body part, passing on the avatar's right of it | ボディの部位を回って引く。アバターの右側を通る | AC9_OT_SimSeamPath.side | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 |  | operators.py | ツールチップ | Pull them round the body part, passing over it | ボディの部位を回って引く。上を通る | AC9_OT_SimSeamPath.side | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 |  | operators.py | ツールチップ | Pull them round the body part, passing under it | ボディの部位を回って引く。下を通る | AC9_OT_SimSeamPath.side | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 新規 | operators.py | ツールチップ | Put all the selected pieces (with their other halves) into this AC9 Item. The BOM seams of the items they leave and join are found again; a seam a fold or a held line is on is not dropped: then nothing changes | 選択中のすべてのピースを（左右の対も一緒に）、この AC9 アイテムへ移します。移す前と後のアイテムの BOM の縫い目を探し直します。折りや固定した線が付いた縫い目が消える場合は、何も変えません | AC9_OT_SimItemAssign | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | operators.py | ツールチップ | Put all the selected pieces (with their other halves) into this AC9 Item. The BOM seams of the items they leave and join are found again; a seam a fold or a held line is on is not dropped: then nothing changes | 選択中のすべてのピースを（左右の対も一緒に）、この AC9 アイテムへ移します。移す前と後のアイテムの BOM の縫い目を探し直します。折りや固定した線が付いた縫い目が消える場合は、何も変えません | AC9_OT_SimItemAssign | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 |  | operators.py | ツールチップ | Re-read the spec text (after editing the JSON by hand) and rebuild the pattern objects | 仕様データ（JSON）を読み直して（JSON を直接編集したあと）、型紙のオブジェクトを作り直します | AC9_OT_SimRefresh | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-|  | operators.py | ツールチップ | Read a BOM pattern. With a pattern in the scene it is added beside it as AC9 Items; what is there stays. To read changed seams of a BOM already read, use Update Seams. Seams are decided by the FBX exported with the BOM: put it in the BOM's folder as the only FBX there | BOM の型紙を読み込みます。シーンに型紙があれば、その横に AC9 アイテムとして足し、前からある物はそのまま残します。読み込み済みの BOM の縫い目の変更を読むには「縫い目を更新」を使います。縫い目は BOM と一緒に書き出した FBX で決めます。FBX は BOM と同じフォルダーに 1 本だけ置いてください | AC9_OT_SimImportBOM | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  |  |
+|  | operators.py | ツールチップ | Read a BOM pattern. With a pattern in the scene it is added beside it as AC9 Items; what is there stays. To read changed seams of a BOM already read, use Update Seams. Seams are decided by the FBX exported with the BOM: put it in the BOM's folder as the only FBX there | BOM の型紙を読み込みます。シーンに型紙があれば、その横に AC9 アイテムとして足し、前からある物はそのまま残します。読み込み済みの BOM の縫い目の変更を読むには「縫い目を更新」を使います。縫い目は BOM と一緒に書き出した FBX で決めます。FBX は BOM と同じフォルダーに 1 本だけ置いてください | AC9_OT_SimImportBOM | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  |  |
 |  | operators.py | ツールチップ | Read the BOM's seams again (after changing them in the pattern software), keeping the dressed shape, placement and manual settings. With no FBX read yet, the only FBX in the BOM's folder decides them. Changed patterns are refused | BOM の縫い目を読み直します（型紙のソフトで縫い目を直した後など）。着装した形・配置・自分で変えた設定は保ちます。まだ FBX を読んでいなければ、BOM と同じフォルダーにある 1 本だけの FBX で決めます。型紙が変わっている場合は読み直しません | AC9_OT_SimSeamsFromBOM | 2026-12-01 | 2026-12-10 | 0.6.0 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | operators.py | ツールチップ | Released when gravity comes on | 重力が入ったら外します | AC9_OT_SimSeamAttachUntil.until | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Reload Spec | スペックを読み直す | AC9_OT_SimRefresh | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Remove Fabric | 生地を消す | AC9_OT_SimFabricRemove | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Remove Interlining | 芯地を消す | AC9_OT_SimInterliningRemove | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | operators.py | 実行時の文 | Remove the seam | 縫い目を消します | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | operators.py | ボタン名 | Rename AC9 Item | AC9 アイテムの名前を変える | AC9_OT_SimRenameGarment | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 英語変更・場所変更 | operators.py | ツールチップ | Rename this AC9 Item | この AC9 アイテムの名前を変えます | AC9_OT_SimRenameGarment | 2026-12-01 | 2026-12-24 | 未公開 | 未公開 |  | Rename this garment |  |
+| 新規 | operators.py | ボタン名 | Rename AC9 Item | AC9 アイテムの名前を変える | AC9_OT_SimRenameGarment | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 英語変更・場所変更 | operators.py | ツールチップ | Rename this AC9 Item | この AC9 アイテムの名前を変えます | AC9_OT_SimRenameGarment | 2026-12-01 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Rename this garment |  |
 | 引き継ぎ | operators.py | 選択肢 | Round: Auto | 回る側: 自動 | AC9_OT_SimSeamPath.side | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | operators.py | 選択肢 | Round: Back | 回る側: 後ろ | AC9_OT_SimSeamPath.side | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | operators.py | 選択肢 | Round: Front | 回る側: 前 | AC9_OT_SimSeamPath.side | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -1478,16 +1478,16 @@
 | 引き継ぎ・場所変更 | operators.py | 実行時の文 | Run side B the other way (its start becomes its end) | B側の向きを逆にします（始点と終点が入れ替わります） | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Seam Pull | 縫い目の引き方 | AC9_OT_SimSeamPath | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Seam Pull Part | 縫い目を引く部位 | AC9_OT_SimSeamPathPart | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | operators.py | ボタン名 | Select AC9 Item | AC9 アイテムを選択 | AC9_OT_SimSelectGarment | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | operators.py | ボタン名 | Select AC9 Item | AC9 アイテムを選択 | AC9_OT_SimSelectGarment | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Select Collision Object | コリジョンのオブジェクトを選ぶ | AC9_OT_SimColliderSelect | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Select Pieces on Fabric | この生地のピースを選ぶ | AC9_OT_SimFabricSelect | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | operators.py | 画面の文 | Select pieces to use this | ピースを選ぶと使えます | operators.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | operators.py | 画面の文 | Select pieces to use this | ピースを選ぶと使えます | operators.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | operators.py | ボタン名 | Select Pieces with Interlining | この芯地のピースを選ぶ | AC9_OT_SimInterliningSelect | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Select the other pattern pieces of this garment instead (a pair counts as one: a piece selected on one side leaves both halves out), e.g. to turn all the rest off with the state buttons | この服の型紙のピースの選択を反転します（ペアは一組として扱い、片側を選んでいたら両側とも選択から外れます）。状態ボタンで残り全部をオフにするときなどに使います | AC9_OT_SimInvertPieceSelection | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 英語変更 | operators.py | tip / 実行時の文 | Select the pieces on this fabric in the viewport (Shift: add them to the selection) | この生地のピースをビューポートで選択します（Shift: 選択に追加） | operators.py | 2026-12-01 | 2026-12-24 | 未公開 | 未公開 |  | Select the pieces on this fabric in the viewport and show the fabric in Properties > Tool (Shift: add them to the selection) |  |
-| 新規 | operators.py | tip / 実行時の文 | Select the pieces that are alone in their AC9 Item (Shift: add them to the selection) | 1 枚だけのアイテムのピースを選びます（Shift: 選択に追加） | operators.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 英語変更 | operators.py | tip / 実行時の文 | Select the pieces with this interlining in the viewport (Shift: add them to the selection) | この芯地のピースをビューポートで選択します（Shift: 選択に追加） | operators.py | 2026-12-01 | 2026-12-24 | 未公開 | 未公開 |  | Select the pieces with this interlining in the viewport and show it in Properties > Tool (Shift: add them to the selection) |  |
-| 新規 | operators.py | tip / 実行時の文 | Select this AC9 Item's pieces (Shift: add them to the selection) | この AC9 アイテムのピースを選びます（Shift: 選択に追加） | operators.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 英語変更 | operators.py | tip / 実行時の文 | Select the pieces on this fabric in the viewport (Shift: add them to the selection) | この生地のピースをビューポートで選択します（Shift: 選択に追加） | operators.py | 2026-12-01 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Select the pieces on this fabric in the viewport and show the fabric in Properties > Tool (Shift: add them to the selection) |  |
+| 新規 | operators.py | tip / 実行時の文 | Select the pieces that are alone in their AC9 Item (Shift: add them to the selection) | 1 枚だけのアイテムのピースを選びます（Shift: 選択に追加） | operators.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 英語変更 | operators.py | tip / 実行時の文 | Select the pieces with this interlining in the viewport (Shift: add them to the selection) | この芯地のピースをビューポートで選択します（Shift: 選択に追加） | operators.py | 2026-12-01 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Select the pieces with this interlining in the viewport and show it in Properties > Tool (Shift: add them to the selection) |  |
+| 新規 | operators.py | tip / 実行時の文 | Select this AC9 Item's pieces (Shift: add them to the selection) | この AC9 アイテムのピースを選びます（Shift: 選択に追加） | operators.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Select this collision object in the viewport (Shift: add it to the selection) | このコリジョンのオブジェクトをビューポートで選ぶ（Shift: 選択に足す） | AC9_OT_SimColliderSelect | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Select this piece in the viewport (Shift: add it to the selection); its settings show in the Properties editor's Tool tab | このピースをビューポートで選択します（Shift: 選択に追加）。設定はプロパティエディターのツールタブに表示されます | AC9_OT_SimSelectPiece | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Set every piece's layer back to 0 (once the garment has settled; nothing turns the layers off by itself) | すべてのピースのレイヤーを 0 に戻します（服が落ち着いたら。レイヤーが自動で外れることはありません） | AC9_OT_SimLayersToZero | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1496,9 +1496,9 @@
 | 引き継ぎ | operators.py | ツールチップ | Set the pieces' state (one of four): the selected pattern pieces, one piece, or a whole garment | ピースの状態を設定します（4種類のうち1つ）。対象は選択した型紙ピース、1つのピース、または服全体です | AC9_OT_SimPieceState | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | Set the role of the selected pattern pieces (and their mirrored twins) | 選んだ型紙のピース（とそのミラーのペア）の役割を設定します | AC9_OT_SimSetRole | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 項目名 | Shear N/m | せん断 N/m | AC9_OT_SimFabricEdit.shear_N_m | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 英語変更・場所変更 | operators.py | ツールチップ / 実行時の文 | Show this AC9 Item in Properties > Tool, to rename it or to put the selected pieces in it. The selected pieces stay as they are. The pieces you draw next join it (the star) | この AC9 アイテムをプロパティ > ツールに表示します。名前を変えたり、選択中のピースを割り当てたりできます。選択中のピースはそのままです。次に描くピースはここに入ります（星の印） | AC9_OT_SimSelectGarment / operators.py | 2026-12-24 | 2026-12-25 | 未公開 | 未公開 |  | Show this AC9 Item in Properties > Tool, to rename it or to put the selected pieces in it. The selected pieces stay as they are |  |
-| 新規・場所変更 | operators.py | ツールチップ / 実行時の文 | Show this fabric in Properties > Tool. The selected pieces stay selected, so it can be given to them there | この生地をプロパティ > ツールに表示します。ピースの選択は変わらないので、そこで選択中のピースに割り当てられます | AC9_OT_SimFabricSelect / operators.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規・場所変更 | operators.py | ツールチップ / 実行時の文 | Show this interlining in Properties > Tool. The selected pieces stay selected, so it can be given to them there | この芯地をプロパティ > ツールに表示します。ピースの選択は変わらないので、そこで選択中のピースに割り当てられます | AC9_OT_SimInterliningSelect / operators.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 英語変更・場所変更 | operators.py | ツールチップ / 実行時の文 | Show this AC9 Item in Properties > Tool, to rename it or to put the selected pieces in it. The selected pieces stay as they are. The pieces you draw next join it (the star) | この AC9 アイテムをプロパティ > ツールに表示します。名前を変えたり、選択中のピースを割り当てたりできます。選択中のピースはそのままです。次に描くピースはここに入ります（星の印） | AC9_OT_SimSelectGarment / operators.py | 2026-12-24 | 2026-12-25 | 0.8.0 | 0.8.0 |  | Show this AC9 Item in Properties > Tool, to rename it or to put the selected pieces in it. The selected pieces stay as they are |  |
+| 新規・場所変更 | operators.py | ツールチップ / 実行時の文 | Show this fabric in Properties > Tool. The selected pieces stay selected, so it can be given to them there | この生地をプロパティ > ツールに表示します。ピースの選択は変わらないので、そこで選択中のピースに割り当てられます | AC9_OT_SimFabricSelect / operators.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・場所変更 | operators.py | ツールチップ / 実行時の文 | Show this interlining in Properties > Tool. The selected pieces stay selected, so it can be given to them there | この芯地をプロパティ > ツールに表示します。ピースの選択は変わらないので、そこで選択中のピースに割り当てられます | AC9_OT_SimInterliningSelect / operators.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 場所変更 | operators.py | 実行時の文 | Simulated: moves, is touched and sewn | シミュレートする: 動き、衝突も縫い目も効く | operators.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 |  |  | 日本語の総点検（12/10） |
 | 場所変更 | operators.py | 実行時の文 | Stays where it is, out of the simulation with its seams (nothing touches it, its seams do not pull) | その場に留まり、縫い目ごとシミュレーションから外す（衝突も縫い目も効かない） | operators.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 |  |  | 日本語の総点検（12/10） |
 | 場所変更 | operators.py | 実行時の文 | Stays where it is; still touched and sewn | その場に留まる: 衝突と縫い目は効く | operators.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 |  |  | 日本語の総点検（12/10） |
@@ -1520,15 +1520,15 @@
 | 引き継ぎ | operators.py | 画面の文 | the garment's distance | 衣服の粒子間隔 | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 |  | operators.py | ツールチップ | The garment's FBX exported with the BOM. It decides which pieces each seam sews. Empty: read when it is the only FBX in the BOM's folder | BOM と一緒に書き出した服の FBX。どのピースどうしを縫うかを決めます。空のときは、BOM と同じフォルダーにある FBX が 1 本だけなら読みます | operators.py | 2026-12-01 | 2026-12-10 | 0.6.0 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | operators.py | ツールチップ | The interlining of the selected pattern pieces (a collar, a stand, a cuff): its weight and bending are added to the piece's fabric. A mirrored pair takes it together. Used at the next simulation | 選んだ型紙のピース（衿、台衿、カフスなど）の芯地。その目付と曲げがピースの生地に加わります。ミラーのペアは一緒に設定されます。次のシミュレーションで使います | AC9_OT_SimPieceInterlining | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 英語変更 | operators.py | 押せない理由 / 画面の文 | The pattern has one AC9 Item: make another first, e.g. with New AC9 Item from Selection | 型紙の AC9 アイテムは 1 つです。先に「選択から AC9 アイテムを作る」などでもう 1 つ作ってください | operators.py | 2026-12-18 | 2026-12-24 | 未公開 | 未公開 |  | The pattern has one AC9 Item: add another first (New, or a way in) |  |
-| 新規 | operators.py | 報告 | The selected pieces are already the AC9 Item {0} | 選んだピースは、すでに 1 つの AC9 アイテムです: {0} | operators.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 英語変更 | operators.py | 押せない理由 / 画面の文 | The pattern has one AC9 Item: make another first, e.g. with New AC9 Item from Selection | 型紙の AC9 アイテムは 1 つです。先に「選択から AC9 アイテムを作る」などでもう 1 つ作ってください | operators.py | 2026-12-18 | 2026-12-24 | 0.8.0 | 0.8.0 |  | The pattern has one AC9 Item: add another first (New, or a way in) |  |
+| 新規 | operators.py | 報告 | The selected pieces are already the AC9 Item {0} | 選んだピースは、すでに 1 つの AC9 アイテムです: {0} | operators.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 |  | operators.py | tip / 実行時の文 | The selected pieces with their other halves (Ctrl: these only): {0} | 選んだピースとペアの相手（Ctrl: 選んだものだけ）: {0} | operators.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | operators.py | 報告 | The spec text is not valid: {0} | スペックのテキストが正しくありません: {0} | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 項目名 | Thickness mm | 厚み mm | AC9_OT_SimFabricEdit.thickness_mm | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 画面の文 | thickness on | 厚みあり | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | This fabric takes a preset's name and numbers (every piece on it takes them at the next simulation) | この生地にプリセットの名前と値を写します（この生地のピースすべてに、次のシミュレーションで反映） | AC9_OT_SimFabricPreset | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | ツールチップ | This interlining takes a preset's name and numbers (every piece with it takes them at the next simulation) | この芯地にプリセットの名前と値を写します（この芯地のピースすべてに、次のシミュレーションで反映） | AC9_OT_SimInterliningPreset | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 英語変更 | operators.py | tip / 実行時の文 | This item was split by where the pieces lie on the pattern, so it may be wrong. Click to show it in Properties > Tool. To correct it, select the pieces that belong elsewhere and right-click > Move to AC9 Item. If it is right, press Confirm in Properties > Tool: the red goes | 型紙の並びから分けたので、違うかもしれません。押すと、プロパティ > ツールに表示します。違うときは、移したいピースを選び、右クリックの「AC9 アイテムへ移す」で直します。合っていれば、プロパティ > ツールで確定すると赤が消えます | operators.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  | This item was split by where the pieces lie on the pattern, so it may be wrong. Click to select its pieces. To correct it, select the pieces that belong elsewhere and right-click > Move to AC9 Item. If it is right, press Confirm in Properties > Tool: the red goes |  |
+| 英語変更 | operators.py | tip / 実行時の文 | This item was split by where the pieces lie on the pattern, so it may be wrong. Click to show it in Properties > Tool. To correct it, select the pieces that belong elsewhere and right-click > Move to AC9 Item. If it is right, press Confirm in Properties > Tool: the red goes | 型紙の並びから分けたので、違うかもしれません。押すと、プロパティ > ツールに表示します。違うときは、移したいピースを選び、右クリックの「AC9 アイテムへ移す」で直します。合っていれば、プロパティ > ツールで確定すると赤が消えます | operators.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  | This item was split by where the pieces lie on the pattern, so it may be wrong. Click to select its pieces. To correct it, select the pieces that belong elsewhere and right-click > Move to AC9 Item. If it is right, press Confirm in Properties > Tool: the red goes |  |
 |  | operators.py | tip / 実行時の文 | This piece with its other half (Ctrl: this one only): {0} | このピースとペアの相手（Ctrl: このピースだけ）: {0} | operators.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | operators.py | ボタン名 | Update Seams | 縫い目を更新 | AC9_OT_SimSeamsFromBOM | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 |  | operators.py | ボタン名 | Use Selected Pieces | 選んだピースを使う | AC9_OT_SimUseSelectedPieces | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
@@ -1536,7 +1536,7 @@
 | 引き継ぎ | operators.py | 項目名 | Weight g/m² | 目付 g/m² | AC9_OT_SimFabricEdit.weight_gsm | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 実行時の文 / 画面の文 | {0} (preset) | {0}（プリセット） | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | operators.py | 画面の文 | {0} FBX files beside the BOM: none read | BOM と同じフォルダーに FBX が {0} 本あるため読んでいません | operators.py | 2026-12-01 | 2026-12-10 | 0.6.0 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-|  | operators.py | 報告 | {0} pattern(s) merged as AC9 Items: dress them again | {0} 個の型紙を AC9 アイテムとしてまとめました。着せ直してください | operators.py | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  |  |
+|  | operators.py | 報告 | {0} pattern(s) merged as AC9 Items: dress them again | {0} 個の型紙を AC9 アイテムとしてまとめました。着せ直してください | operators.py | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  |  |
 | 引き継ぎ | operators.py | 報告 | {0} piece(s) now {1} | ピース {0} 枚を {1} にしました | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 報告 | {0} piece(s) on {1} | {1} のピース {0} 枚 | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py | 報告 | {0} piece(s) selected | ピース {0} 枚を選択しました | operators.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1555,7 +1555,7 @@
 | 引き継ぎ | operators.py / properties.py | ツールチップ | Rest length of the selected pieces along their long axis, as a share of the pattern's (75 = shortened to 75 %; 100 = not elastic) | 選んだピースの長軸方向の自然長（型紙の長さに対する割合）（75 = 75 % に縮める、100 = ゴムではない） | AC9_OT_SimPieceElastic.percent / operators.py / properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | operators.py / properties.py / seam_edit_tool.py / tool_tab.py | ツールチップ / 項目名 | Name | 名前 | AC9_OT_SimFabricEdit.fabric_name / AC9_OT_SimInterliningEdit.interlining_name / AC9_OT_SimPieceLabel.label / AC9_PT_ToolMeasure / Scene.ac9_guide_name / Scene.ac9_item_name / Scene.ac9_msel_name / Scene.ac9_piece_name / Scene.ac9_pin_name | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | operators.py / properties.py / ui.py | ツールチップ / 画面の文 / 項目名 | Part | 部位 | AC9_OT_SimSeamPathPart.guide / Scene.ac9_guide_part / operators.py / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・場所変更 | operators.py / tool_tab.py | ボタン名 | Assign to Selected Pieces | 選択中のピースに割り当て | AC9_OT_SimFabricAssign / AC9_OT_SimInterliningAssign / AC9_OT_SimItemAssign / AC9_PT_ToolFabric / AC9_PT_ToolInterlining / tool_tab.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | operators.py / tool_tab.py | ボタン名 | Assign to Selected Pieces | 選択中のピースに割り当て | AC9_OT_SimFabricAssign / AC9_OT_SimInterliningAssign / AC9_OT_SimItemAssign / AC9_PT_ToolFabric / AC9_PT_ToolInterlining / tool_tab.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | operators.py / tool_tab.py | 報告 / 画面の文 | Default: {0} | デフォルト: {0} | operators.py / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py / tool_tab.py | ボタン名 | Freeze | フリーズ | AC9_OT_SimFreeze / AC9_PT_ToolPiece | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | operators.py / tool_tab.py | 実行時の文 / 項目名 | Interlining | 芯地 | AC9_OT_SimPieceInterlining.bond / operators.py / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1568,7 +1568,7 @@
 | 引き継ぎ | operators.py / ui.py | ボタン名 / 画面の文 | Add FBX | FBX を追加 | AC9_OT_SimReadDrape / ui.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・場所変更 | operators.py / ui.py | ボタン名 / 画面の文 | All Pieces | 全ピース | AC9_OT_SimEnableAllPieces / AC9_PT_SimLists / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py / ui.py | 画面の文 / 項目名 | Hold | 留める | AC9_OT_SimSeamAttachUntil.until / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・訳変更 | operators.py / ui.py | ボタン名 | Import BOM | BOM を読み込む | AC9_OT_SimImportBOM / AC9_PT_SimMain | 2026-12-01 | 2026-12-24 | 0.5.0 以前 | 未公開 |  |  |  |
+| 引き継ぎ・訳変更 | operators.py / ui.py | ボタン名 | Import BOM | BOM を読み込む | AC9_OT_SimImportBOM / AC9_PT_SimMain | 2026-12-01 | 2026-12-24 | 0.5.0 以前 | 0.8.0 |  |  |  |
 | 引き継ぎ | operators.py / ui.py | 画面の文 / 項目名 | Pull | 引く | AC9_OT_SimSeamPath.side / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py / ui.py | ボタン名 / 選択肢 | To the end | 最後まで | AC9_OT_SimSeamAttachUntil.until / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | operators.py / ui.py | ボタン名 / 選択肢 | While sewing | 縫う間だけ | AC9_OT_SimSeamAttachUntil.until / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1579,8 +1579,8 @@
 |  | outside.py | 報告 | {0}: {1} points inside the body and through {2} other pieces; move it by hand | {0}: {1} 点がボディに入り、{2} 枚の別のピースとめり込んでいます。手で動かしてください | outside.py | 2026-12-10 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 |  |  |
 |  | outside.py | 報告 | {0}: {1} points inside the body; move it by hand | {0}: {1} 点がボディに入っています。手で動かしてください | outside.py | 2026-12-10 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 |  |  |
 |  | overlay.py | 画面の文 | Delete pieces with X in an AC9 tool (X in Blender's own tools deletes only the object) | ピースは AC9 のツールの X で消します（Blender のツールの X ではオブジェクトだけが消えます） | overlay.py | 2026-12-10 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 |  |  |
-| 新規 | overlay.py | 画面の文 | Draft shape. Press Simulate to finish | ドラフトの形です。シミュレートで仕上げます | overlay.py | 2026-12-25 | 2026-12-25 | 未公開 | 未公開 |  |  |  |
-| 新規 | overlay.py | 画面の文 | Draft {0:g} mm | ドラフト {0:g} mm | overlay.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 |  |  |  |
+| 新規 | overlay.py | 画面の文 | Draft shape. Press Simulate to finish | ドラフトの形です。シミュレートで仕上げます | overlay.py | 2026-12-25 | 2026-12-25 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | overlay.py | 画面の文 | Draft {0:g} mm | ドラフト {0:g} mm | overlay.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 |  |  |  |
 |  | overlay.py | 画面の文 | Frames are playing: edits in Sculpt / Edit Mode will not show | フレームを再生中: Sculpt・Edit での編集は画面に出ません | overlay.py | 2026-12-01 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 | Frames are playing: hand edits will not show |  |
 | 引き継ぎ | overlay.py | 画面の文 | Hidden in 3D | 3Dで非表示 | overlay.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | overlay.py | 画面の文 | Press {0} first (Ctrl+Z plays them again), or {1} if the frames are not needed | 先に「{0}」を押してください（Ctrl+Z で再生に戻ります）。フレームが要らなければ「{1}」 | overlay.py | 2026-12-01 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 | Press {0} first (Ctrl+Z plays them again) |  |
@@ -1594,7 +1594,7 @@
 | 引き継ぎ | pattern_view.py | 画面の文 | Restore cannot change a shared or linked pattern collection | 共有・リンクされた型紙コレクションは復元できません | pattern_view.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | pattern_view.py | 画面の文 | Restore cannot isolate shared or linked object: {0} | 共有・リンクされたオブジェクトは復旧用に移せません: {0} | pattern_view.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 |  | piece_hide.py | tip / 実行時の文 | Hide every piece but the selected ones in the 3D view only (still simulated) | 選んだピース以外を 3D ビューで隠します（シミュレーションには含まれます） | piece_hide.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 新規 | piece_hide.py | tip / 実行時の文 | Hide every piece of this AC9 Item in the 3D view only, or show them all again when all are hidden (still simulated, still collides, seams still pull) | この AC9 アイテムのピースを全部、3D ビューでだけ隠します。全部隠れていれば、全部出します（隠しても計算・衝突・縫い目の引きはそのままです） | piece_hide.py | 2026-12-25 | 2026-12-25 | 未公開 | 未公開 |  |  |  |
+| 新規 | piece_hide.py | tip / 実行時の文 | Hide every piece of this AC9 Item in the 3D view only, or show them all again when all are hidden (still simulated, still collides, seams still pull) | この AC9 アイテムのピースを全部、3D ビューでだけ隠します。全部隠れていれば、全部出します（隠しても計算・衝突・縫い目の引きはそのままです） | piece_hide.py | 2026-12-25 | 2026-12-25 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | piece_hide.py | ボタン名 | Hide Piece | ピースを隠す | AC9_OT_HidePiece | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 場所変更 | piece_hide.py | ツールチップ / 実行時の文 | Hide the selected pieces in the 3D view only. Still simulated, still collides, their seams still pull | 選んだピースを 3D ビューで隠すだけです。シミュレーションには含まれ、衝突も縫い目も効きます | AC9_OT_HidePieces / piece_hide.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 |  |  | 日本語の総点検（12/10） |
 | 引き継ぎ | piece_hide.py | 項目名 | Others | ほかのピース | AC9_OT_HidePieces.unselected | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -1739,7 +1739,7 @@
 | 引き継ぎ | placement.py | 報告 | ; {0} placed objects made again on the new guides, with their moves | 。{0} 個の配置済みオブジェクトを新しいガイドで作り直しました（移動量つき） | placement.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | placement.py | ツールチップ | Add the garment's mirror center to the selection: G moves it (the other side of each pair laid flat goes the opposite way), or, with the pieces, the whole garment | 服のミラーの中心を選択に足します。G で動かすと、平らに置いた各ペアの反対側が逆へ動きます。ピースと一緒に動かすと服ごと動きます | AC9_OT_SimCenterSelect | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | placement.py | 画面の文 | All placed pieces flat where they are? | 置いたピースを全部その場で平らにしますか？ | placement.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | placement.py | 押せない理由 / 画面の文 | Already a pair: Unpair to pair it with another | もうペアです。ほかのピースとペアにするときは「ペア解除」してください | placement.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 | 2026-12-22 |  |  |
+|  | placement.py | 押せない理由 / 画面の文 | Already a pair: Unpair to pair it with another | もうペアです。ほかのピースとペアにするときは「ペア解除」してください | placement.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
 | 引き継ぎ | placement.py | 報告 | back to the placed shape: {0} | 配置した形に戻しました: {0} | placement.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | placement.py | 画面の文 | center line of the face | 面の中心線 | placement.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
 |  | placement.py | 画面の文 | center of the face | 面の中心 | placement.py | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
@@ -1753,12 +1753,12 @@
 | 引き継ぎ | placement.py | 報告 | Flipped up/down: {0} | 上下を入れ替えました: {0} | placement.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | placement.py | ツールチップ | Forget the pair and both links, keeping the current patterns and 3D shapes | 現在の型紙と3Dの形を保ち、相手の指定と両方の連動を解除します | AC9_OT_SimUnpair | 2026-12-02 | 2026-12-02 | 0.6.0 | 0.6.0 | 2026-12-02 |  |  |
 | 引き継ぎ | placement.py | 画面の文 | laid on its edge | 縁に沿わせた形 | placement.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | placement.py | 押せない理由 / 画面の文 | Lay a pair flat first: that makes the mirror center | 先にペアを平らに置いてください。ミラーの中心ができます | placement.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 | 2026-12-22 |  |  |
+|  | placement.py | 押せない理由 / 画面の文 | Lay a pair flat first: that makes the mirror center | 先にペアを平らに置いてください。ミラーの中心ができます | placement.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
 |  | placement.py | 画面の文 | Lay all {0} placed pieces flat where they are? Hand moves are dropped; Ctrl+Z restores the change | 配置したピース {0} 枚を全部その場で平らにしますか？ ビューで動かした位置は消えます。Ctrl+Z で戻せます | placement.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | placement.py | 押せない理由 / 画面の文 | Lay the piece flat first | 先にピースを平らに置いてください | placement.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | placement.py | 画面の文 | Lay {0} piece(s) flat on {1} | ピース {0} 枚を {1} の上に平らに配置 | placement.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 新規 | placement.py | 画面の文 | Left and right pieces overlap. Adjust the guides' radius or position: {0} | 左右のピースが重なっています。ガイドの半径か位置を調整してください: {0} | placement.py | 2026-12-16 | 2026-12-16 | 0.7.0 | 0.7.0 |  |  |  |
-| 新規 | placement.py | 画面の文 | Left and right pieces overlap. Trim Guides at Center is off: {0} | 左右のピースが重なっています。「中心で円柱を切りそろえる」はオフです: {0} | placement.py | 2026-12-18 | 2026-12-18 | 未公開 | 未公開 |  |  |  |
+| 新規 | placement.py | 画面の文 | Left and right pieces overlap. Trim Guides at Center is off: {0} | 左右のピースが重なっています。「中心で円柱を切りそろえる」はオフです: {0} | placement.py | 2026-12-18 | 2026-12-18 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・訳変更 | placement.py | ボタン名 | Make Placed Shapes | 調整した形を作る | AC9_OT_SimShowPlaced | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 |  |  |  |
 |  | placement.py | ツールチップ | Make the placed pieces' start shapes in the scene as objects when they have none (no button: Place and the guides found again make them; for scripts). Pieces already moved by hand are kept | 調整した形がまだ無いピースについて、その形をシーンのオブジェクトとして作ります（スクリプト用。ボタンは無く、配置とガイドの取り直しで自動で作られます）。ビューで動かしたピースはそのまま残します | AC9_OT_SimShowPlaced | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 |  | placement.py | ツールチップ | Make the six guides found on the Body again (torso, neck, arms, legs), hand edits of them dropped; the guides you added stay as they are. The avatar must stand upright, facing -Y | ボディで見つけた 6 本のガイド（胴・首・腕・脚）を作り直します。6 本を手で直した分は戻ります。追加したガイドはそのまま残ります。アバターはまっすぐ立って −Y を向いている必要があります | AC9_OT_SimDetectGuides | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
@@ -1767,7 +1767,7 @@
 |  | placement.py | ツールチップ | Mirror the selected piece's pair laid flat about the garment's center instead of the body's center or its own plane (a pair from an older file). Makes the center when there is none yet, at the middle of the two sides: the other side moves to the mirror image about the center | 平らに置いたペアを、ボディの中心や自分の面（古いファイルのペア）ではなく服の中心でミラーします。中心がまだ無ければ 2 枚の真ん中に作ります。反対側は中心を挟んだミラーの位置へ動きます | AC9_OT_SimCenterAlign | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | placement.py | ツールチップ | Mirror the selected piece's pair left to right or front to back in 3D. A Mirror Copy's mirrored piece is turned upside down in the pattern for front to back; a Pair's pattern stays as drawn and its other piece is placed the right way up | 選んだピースのペアを 3D で左右か前後にミラーします。ミラーコピーのペアは、前後にすると型紙のミラー側のピースが上下逆になります。ペアボタンでつないだペアは型紙をそのままにし、相手を正しい向きで置きます | AC9_OT_SimPairPlane | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | placement.py | 報告 | Mirrored about the center: {0} | 中心でミラーしました: {0} | placement.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-|  | placement.py | 押せない理由 / 画面の文 | Mirrors the placement once: unlink the 3D placement first | 配置を 1 回だけミラーします。先に 3D 配置の連動を切ってください | placement.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 | 2026-12-22 |  |  |
+|  | placement.py | 押せない理由 / 画面の文 | Mirrors the placement once: unlink the 3D placement first | 配置を 1 回だけミラーします。先に 3D 配置の連動を切ってください | placement.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
 | 引き継ぎ | placement.py | ボタン名 | Move Placed Piece | 配置したピースを移動 | AC9_OT_SimSetPose | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | placement.py | 画面の文 | Move {0} | {0} を移動 | placement.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | placement.py | 画面の文 | Move {0} flat piece(s) on {1} | 平らに置いたピース {0} 枚を {1} の上で移動 | placement.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1799,7 +1799,7 @@
 |  | placement.py | 押せない理由 / 画面の文 | Select two pieces | ピースを 2 枚選んでください | placement.py | 2026-12-10 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 |  |  |
 |  | placement.py | ツールチップ | Set Wrap, Bottom of the selected open placed pieces from their pattern: a fan-shaped piece (a flared skirt's panel) rolled into a cone with its top edge level. Their pairs follow | 筒にしない配置済みのピースの「下端の巻き」を型紙から決めます。扇形のピース（フレアスカートのピースなど）を、上端が水平になる円錐に巻きます。ペアも付いてきます | AC9_OT_SimFitWrap | 2026-12-01 | 2026-12-10 | 0.6.0 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | placement.py | 報告 | Swapped sides: {0} | 左右を入れ替えました: {0} | placement.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 英語変更 | placement.py | 画面の文 | The left and right guides overlap, so the guides were trimmed at the center ({0} pieces) | 左右のガイドが重なっているため、中心で円柱を切りそろえました（ピース {0} 枚） | placement.py | 2026-12-16 | 2026-12-18 | 未公開 | 未公開 |  | The left and right guides overlap, so the pieces were cut at the center ({0} pieces) |  |
+| 英語変更 | placement.py | 画面の文 | The left and right guides overlap, so the guides were trimmed at the center ({0} pieces) | 左右のガイドが重なっているため、中心で円柱を切りそろえました（ピース {0} 枚） | placement.py | 2026-12-16 | 2026-12-18 | 0.8.0 | 0.8.0 |  | The left and right guides overlap, so the pieces were cut at the center ({0} pieces) |  |
 | 引き継ぎ | placement.py | 報告 | The selected objects do not identify any pieces; nothing was changed | 選んだオブジェクトから対象ピースを特定できないため、変更しませんでした | placement.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | placement.py | ツールチップ | Tilt the selected placed pieces 180 degrees more about the line round their guide: upside down, a collar's outer edge next to the neck (again: back). Their pairs follow | 選んだ配置済みのピースを、ガイドまわりの線を軸にさらに 180° 倒します（上下逆。衿の外周が首の側に来ます。もう一度押すと戻ります）。ペアも付いてきます | AC9_OT_SimFlipUpDown | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | placement.py | 項目名 | Turn (deg) | 回転 (°) | AC9_OT_SimSetPose.rot | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1842,18 +1842,18 @@
 |  | placement.py / tool_tab.py | ボタン名 / 実行時の文 | Return to Unplaced | 未配置に戻す | AC9_OT_SimUnplace / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 | 2026-12-15 |  | 同上 |
 |  | placement.py / tool_tab.py | ボタン名 | Select Center | 中心を選ぶ | AC9_OT_SimCenterSelect / tool_tab.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ・場所変更 | placement.py / tool_tab.py | ボタン名 | Swap Sides | 左右を入れ替え | AC9_OT_SimSwapSides / AC9_PT_ToolPiece / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | placement.py / tool_tab.py | tip / 実行時の文 / 押せない理由 / 画面の文 | Works when every selected piece is placed in 3D | 選んだピースが全部 3D に配置されていると使えます | placement.py / tool_tab.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 | 2026-12-22 |  |  |
+|  | placement.py / tool_tab.py | tip / 実行時の文 / 押せない理由 / 画面の文 | Works when every selected piece is placed in 3D | 選んだピースが全部 3D に配置されていると使えます | placement.py / tool_tab.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
 |  | placement.py / ui.py | ボタン名 | Rebuild Auto Guides | 自動のガイドを作り直す | AC9_OT_SimDetectGuides / AC9_PT_SimBody | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
 | 引き継ぎ | prepare_build.py | 報告 | Preparation failed; obstacle restoration failed: {0} | 準備に失敗し、コリジョンの復元にも失敗しました: {0} | prepare_build.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | prepare_build.py | 報告 | Prepared; temporary resource cleanup failed: {0} | 準備はできました。一時データの片付けに失敗しました: {0} | prepare_build.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 新規 | preset_ops.py | 報告 | ; not in it (they reach pieces not saved): {0} | 。保存していないピースへつながる物は入っていません: {0} | preset_ops.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | preset_ops.py | ツールチップ | Add an item preset file (Save Item Preset) to the pattern as new AC9 Items, laid out beside it, or start the pattern with it. Its pieces come in placed where the body has the same guides, else not placed | アイテムのプリセットのファイルを、型紙の横に新しい AC9 アイテムとして足します（型紙が無ければ、それで始めます）。体に同じガイドがあるピースは配置した形で入り、無ければ未配置で入ります | AC9_OT_SimAddItemPreset | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | preset_ops.py | 報告 | no guide {0} on the body | ボディに {0} のガイドがありません | preset_ops.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | preset_ops.py | ボタン名 | Save Item Preset | アイテムのプリセットを保存 | AC9_OT_SimSaveItemPreset | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | preset_ops.py | 報告 | Saved {0} pieces to {1} | {0} 枚のピースを {1} に保存しました | preset_ops.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | preset_ops.py | 報告 | {0} pieces | {0} 枚のピース | preset_ops.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | preset_ops.py | 報告 | {0} pieces not placed: dress them again | {0} 枚のピースは未配置です。着せ直してください | preset_ops.py | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規 | preset_ops.py / ui.py | ボタン名 | Add Item Preset | アイテムのプリセットを追加 | AC9_OT_SimAddItemPreset / AC9_PT_SimMain | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規 | preset_ops.py | 報告 | ; not in it (they reach pieces not saved): {0} | 。保存していないピースへつながる物は入っていません: {0} | preset_ops.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | preset_ops.py | ツールチップ | Add an item preset file (Save Item Preset) to the pattern as new AC9 Items, laid out beside it, or start the pattern with it. Its pieces come in placed where the body has the same guides, else not placed | アイテムのプリセットのファイルを、型紙の横に新しい AC9 アイテムとして足します（型紙が無ければ、それで始めます）。体に同じガイドがあるピースは配置した形で入り、無ければ未配置で入ります | AC9_OT_SimAddItemPreset | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | preset_ops.py | 報告 | no guide {0} on the body | ボディに {0} のガイドがありません | preset_ops.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | preset_ops.py | ボタン名 | Save Item Preset | アイテムのプリセットを保存 | AC9_OT_SimSaveItemPreset | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | preset_ops.py | 報告 | Saved {0} pieces to {1} | {0} 枚のピースを {1} に保存しました | preset_ops.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | preset_ops.py | 報告 | {0} pieces | {0} 枚のピース | preset_ops.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | preset_ops.py | 報告 | {0} pieces not placed: dress them again | {0} 枚のピースは未配置です。着せ直してください | preset_ops.py | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | preset_ops.py / ui.py | ボタン名 | Add Item Preset | アイテムのプリセットを追加 | AC9_OT_SimAddItemPreset / AC9_PT_SimMain | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | A floor at Z = 0 the cloth lands on, in every run (nothing is added to the scene). For bags and other items without an avatar | Z = 0 に布が着地する床を置きます。どのシミュレーションでも効きます（シーンには何も足しません）。アバターのないバッグなどに | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Active Button | アクティブなボタン | Scene.ac9_button_active | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 新規 | properties.py | ツールチップ | Active Pin | 今のピン | Scene.ac9_pin_active | 2026-12-15 | 2026-12-15 | 0.7.0 | 0.7.0 |  |  |  |
@@ -1864,11 +1864,11 @@
 | 引き継ぎ | properties.py | ツールチップ | Color the cloth's face blue and its back red. The face is the side the pattern is seen from | 布の表を青、裏を赤で塗ります。表は型紙を見ている側です | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | properties.py | ツールチップ | Depth | 奥行き | Scene.ac9_guide_depth | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Distance between the cloth's points in mm, the triangle size (smaller: finer, slower) | 布の点どうしの間隔（mm）、三角形の大きさ（小さいほど細かく、遅くなります） | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | properties.py | 画面の文 | Draft stays at {0:g} mm. Particle Distance {1:g} mm is used after you turn Draft off and press Simulate | ドラフトは {0:g} mm のままです。粒子間隔 {1:g} mm は、ドラフトをオフにしてシミュレートを押すと使われます | properties.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 |  |  |  |
-| 新規 | properties.py | 画面の文 | Draft works at Particle Distance {0:g} mm: Simulate uses {1:g} mm | ドラフトは粒子間隔 {0:g} mm で使えます。シミュレートは {1:g} mm で計算します | properties.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 |  |  |  |
+| 新規 | properties.py | 画面の文 | Draft stays at {0:g} mm. Particle Distance {1:g} mm is used after you turn Draft off and press Simulate | ドラフトは {0:g} mm のままです。粒子間隔 {1:g} mm は、ドラフトをオフにしてシミュレートを押すと使われます | properties.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | properties.py | 画面の文 | Draft works at Particle Distance {0:g} mm: Simulate uses {1:g} mm | ドラフトは粒子間隔 {0:g} mm で使えます。シミュレートは {1:g} mm で計算します | properties.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Draw the selected pieces with their fabric's thickness (display only). Off for a piece folded flat on itself, where the two layers' thickness runs into each other | 選んだピースを生地の厚みつきで描画します（表示のみ）。裏どうしで平らに折り重ねたピースでは、2 枚の厚みがぶつかるのでオフにします | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | properties.py | ツールチップ | Each pattern edit changes the dressed garment and the adjusted shapes at once. Off: they wait until Update 3D or the next simulation, and the pattern can be edited without waiting | 型紙を直すたびに、着装した服と調整した形をすぐ直します。オフ: 「3D を更新」か次のシミュレーションまで 3D は変わらず、その間も型紙の編集を続けられます | properties.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-|  | properties.py | ツールチップ | End Taper | 端で弱める | Scene.ac9_iline_end_taper | 2026-12-01 | 2026-12-24 | 0.5.0 以前 | 未公開 | 2026-12-24 |  |  |
+|  | properties.py | ツールチップ | End Taper | 端で弱める | Scene.ac9_iline_end_taper | 2026-12-01 | 2026-12-24 | 0.5.0 以前 | 0.8.0 | 2026-12-24 |  |  |
 |  | properties.py | ツールチップ | Experimental solver for Simulate: 2 substeps with a correction. Static body only; may be slower and does not guarantee more realistic drape. Off restores your Native setting. Phase and Local Sim are unchanged | シミュレート用の試験中の方式。2 分割と補正を使います。静止したボディのみ対応。遅くなる場合があり、現実的な落ち感を保証しません。オフで元の Native の設定に戻ります。フェーズシム・ローカルシムは変わりません | properties.py | 2026-12-01 | 2026-12-10 | 0.6.0 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | properties.py | ツールチップ | Fabric weight in g/m² (wool suiting about 250-280, shirting 100-140) | 生地の目付（g/m²）（ウールのスーツ地で約 250〜280、シャツ地で 100〜140） | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Flexural rigidity in µN·m, as a cantilever (FAST B) measures it (shirting 2.5-13, wool suiting 11-25, fused collars far more). Below about 12 the 6 mm mesh is too coarse: use 4 mm | 曲げ剛性（µN·m）、カンチレバー法（FAST B）で測った値（シャツ地 2.5〜13、ウールのスーツ地 11〜25、接着芯の衿はもっと大きい）。約 12 未満では 6 mm のメッシュは粗すぎます。4 mm を使ってください | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1888,7 +1888,7 @@
 | 引き継ぎ | properties.py | ツールチップ | Method | 指定方法 | WindowManager.ac9_tape_method | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 |  | properties.py | ツールチップ | Moving one arm or leg guide moves the other as its mirror image about the body's center | 腕や脚のガイドを片方動かすと、ボディの中心を軸にミラーでもう片方も動きます | properties.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | properties.py | ツールチップ | Named settings set of a simulation (empty: the default set) | シミュレーションの名前付き設定セット（空: デフォルトのセット） | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | properties.py | ツールチップ | Number | 番号 | Scene.ac9_guide_no | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | properties.py | ツールチップ | Number | 番号 | Scene.ac9_guide_no | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Particle distance of the selected pieces in mm (finer for a small part); the arrow beside it gives them back the garment's | 選んだピースの粒子間隔（mm）（小さい部品は細かく）。横の矢印で服の値に戻します | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Pattern edits made with 3D Follows Edits off that the 3D has not taken | 「編集を 3D に写す」をオフにして直した型紙のうち、3D にまだ写していないもの | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Picked Buttons | 選んだボタン | Scene.ac9_button_sel | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1899,7 +1899,7 @@
 |  | properties.py | ツールチップ | Red where the add-on found something wrong: left inside the body or through other cloth, a run's anomaly, cloth still moving at the end | アドオンが見つけた問題を赤で示します: ボディの中や他の布を通ったまま残った所、シミュレーションの異常、最後まで動いていた所 | properties.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | properties.py | ツールチップ | Seam Selection | 縫い目の選び方 | WindowManager.ac9_seam_pick_mode | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 新規 | properties.py | ツールチップ | Show the AC9 tools (pattern, seams, measuring tapes, 3D Placement) in the left toolbar | AC9 のツール（型紙・縫い目・採寸のテープ・3D 配置）を左のツールバーに表示します | properties.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 新規 | properties.py | ツールチップ | Simulate faster at a coarser particle distance while you edit the pattern. Turn it off and press Simulate to finish at Particle Distance | 型紙を直しながら、粗い粒子間隔で速く計算します。オフにしてシミュレートを押すと、粒子間隔で仕上げます | properties.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 |  |  |  |
+| 新規 | properties.py | ツールチップ | Simulate faster at a coarser particle distance while you edit the pattern. Turn it off and press Simulate to finish at Particle Distance | 型紙を直しながら、粗い粒子間隔で速く計算します。オフにしてシミュレートを押すと、粒子間隔で仕上げます | properties.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | properties.py | ツールチップ | Simulate pulls the cloth down by gravity (can be switched while it runs) | シミュレートで布に重力をかけます（走っている間も切り替えられます） | properties.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | properties.py | ツールチップ | Simulate with 2 substeps and a correction in each (a test feature). Static body only, with lower contact damping. Native remains the default | サブステップ 2 回、それぞれに補正を入れるシミュレート（試験中の機能）。動かないボディだけ、接触の減衰は低め。既定は Native のまま | properties.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | properties.py | ツールチップ | Snap to Grid | グリッドにスナップ | WindowManager.ac9_grid_snap | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1926,7 +1926,7 @@
 | 引き継ぎ | properties.py / shape_tool.py | ツールチップ | Snap to corners, notches, edges and lines while drawing on the pattern (hold Ctrl to draw without) | 型紙に描くとき、角・合印・辺・線にスナップします（Ctrl を押している間はスナップなし） | WindowManager.ac9_pattern_snap / shape_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py / shape_tool.py | ツールチップ | Snap to the pattern grid too | 型紙のグリッドにもスナップします | WindowManager.ac9_grid_snap / shape_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | properties.py / shape_tool.py | ツールチップ | The piece drawn is edited symmetrically about its center line (a corner moved, a point added on one side is mirrored on the other); switched off or on later in Properties > Tool > AC9 Piece | 描いたピースを中心線で対称に編集します（片側で角を動かす・点を足すと反対側にもミラーで入ります）。あとから プロパティ > ツール > AC9 ピース で切り替えられます | WindowManager.ac9_draw_symmetric / shape_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規 | properties.py / tool_tab.py | ツールチップ | The AC9 Item's name, shown in the lists | AC9 アイテムの名前。リストに出ます | Scene.ac9_item_name / tool_tab.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | properties.py / tool_tab.py | ツールチップ | The AC9 Item's name, shown in the lists | AC9 アイテムの名前。リストに出ます | Scene.ac9_item_name / tool_tab.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | properties.py / tool_tab.py | ツールチップ | The piece's name, shown on the pattern and in the lists (empty: its id; seams and results keep the id, so nothing comes apart) | ピースの名前。型紙と一覧に出ます（空なら ID。縫い目と結果は ID で持つので、名前を変えても何も外れません） | Scene.ac9_piece_name / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | properties.py / tool_tab.py / ui.py | ツールチップ / 項目名 | Radius | 半径 | AC9_PT_ToolRun / Scene.ac9_guide_radius / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | properties.py / tool_tab.py / walk_ui.py | ツールチップ / 項目名 | From the other end | 反対の端から | AC9_PT_ToolSeamWalk / WindowManager.ac9_walk_reverse / walk_ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -1951,7 +1951,7 @@
 | 引き継ぎ | seam_edit_tool.py | ボタン名 | Notch Pair | 合印の対 | AC9_OT_SimSeamNotch | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | seam_edit_tool.py | ツールチップ | Only the side under the cursor gets a notch | カーソルの下の側だけに合印を入れます | AC9_OT_SimSeamNotch.one_side / seam_edit_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | seam_edit_tool.py | ツールチップ / 実行時の文 | Put a notch on the seam under the cursor and its partner on the other side, at the same place of the seam (Ctrl+N: this side only) | カーソルの下の縫い目に合印を付け、反対側の同じ位置にその相手も付けます（Ctrl+N: こちら側のみ） | AC9_OT_SimSeamNotch / seam_edit_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | seam_edit_tool.py | tip / 実行時の文 | Put a notch on this side of the seam under the cursor only | カーソルの下の縫い目の、こちら側だけに合印を付けます | seam_edit_tool.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | seam_edit_tool.py | tip / 実行時の文 | Put a notch on this side of the seam under the cursor only | カーソルの下の縫い目の、こちら側だけに合印を付けます | seam_edit_tool.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | seam_edit_tool.py | ボタン名 | Seam Hover | 縫い目のホバー | AC9_OT_SimSeamHover | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | seam_edit_tool.py | 報告 | Seam {0} (picked in 3D) | 縫い目 {0}（3D で選んだ） | seam_edit_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | seam_edit_tool.py | 報告 | Seam {0}: {1} notch(es) | 縫い目 {0}: 合印 {1} 個 | seam_edit_tool.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2003,10 +2003,10 @@
 | 引き継ぎ | shape_tool.py / ui.py | ツール名 / 実行時の文 | Internal Ellipse | 内部の楕円 | AC9_WT_Iellipse / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | shape_tool.py / ui.py | ツール名 / 実行時の文 | Internal Rectangle | 内部の長方形 | AC9_WT_Irect / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | shape_tool.py / ui.py | ツール名 / 実行時の文 | Rectangle Piece | 長方形のピース | AC9_WT_Rect / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | silhouette.py | 押せない理由 / 画面の文 | Choose the body or add a collision object first | 先にボディを選ぶか、コリジョンを追加してください | silhouette.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 | 2026-12-22 |  |  |
+|  | silhouette.py | 押せない理由 / 画面の文 | Choose the body or add a collision object first | 先にボディを選ぶか、コリジョンを追加してください | silhouette.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
 |  | silhouette.py | ツールチップ | Click on the pattern to move the silhouettes; Esc cancels | 型紙ビューでクリックしてシルエットを動かします。Esc でキャンセルします | AC9_OT_SilhouettePosition | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 |  | silhouette.py | 次の一手 | Click to place silhouettes; Esc cancels | クリックでシルエットを配置、Esc でキャンセル | silhouette.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-|  | silhouette.py | 押せない理由 / 画面の文 | Finish moving the silhouettes first | シルエットを動かし終えると使えます | silhouette.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 | 2026-12-22 |  |  |
+|  | silhouette.py | 押せない理由 / 画面の文 | Finish moving the silhouettes first | シルエットを動かし終えると使えます | silhouette.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
 |  | silhouette.py | 押せない理由 / 画面の文 | Show a silhouette in Overlays first | 先にオーバーレイでシルエットを表示してください | silhouette.py | 2026-12-10 | 2026-12-10 | 0.7.0 | 0.7.0 | 2026-12-10 |  |  |
 |  | silhouette.py / ui.py | ボタン名 | Move Silhouettes | シルエットを動かす | AC9_OT_SilhouettePosition / AC9_PT_SimOverlays | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | solver/fast_live_contract.py | 報告 | AC9 Fast Live configuration changed: {0} | AC9 Fast Live の設定が変わりました: {0} | solver/fast_live_contract.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
@@ -2045,7 +2045,7 @@
 | 引き継ぎ | spread_ui.py | ツールチップ | Turn about the end the line was drawn from | 線を描き始めた端を中心に回します | AC9_OT_SimSpread.hinge | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | spread_ui.py | ツールチップ | Turn about the end the line was drawn to | 線を描き終えた端を中心に回します | AC9_OT_SimSpread.hinge | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | spread_ui.py | ツールチップ | Turn one side about an end of the line: open at the other end only | 線の一端を軸に片側を回します。もう一方の端だけが開きます | AC9_OT_SimSpread.mode | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | spread_ui.py | 報告 | {0} notch(es) on the slash line were removed with it | 切り開いた線の合印 {0} 個は、線と一緒に消えました | spread_ui.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規 | spread_ui.py | 報告 | {0} notch(es) on the slash line were removed with it | 切り開いた線の合印 {0} 個は、線と一緒に消えました | spread_ui.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | spread_ui.py / tool_tab.py | ボタン名 / 実行時の文 | Cut Along Line | 線で切る | AC9_OT_SimCutLine / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | spread_ui.py / tool_tab.py | 選択肢 | Side A | A側 | AC9_OT_SimSpread.side / AC9_PT_ToolInternal | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | spread_ui.py / tool_tab.py | 選択肢 | Side B | B側 | AC9_OT_SimSpread.side / AC9_PT_ToolInternal | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2053,16 +2053,16 @@
 | 引き継ぎ | store.py | 画面の文 | Dart on {0} | {0} のダーツ | store.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | store.py | 報告 | Pattern saved; display not updated: {0} | 型紙は保存しました。表示は更新していません: {0} | store.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | store.py | 画面の文 | Side {0} | {0} 側 | store.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | studio_view.py | ボタン名 / 項目名 | Light Rotation | 照明の回転 | AC9_OT_StudioRotationInfo / studio_view.py | 2026-12-26 | 2026-12-26 | 未公開 | 未公開 |  |  |  |
-| 英語変更 | studio_view.py | ボタン名 | Prepare and Show Studio Lighting | スタジオ照明を準備して表示 | AC9_OT_StudioPrepare | 2026-12-19 | 2026-12-26 | 未公開 | 未公開 |  | Prepare Studio Lighting |  |
-| 英語変更 | studio_view.py | ツールチップ | Prepare studio lighting and a floor, then show them in the left 3D view using Rendered shading. Temporarily disable existing lights. Cloth and skin materials stay unchanged | スタジオ照明と床を用意し、左3Dをレンダー表示にします。既存の照明は一時的に無効にします。服と肌の材質は変えません | AC9_OT_StudioPrepare | 2026-12-21 | 2026-12-26 | 未公開 | 未公開 |  | Add studio lighting and a floor outside the pattern view. Temporarily disable existing lights and hide native camera, light and Empty outlines in the AC9 3D view. Cloth and skin materials stay unchanged |  |
-| 新規 | studio_view.py | 報告 / 実行時の文 / 押せない理由 | Prepare studio lighting first | 先にスタジオ照明を準備してください | studio_view.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規 | studio_view.py | ボタン名 | Restore Scene Lighting | 元の照明に戻す | AC9_OT_StudioRestore | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 英語変更 | studio_view.py | ツールチップ | Restore the original World, lights and display settings, including native object outlines. Keep later manual changes and keep the studio objects hidden for reuse | 元のワールド・照明・線画を含む表示設定に戻します。後から手動で変えた設定は保ち、スタジオの要素は非表示にして再利用できるように残します | AC9_OT_StudioRestore | 2026-12-19 | 2026-12-21 | 未公開 | 未公開 |  | Restore the original World, lights and display settings. Keep later edits to display settings and keep the studio objects hidden for reuse |  |
-| 新規 | studio_view.py | ツールチップ | Rotate the three studio lights together around the body. Keep the floor, garment and background fixed | 3つのスタジオ照明をボディの周りでまとめて回転します。床・衣服・背景は回転しません | studio_view.py | 2026-12-26 | 2026-12-26 | 未公開 | 未公開 |  |  |  |
-| 新規 | studio_view.py | パネル名 | Studio | スタジオ | AC9_PT_Studio | 2026-12-26 | 2026-12-26 | 未公開 | 未公開 |  |  |  |
-| 新規 | studio_view.py | 報告 | Studio lighting could not be prepared: {0} | スタジオ照明を準備できませんでした：{0} | studio_view.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-|  | studio_view.py | 報告 / 押せない理由 | This studio setup belongs to another scene: use it in that scene | このスタジオ設定は別のシーンのものです。そのシーンで使ってください | studio_view.py | 2026-12-19 | 2026-12-22 | 未公開 | 未公開 | 2026-12-22 | This studio setup belongs to another scene |  |
+| 新規 | studio_view.py | ボタン名 / 項目名 | Light Rotation | 照明の回転 | AC9_OT_StudioRotationInfo / studio_view.py | 2026-12-26 | 2026-12-26 | 0.8.0 | 0.8.0 |  |  |  |
+| 英語変更 | studio_view.py | ボタン名 | Prepare and Show Studio Lighting | スタジオ照明を準備して表示 | AC9_OT_StudioPrepare | 2026-12-19 | 2026-12-26 | 0.8.0 | 0.8.0 |  | Prepare Studio Lighting |  |
+| 英語変更 | studio_view.py | ツールチップ | Prepare studio lighting and a floor, then show them in the left 3D view using Rendered shading. Temporarily disable existing lights. Cloth and skin materials stay unchanged | スタジオ照明と床を用意し、左3Dをレンダー表示にします。既存の照明は一時的に無効にします。服と肌の材質は変えません | AC9_OT_StudioPrepare | 2026-12-21 | 2026-12-26 | 0.8.0 | 0.8.0 |  | Add studio lighting and a floor outside the pattern view. Temporarily disable existing lights and hide native camera, light and Empty outlines in the AC9 3D view. Cloth and skin materials stay unchanged |  |
+| 新規 | studio_view.py | 報告 / 実行時の文 / 押せない理由 | Prepare studio lighting first | 先にスタジオ照明を準備してください | studio_view.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | studio_view.py | ボタン名 | Restore Scene Lighting | 元の照明に戻す | AC9_OT_StudioRestore | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 英語変更 | studio_view.py | ツールチップ | Restore the original World, lights and display settings, including native object outlines. Keep later manual changes and keep the studio objects hidden for reuse | 元のワールド・照明・線画を含む表示設定に戻します。後から手動で変えた設定は保ち、スタジオの要素は非表示にして再利用できるように残します | AC9_OT_StudioRestore | 2026-12-19 | 2026-12-21 | 0.8.0 | 0.8.0 |  | Restore the original World, lights and display settings. Keep later edits to display settings and keep the studio objects hidden for reuse |  |
+| 新規 | studio_view.py | ツールチップ | Rotate the three studio lights together around the body. Keep the floor, garment and background fixed | 3つのスタジオ照明をボディの周りでまとめて回転します。床・衣服・背景は回転しません | studio_view.py | 2026-12-26 | 2026-12-26 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | studio_view.py | パネル名 | Studio | スタジオ | AC9_PT_Studio | 2026-12-26 | 2026-12-26 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | studio_view.py | 報告 | Studio lighting could not be prepared: {0} | スタジオ照明を準備できませんでした：{0} | studio_view.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+|  | studio_view.py | 報告 / 押せない理由 | This studio setup belongs to another scene: use it in that scene | このスタジオ設定は別のシーンのものです。そのシーンで使ってください | studio_view.py | 2026-12-19 | 2026-12-22 | 0.8.0 | 0.8.0 | 2026-12-22 | This studio setup belongs to another scene |  |
 | 引き継ぎ | support_info.py | 画面の文 | Copy | コピー | support_info.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | support_info.py | 画面の文 | Review the text below before copying. | コピーする前に、下の内容を確認してください。 | support_info.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | (broken) | （崩れている） | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2072,14 +2072,14 @@
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | , hyst {0:g}/m | 、ヒステリシス {0:g}/m | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | , {0:g} mm | 、{0:g} mm | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 項目名 | 3D Follows Edits | 編集を 3D に写す | AC9_PT_ToolRun | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | tool_tab.py | tip / 実行時の文 | A hole does not fold or bend: Fill Hole to use it | 穴は折ることも曲線にすることもできません。「穴をふさぐ」で戻すと使えます | tool_tab.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 | 2026-12-22 |  |  |
+|  | tool_tab.py | tip / 実行時の文 | A hole does not fold or bend: Fill Hole to use it | 穴は折ることも曲線にすることもできません。「穴をふさぐ」で戻すと使えます | tool_tab.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
 | 引き継ぎ | tool_tab.py | パネル名 | AC9 Button | AC9 ボタン | AC9_PT_ToolButton | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | パネル名 | AC9 Edges | AC9 外周の辺 | AC9_PT_ToolEdges | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | パネル名 | AC9 Fabric | AC9 生地 | AC9_PT_ToolFabric | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | パネル名 | AC9 Garment | AC9 衣服全体 | AC9_PT_ToolGarment | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | パネル名 | AC9 Interlining | AC9 芯地 | AC9_PT_ToolInterlining | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | パネル名 | AC9 Internal Line | AC9 内部線 | AC9_PT_ToolInternal | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 英語変更 | tool_tab.py | パネル名 / 実行時の文 / 画面の文 | AC9 Item | AC9 アイテム | AC9_PT_ToolItem / tool_tab.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  | AC9 Item: {0} |  |
+| 英語変更 | tool_tab.py | パネル名 / 実行時の文 / 画面の文 | AC9 Item | AC9 アイテム | AC9_PT_ToolItem / tool_tab.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  | AC9 Item: {0} |  |
 | 引き継ぎ | tool_tab.py | パネル名 | AC9 Measurement | AC9 採寸 | AC9_PT_ToolMeasure | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | パネル名 | AC9 Piece | AC9 ピース | AC9_PT_ToolPiece | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | パネル名 | AC9 Run | AC9 シミュレーション | AC9_PT_ToolRun | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -2091,8 +2091,8 @@
 | 引き継ぎ | tool_tab.py | 実行時の文 | Add Point at Middle | 中点に点を追加 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・場所変更 | tool_tab.py | 実行時の文 | Around (deg) | まわりの角度 (°) | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Broken | 崩れ | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 新規 | tool_tab.py | 実行時の文 / 画面の文 | Change A | Aを変える | tool_tab.py | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 |  |  |  |
-| 新規 | tool_tab.py | 実行時の文 / 画面の文 | Change B | Bを変える | tool_tab.py | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 |  |  |  |
+| 新規 | tool_tab.py | 実行時の文 / 画面の文 | Change A | Aを変える | tool_tab.py | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | tool_tab.py | 実行時の文 / 画面の文 | Change B | Bを変える | tool_tab.py | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Click a piece with: | ピースを選ぶツール: | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | Collision: {0} | コリジョン: {0} | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | tool_tab.py | ボタン名 | Copy to Pair | ペアへ写す | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 | 2026-12-01 |  | 0.6.0 の紙 §4 で本人 OK |
@@ -2100,14 +2100,14 @@
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | Custom | カスタム | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Default Material | デフォルトのマテリアル | AC9_PT_ToolGarment / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 場所変更 | tool_tab.py | 選択肢 | Don't Merge | しない | AC9_PT_ToolInternal | 2026-12-15 | 2026-12-15 | 0.7.0 | 0.7.0 |  |  | 名前の変更「1 枚にまとめる」（12/15 本人） |
-| 新規 | tool_tab.py | 画面の文 | Draft on: simulates at {0:g} mm | ドラフト中: {0:g} mm で計算 | tool_tab.py | 2026-12-25 | 2026-12-25 | 未公開 | 未公開 |  |  |  |
+| 新規 | tool_tab.py | 画面の文 | Draft on: simulates at {0:g} mm | ドラフト中: {0:g} mm で計算 | tool_tab.py | 2026-12-25 | 2026-12-25 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | ボタン名 | Edit... | 編集… | AC9_PT_ToolFabric / AC9_PT_ToolInterlining / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 | Ends | 両端 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 | Fabric & Material | 生地とマテリアル | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-|  | tool_tab.py | tip / 実行時の文 | Fields marked with a dot change while it simulates. Stop the simulation to change the rest | ● の付いた欄は、シミュレーション中も変えられます。ほかはシミュレーションを止めると変えられます | tool_tab.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 | 2026-12-22 |  |  |
+|  | tool_tab.py | tip / 実行時の文 | Fields marked with a dot change while it simulates. Stop the simulation to change the rest | ● の付いた欄は、シミュレーション中も変えられます。ほかはシミュレーションを止めると変えられます | tool_tab.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
 | 引き継ぎ | tool_tab.py | 項目名 | Freeze Garment While Sewing | 縫い付ける間、衣服をフリーズ | AC9_PT_ToolRun | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規 | tool_tab.py | 実行時の文 / 画面の文 | Garment's | 服と同じ | tool_tab.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 |  |  |  |
-| 新規 | tool_tab.py | 画面の文 | Garment's · Draft {0:g} mm | 服と同じ・ドラフト {0:g} mm | tool_tab.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 |  |  |  |
+| 新規 | tool_tab.py | 実行時の文 / 画面の文 | Garment's | 服と同じ | tool_tab.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | tool_tab.py | 画面の文 | Garment's · Draft {0:g} mm | 服と同じ・ドラフト {0:g} mm | tool_tab.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | id: {0} | ID: {0} | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | パネル名 | Lengths & Notches | 長さと合印 | AC9_PT_ToolSeamWalk | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Linked | 連動中 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
@@ -2115,8 +2115,8 @@
 | 引き継ぎ・場所変更 | tool_tab.py | 画面の文 | Location & Rotation | 位置と回転 | AC9_PT_ToolPiece / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 | Log and Saved Runs | ログと保存データ | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | ボタン名 | Make Default | デフォルトにする | AC9_PT_ToolFabric / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 引き継ぎ・訳変更 | tool_tab.py | 実行時の文 | Match Length A | Aの長さを変える | tool_tab.py | 2026-12-01 | 2026-12-17 | 0.5.0 以前 | 未公開 |  |  |  |
-| 引き継ぎ・訳変更 | tool_tab.py | 実行時の文 | Match Length B | Bの長さを変える | tool_tab.py | 2026-12-01 | 2026-12-17 | 0.5.0 以前 | 未公開 |  |  |  |
+| 引き継ぎ・訳変更 | tool_tab.py | 実行時の文 | Match Length A | Aの長さを変える | tool_tab.py | 2026-12-01 | 2026-12-17 | 0.5.0 以前 | 0.8.0 |  |  |  |
+| 引き継ぎ・訳変更 | tool_tab.py | 実行時の文 | Match Length B | Bの長さを変える | tool_tab.py | 2026-12-01 | 2026-12-17 | 0.5.0 以前 | 0.8.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Material | マテリアル | AC9_PT_ToolPiece / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Material (mixed) | マテリアル（混在） | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 場所変更 | tool_tab.py | 選択肢 | Merge into A | Aにまとめる | AC9_PT_ToolInternal | 2026-12-15 | 2026-12-15 | 0.7.0 | 0.7.0 |  |  | 名前の変更「1 枚にまとめる」（12/15 本人） |
@@ -2126,24 +2126,24 @@
 | 引き継ぎ・場所変更 | tool_tab.py | 選択肢 | Mountain | 山折り | AC9_PT_ToolInternal / AC9_PT_ToolSeam | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | No longer mirrored | ミラー像ではなくなっています | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | No material (none for the garment) | マテリアルなし（服にもなし） | AC9_PT_ToolPiece / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | tool_tab.py | 画面の文 | No piece yet | ピースはまだありません | tool_tab.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | tool_tab.py | 画面の文 | No piece yet | ピースはまだありません | tool_tab.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・場所変更 | tool_tab.py | 画面の文 | No placed shape yet (Place it) | 配置した形がまだありません（「配置」で置いてください） | AC9_PT_ToolPiece / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | No result yet | まだ結果がありません | AC9_PT_ToolGarment / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | tool_tab.py | 選択肢 | No Side | 指定なし | AC9_PT_ToolInternal | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | Not placed yet | 未配置 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 |  | tool_tab.py | 画面の文 | Not placed yet (Place in the sidebar) | 未配置（サイドバーの「配置」で置けます） | AC9_PT_ToolPiece / tool_tab.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 新規 | tool_tab.py | 画面の文 | Own (garment {0:g} mm) | このピースだけ（服 {0:g} mm） | tool_tab.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 |  |  |  |
-| 新規 | tool_tab.py | 画面の文 | Own (garment {0:g} mm) · Draft {1:g} mm | このピースだけ（服 {0:g} mm）・ドラフト {1:g} mm | tool_tab.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 |  |  |  |
+| 新規 | tool_tab.py | 画面の文 | Own (garment {0:g} mm) | このピースだけ（服 {0:g} mm） | tool_tab.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | tool_tab.py | 画面の文 | Own (garment {0:g} mm) · Draft {1:g} mm | このピースだけ（服 {0:g} mm）・ドラフト {1:g} mm | tool_tab.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 |  |  |  |
 |  | tool_tab.py | 画面の文 | Own plane {0} mm (no center yet) | このペアは自分の面（{0} mm）でミラー | tool_tab.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 |  | tool_tab.py | 画面の文 | Own plane {0} mm, the center's {1} mm | このペアの面 {0} mm（中心は {1} mm） | tool_tab.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | Pair shown: {0} | 表示中のペア: {0} | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規 | tool_tab.py | 実行時の文 / 画面の文 | Perimeter {0} | 周長 {0} | tool_tab.py | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 |  |  |  |
-| 新規 | tool_tab.py | 画面の文 | Pieces you draw join this item | 描いたピースはここに入ります | tool_tab.py | 2026-12-25 | 2026-12-25 | 未公開 | 未公開 |  |  |  |
+| 新規 | tool_tab.py | 実行時の文 / 画面の文 | Perimeter {0} | 周長 {0} | tool_tab.py | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | tool_tab.py | 画面の文 | Pieces you draw join this item | 描いたピースはここに入ります | tool_tab.py | 2026-12-25 | 2026-12-25 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Pieces: none | ピース: なし | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Pieces: the rest ({0}) | ピース: 残り（{0}） | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Placed | 配置済み | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | Placed object: {0} | 置いたオブジェクト: {0} | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 英語変更 | tool_tab.py | tip | Press Add FBX and choose the FBX exported from the same garment as the BOM | 「FBX を追加」を押し、BOM と同じ服から書き出した FBX を選んでください | tool_tab.py | 2026-12-01 | 2026-12-24 | 未公開 | 未公開 |  | Export it from the same garment as the BOM |  |
+| 英語変更 | tool_tab.py | tip | Press Add FBX and choose the FBX exported from the same garment as the BOM | 「FBX を追加」を押し、BOM と同じ服から書き出した FBX を選んでください | tool_tab.py | 2026-12-01 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Export it from the same garment as the BOM |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Reference piece | 参照中のピース | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 |  | tool_tab.py | 画面の文 | Resolve saved shape | 保存した形を選び直す | tool_tab.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | tool_tab.py | 実行時の文 | Result | 結果 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2151,49 +2151,49 @@
 | 引き継ぎ | tool_tab.py | 画面の文 | Role (mixed) | 役割（混在） | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Role: (the piece is off) | 役割:（ピースはオフ） | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 項目名 | Rotation | 回転 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | tool_tab.py | tip / 実行時の文 | Set a fold angle to use this | 折り角度を入れると使えます | tool_tab.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 | 2026-12-22 |  |  |
+|  | tool_tab.py | tip / 実行時の文 | Set a fold angle to use this | 折り角度を入れると使えます | tool_tab.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Shear - | せん断 - | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | Shear {0:g} N/m | せん断 {0:g} N/m | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | ボタン名 | Simulate | シミュレート | AC9_PT_ToolRun | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | tool_tab.py | 実行時の文 / 画面の文 | Simulates at {0:g} mm | {0:g} mm で計算 | tool_tab.py | 2026-12-25 | 2026-12-25 | 未公開 | 未公開 |  |  |  |
-| 新規 | tool_tab.py | 画面の文 | Simulates at {0:g} mm (Draft works at {1:g} mm only) | {0:g} mm で計算（ドラフトは {1:g} mm のみ） | tool_tab.py | 2026-12-25 | 2026-12-25 | 未公開 | 未公開 |  |  |  |
-|  | tool_tab.py | 画面の文 | Simulating | シミュレーション中 | tool_tab.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 | 2026-12-22 |  |  |
+| 新規 | tool_tab.py | 実行時の文 / 画面の文 | Simulates at {0:g} mm | {0:g} mm で計算 | tool_tab.py | 2026-12-25 | 2026-12-25 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | tool_tab.py | 画面の文 | Simulates at {0:g} mm (Draft works at {1:g} mm only) | {0:g} mm で計算（ドラフトは {1:g} mm のみ） | tool_tab.py | 2026-12-25 | 2026-12-25 | 0.8.0 | 0.8.0 |  |  |  |
+|  | tool_tab.py | 画面の文 | Simulating | シミュレーション中 | tool_tab.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 | Simulation | シミュレーション属性 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規 | tool_tab.py | 画面の文 | Split by where the pieces lie on the pattern: it may be wrong. If it is right, confirm it | 型紙の並びから分けたので、違うかもしれません。合っていれば確定してください | tool_tab.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | tool_tab.py | 画面の文 | Split by where the pieces lie on the pattern: it may be wrong. If it is right, confirm it | 型紙の並びから分けたので、違うかもしれません。合っていれば確定してください | tool_tab.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Start Shape (mixed) | 開始の形（混在） | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | Strengthen | 強化 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | Stretch {0:g} | 伸び {0:g} | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 | Symmetric About Center Line | 中心線で対称 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | The default stays: make another the default to delete it | デフォルトは消せません。別の生地をデフォルトにしてから消してください | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | tool_tab.py | 画面の文 | The result shows when the simulation ends | シミュレーションが終わると結果が出ます | tool_tab.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 | 2026-12-22 |  |  |
+|  | tool_tab.py | 画面の文 | The result shows when the simulation ends | シミュレーションが終わると結果が出ます | tool_tab.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 | Thickness | 厚み | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | tool_tab.py | ボタン名 | This Split Is Right | この分け方で確定 | tool_tab.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | tool_tab.py | ボタン名 | This Split Is Right | この分け方で確定 | tool_tab.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・場所変更 | tool_tab.py | 実行時の文 | Tilt (deg) | 倒す角度 (°) | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 | Turn Off | オフにする | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | Unlinked | 連動なし | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Used by Mirror Placement only | 「配置をミラー」の時だけ使う | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・場所変更 | tool_tab.py | 選択肢 | Valley | 谷折り | AC9_PT_ToolInternal / AC9_PT_ToolSeam | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | Whole garment selected | 衣服全体を選択中 | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-|  | tool_tab.py | ボタン名 | Why Grayed | グレーの理由 | AC9_OT_SimRowInfo | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 | 2026-12-22 |  |  |
-| 新規 | tool_tab.py | 実行時の文 / 画面の文 | Width {0} Height {1} | 幅 {0} 高さ {1} | tool_tab.py | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 |  |  |  |
+|  | tool_tab.py | ボタン名 | Why Grayed | グレーの理由 | AC9_OT_SimRowInfo | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
+| 新規 | tool_tab.py | 実行時の文 / 画面の文 | Width {0} Height {1} | 幅 {0} 高さ {1} | tool_tab.py | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 画面の文 | With {0} | 相手: {0} | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規 | tool_tab.py | tip / 実行時の文 | Works at Particle Distance {0:g} mm | 粒子間隔 {0:g} mm で使えます | tool_tab.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 |  |  |  |
-|  | tool_tab.py | tip / 実行時の文 | Works on a pair: pair the piece with another first | ペアで使えます。先にほかのピースとペアにしてください | tool_tab.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 | 2026-12-22 |  |  |
-|  | tool_tab.py | tip / 実行時の文 | Works when an end of the line is inside the piece | 線の端がピースの中にあると使えます | tool_tab.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 | 2026-12-24 |  |  |
-| 新規 | tool_tab.py | tip / 実行時の文 | Works when at least one side of the corner is a curve | 頂点の両隣のうち少なくとも片側がカーブのときに使えます | tool_tab.py | 2026-12-28 | 2026-12-28 | 未公開 | 未公開 |  |  |  |
-|  | tool_tab.py | tip / 実行時の文 | Works when the body is measured: Measure Body | 「ボディを採寸」を押すと使えます | tool_tab.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 | 2026-12-22 |  |  |
-|  | tool_tab.py | tip / 実行時の文 | Works when the selected pieces are all laid flat, or all on guides | 選んだピースが全部平置きか、全部ガイドの上のときに使えます | tool_tab.py | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 | 2026-12-22 |  |  |
+| 新規 | tool_tab.py | tip / 実行時の文 | Works at Particle Distance {0:g} mm | 粒子間隔 {0:g} mm で使えます | tool_tab.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 |  |  |  |
+|  | tool_tab.py | tip / 実行時の文 | Works on a pair: pair the piece with another first | ペアで使えます。先にほかのピースとペアにしてください | tool_tab.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
+|  | tool_tab.py | tip / 実行時の文 | Works when an end of the line is inside the piece | 線の端がピースの中にあると使えます | tool_tab.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 | 2026-12-24 |  |  |
+| 新規 | tool_tab.py | tip / 実行時の文 | Works when at least one side of the corner is a curve | 頂点の両隣のうち少なくとも片側がカーブのときに使えます | tool_tab.py | 2026-12-28 | 2026-12-28 | 0.8.0 | 0.8.0 |  |  |  |
+|  | tool_tab.py | tip / 実行時の文 | Works when the body is measured: Measure Body | 「ボディを採寸」を押すと使えます | tool_tab.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
+|  | tool_tab.py | tip / 実行時の文 | Works when the selected pieces are all laid flat, or all on guides | 選んだピースが全部平置きか、全部ガイドの上のときに使えます | tool_tab.py | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 | Wrap | 巻き | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 |  | tool_tab.py | 実行時の文 | Wrap, Bottom | 下端の巻き | tool_tab.py | 2026-12-01 | 2026-12-10 | 0.6.0 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 新規 | tool_tab.py | 画面の文 | {0:g} mm (Draft {1:g} mm) | {0:g} mm（ドラフト {1:g} mm） | tool_tab.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 |  |  |  |
+| 新規 | tool_tab.py | 画面の文 | {0:g} mm (Draft {1:g} mm) | {0:g} mm（ドラフト {1:g} mm） | tool_tab.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | {0} (mixed) | {0}（混在） | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | {0} / {1} placed | {0} / {1} 配置済み | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | {0} on, {1} freeze, {2} off | オン {0}、フリーズ {1}、オフ {2} | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 新規 | tool_tab.py | 画面の文 | {0} piece(s) | ピース {0} 枚 | tool_tab.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | tool_tab.py | 画面の文 | {0} piece(s) | ピース {0} 枚 | tool_tab.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | tool_tab.py | 実行時の文 / 画面の文 | {0} pieces selected: a change sets all | ピース {0} 枚を選択中: 変えると全部に | tool_tab.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py / toolbar.py / ui.py | ツール名 / 実行時の文 | 3D Placement | 3D 配置 | AC9_WT_Place / tool_tab.py / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・場所変更 | tool_tab.py / ui.py | 画面の文 / 項目名 | Display | 表示 | AC9_PT_SimOverlays / AC9_PT_ToolPiece / tool_tab.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 新規・場所変更 | tool_tab.py / ui.py | 項目名 | Draft | ドラフト | AC9_PT_ToolRun / ui.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 |  |  |  |
+| 新規・場所変更 | tool_tab.py / ui.py | 項目名 | Draft | ドラフト | AC9_PT_ToolRun / ui.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | tool_tab.py / ui.py | 項目名 | Floor (Z = 0) | 床（Z = 0） | AC9_PT_ToolRun / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py / ui.py | 項目名 | Gravity | 重力 | AC9_PT_ToolRun / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | tool_tab.py / ui.py | ボタン名 / 画面の文 | On | オン | tool_tab.py / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2208,11 +2208,11 @@
 | 引き継ぎ | toolbar.py | ボタン名 | AC9 Tool Hover | AC9 ツールのホバー | AC9_OT_SimToolHover | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | toolbar.py | ツールチップ | Add a seam: click the start and end of a stretch of outline on one piece, then on the other piece | 縫い目を追加します。一方のピースの外周の区間の始点と終点をクリックし、次にもう一方のピースでクリックします | AC9_WT_AddSeam | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | toolbar.py | ツールチップ | Add an M:N seam (one side made of several stretches, on one piece or more): on side A click the start and end of each stretch, Enter; then side B the same, Enter. The sides are cut by the proportion of their lengths | M:N の縫い目を追加します（片側が複数の区間、1 つ以上のピース上）。側 A で各区間の始点と終点をクリックして Enter、次に側 B も同様に Enter。両側は長さの比率で分割されます | AC9_WT_AddSeamMN | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | toolbar.py | ツールチップ | Click a piece to select it (Shift: more; on nothing: deselect), then click where it goes: a guide, a surface, the dressed garment or the ground (only while no avatar is shown). Press and drag there to adjust the place, release to keep; drag a placed piece to slide it round its guide. Pieces on the dressed garment are not placed again: Back to Adjusted Shape first | ピースをクリックして選び（Shift: 追加、何も無い所: 選択解除）、置く所をクリックします（ガイド・面・着装した服・床。床はアバターが表示されていないときだけ）。押したままドラッグすると、位置を調整して離した所に置きます。置いたピースはドラッグするとガイドに沿って滑ります。着装中のピースは置き直せません（先に「調整した形に戻す」） | AC9_WT_Place | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | toolbar.py | ツールチップ | Click a piece to select it (Shift: more; on nothing: deselect), then click where it goes: a guide, a surface, the dressed garment or the ground (only while no avatar is shown). Press and drag there to adjust the place, release to keep; drag a placed piece to slide it round its guide. Pieces on the dressed garment are not placed again: Back to Adjusted Shape first | ピースをクリックして選び（Shift: 追加、何も無い所: 選択解除）、置く所をクリックします（ガイド・面・着装した服・床。床はアバターが表示されていないときだけ）。押したままドラッグすると、位置を調整して離した所に置きます。置いたピースはドラッグするとガイドに沿って滑ります。着装中のピースは置き直せません（先に「調整した形に戻す」） | AC9_WT_Place | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 |  | toolbar.py | 次の一手 / 画面の文 | Click the object in a 3D view Esc / right click: cancel | 3D ビューでオブジェクトをクリック Esc / 右クリック: キャンセル | toolbar.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 |  | toolbar.py | 実行時の文 | Click three body points | ボディの 3 点をクリック | toolbar.py | 2026-12-01 | 2026-12-10 | 0.6.0 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | toolbar.py | 実行時の文 | Click two points | 2 点をクリック | toolbar.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 新規 | toolbar.py | 実行時の文 | Click: pick, then place | クリック: 選ぶ → 置く | toolbar.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | toolbar.py | 実行時の文 | Click: pick, then place | クリック: 選ぶ → 置く | toolbar.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 |  | toolbar.py | ボタン名 | Deselect | 選択解除 | AC9_OT_SimPlaceEscape | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 | 2026-12-12 |  |  |
 | 引き継ぎ | toolbar.py | 実行時の文 | Drag a line or a tape | 線・テープをドラッグ | toolbar.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 |  | toolbar.py | ツールチップ | Draw a new pattern piece: click its corners, click the first corner or Enter to close. Type a number for the side length, Ctrl: no snapping | 新しい型紙のピースを描きます。角をクリックし、最初の角をクリックするか Enter で閉じます。数値を入力すると辺の長さになります。Ctrl: スナップなし | AC9_WT_DrawPiece | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
@@ -2251,7 +2251,7 @@
 | 引き継ぎ | ui.py | 画面の文 | (a duplicate: delete one) | （重複: 1 本消してください） | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | (garment) | （衣服） | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | (M:N, {0} stretches) | （M:N、{0} 区間） | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | ui.py | 画面の文 | (no AC9 Item) | （AC9 アイテムなし） | ui.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | ui.py | 画面の文 | (no AC9 Item) | （AC9 アイテムなし） | ui.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | (stopped) | （停止） | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | , {0} apart (off) | 、{0} 本は離れていてオフ | ui.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | , {0} to check | 、確認が要るもの {0} | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2286,7 +2286,7 @@
 | 引き継ぎ | ui.py | ボタン名 | cm | （英語のまま） | AC9_PT_SimMain | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 項目名 | Collision Silhouettes | コリジョンのシルエット | AC9_PT_SimOverlays | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 項目名 | Color by Fabric | 生地で色分け | AC9_PT_SimOverlays | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | ui.py | 項目名 | Color by Seam | 縫い目を色分け | AC9_PT_SimOverlays | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 |  |  |  |
+| 新規 | ui.py | 項目名 | Color by Seam | 縫い目を色分け | AC9_PT_SimOverlays | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 |  |  |  |
 | 新規 | ui.py | 実行時の文 / 画面の文 | Compute setup at simulation start | 計算の準備は実行時に行います | ui.py | 2026-12-12 | 2026-12-12 | 0.7.0 | 0.7.0 |  |  |  |
 |  | ui.py | ボタン名 | Confirm | 確定 | ui.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | ui.py | 実行時の文 | copy the selected pieces | 選んだピースを複製 | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2304,10 +2304,10 @@
 |  | ui.py | 実行時の文 | drag, or click two corners Shift square Alt from center | ドラッグ、または 2 つの角をクリック Shift: 正方形 Alt: 中心から | ui.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | ui.py | 実行時の文 | Draw | 描く | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 実行時の文 | Ellipse | 楕円 | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | ui.py | 画面の文 | Empty | 空 | ui.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | ui.py | 画面の文 | Empty | 空 | ui.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 新規 | ui.py | 実行時の文 | Every AC9 tool | AC9 のどのツールでも | ui.py | 2026-12-10 | 2026-12-10 | 0.7.0 | 0.7.0 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | Experimental | 試験中 | ui.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 新規 | ui.py | 画面の文 | Export | 書き出す | AC9_PT_SimMain / ui.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | ui.py | 画面の文 | Export | 書き出す | AC9_PT_SimMain / ui.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | ui.py | 選択肢 | Fabrics | 生地 | AC9_PT_SimLists | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | FBX: {0} / {1} seams | FBX: 縫い目 {0} / {1} | ui.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | Frames in a temp folder | フレームは一時フォルダー | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2321,10 +2321,10 @@
 | 引き継ぎ | ui.py | 実行時の文 | gizmo: move or rotate | ギズモ: 移動と回転を切り替え | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 項目名 | Grid | グリッド | AC9_PT_SimOverlays | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | ui.py | 画面の文 | Guides are from {0}: Rebuild Auto Guides to use this body | ガイドは {0} のものです: 自動のガイドを作り直すと、このボディに合わせます | ui.py | 2026-12-01 | 2026-12-11 | 0.7.0 | 0.7.0 | 2026-12-11 | Guides are from {0}: Detect to use this body |  |
-| 新規 | ui.py | 画面の文 | Import | 読み込む | AC9_PT_SimMain / ui.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | ui.py | 画面の文 | Import | 読み込む | AC9_PT_SimMain / ui.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | ui.py | ボタン名 | in | （英語のまま） | AC9_PT_SimMain | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 項目名 | Internal Lines | 内部線 | AC9_PT_SimOverlays | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | ui.py | 選択肢 | Items | アイテム | AC9_PT_SimLists | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | ui.py | 選択肢 | Items | アイテム | AC9_PT_SimLists | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | Keys | キー一覧 | AC9_PT_SimDraft / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 項目名 | L/R together | 左右一緒に | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 実行時の文 | Line | 線 | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2345,7 +2345,7 @@
 | 引き継ぎ | ui.py | 画面の文 | No collision object | コリジョンなし | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | No pair: select two pieces, then Pair | ペアなし: 2 枚を選んで「ペア」 | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更 | ui.py | 画面の文 | No pattern yet | 型紙がまだありません | AC9_PT_SimLists / ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | ui.py | 実行時の文 / 画面の文 | No pattern yet: import one, or draw a piece | 型紙がまだありません: 読み込むか、ピースを描くと始まります | ui.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | ui.py | 実行時の文 / 画面の文 | No pattern yet: import one, or draw a piece | 型紙がまだありません: 読み込むか、ピースを描くと始まります | ui.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | No placed shapes: Place the pieces again | 配置した形がありません: 「配置」で置き直してください | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 項目名 | Notches | 合印 | AC9_PT_SimOverlays | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | Other garments: obstacles, not moved | 他の衣服: コリジョン、動かさない | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -2362,7 +2362,7 @@
 | 新規 | ui.py | 選択肢 / 項目名 | Pins | ピン | AC9_PT_SimLists / AC9_PT_SimOverlays | 2026-12-15 | 2026-12-15 | 0.7.0 | 0.7.0 |  |  |  |
 | 引き継ぎ | ui.py | 項目名 | Placement Guides | 配置ガイド | AC9_PT_SimOverlays | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 新規 | ui.py | 画面の文 | Preparing the simulation... | シミュレーションの準備中… | ui.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 英語変更 | ui.py | 実行時の文 | put a notch on the edge or the internal line | 辺か内部線に合印を付ける | ui.py | 2026-12-01 | 2026-12-19 | 未公開 | 未公開 |  | put a notch on the edge |  |
+| 英語変更 | ui.py | 実行時の文 | put a notch on the edge or the internal line | 辺か内部線に合印を付ける | ui.py | 2026-12-01 | 2026-12-19 | 0.8.0 | 0.8.0 |  | put a notch on the edge |  |
 | 引き継ぎ | ui.py | 画面の文 / 項目名 | Record Run Anomalies | シミュレーション中の異常を記録 | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 |  | ui.py | 画面の文 | Records candidates only (Experimental) | 異常の候補だけを記録（試験中） | ui.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | ui.py | 実行時の文 | Rectangle | 長方形 | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2393,7 +2393,7 @@
 | 引き継ぎ | ui.py | 画面の文 | Shape: Ctrl+S to keep it | 形: Ctrl+S で残る | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | Shape: file never saved | 形: ファイル未保存 | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | Shape: saved in the blend | 形: blend に保存済み | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | ui.py | 画面の文 | Shift+D | （英語のまま） | AC9_PT_SimDraft | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | ui.py | 画面の文 | Shift+D | （英語のまま） | AC9_PT_SimDraft | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | ui.py | ボタン名 | Show Overlays | オーバーレイを表示 | AC9_OT_SimOverlaysToggle | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ | ui.py | 項目名 | Show Seams with Other Tools | 他のツールでも縫い目を表示 | AC9_PT_SimOverlays | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 新規 | ui.py | 画面の文 | Simulation ready | シミュレーションの準備完了 | ui.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
@@ -2407,7 +2407,7 @@
 |  | ui.py | 画面の文 | Tools | ツール | AC9_PT_SimDraft / ui.py | 2026-12-15 | 2026-12-15 | 0.7.0 | 0.7.0 | 2026-12-15 |  | 型紙パネルの道具ボタンの折りたたみ |
 | 引き継ぎ | ui.py | 画面の文 | Undo the last change, or restore the pattern display. | Undoで直前へ戻すか、型紙の表示を復元してください。 | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | Waiting for GPU memory | GPUメモリの空きを待機中 | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | ui.py | 画面の文 | X / Del | （英語のまま） | AC9_PT_SimDraft | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | ui.py | 画面の文 | X / Del | （英語のまま） | AC9_PT_SimDraft | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 |  | ui.py | 画面の文 | {0:.0f} % of the run | {0:.0f} % 完了 | ui.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | ui.py | 画面の文 | {0} / {1} set, {2} to check | {0} / {1} 決定済み、確認が要るもの {2} | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | {0} collision object(s) | コリジョン {0} 個 | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2417,7 +2417,7 @@
 | 引き継ぎ | ui.py | 画面の文 | {0} guides | ガイド {0} 本 | ui.py | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 |  | ui.py | 画面の文 | {0} hidden (still simulated) | {0} 枚を非表示（シミュレーションには含まれます） | ui.py | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ | ui.py | 画面の文 | {0} interlining(s) | 芯地 {0} 種 | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 英語変更 | ui.py | 画面の文 | {0} item(s) to check: red in Lists > Items | 要確認のアイテム {0} 個（赤い行） | ui.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  | {0} AC9 Item(s) to check: the red rows in Lists > Items |  |
+| 英語変更 | ui.py | 画面の文 | {0} item(s) to check: red in Lists > Items | 要確認のアイテム {0} 個（赤い行） | ui.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  | {0} AC9 Item(s) to check: the red rows in Lists > Items |  |
 | 引き継ぎ | ui.py | 画面の文 | {0} left / right pair(s) no longer mirror images | 左右のペア {0} 組がミラーではなくなっています | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | {0} more garment result(s) | ほか{0}件の着装した衣服 | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ | ui.py | 画面の文 | {0} only | {0}のみ | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2427,21 +2427,21 @@
 | 引き継ぎ | ui.py | 画面の文 | {0} seams selected | 縫い目 {0} 本を選択中 | ui.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py / work_screen.py | ボタン名 | Add Avatar | アバターを追加 | AC9_OT_SimAddAvatar / AC9_PT_SimBody | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | ui.py / work_screen.py | ボタン名 | Work Screen | 作業画面 | AC9_OT_SimWorkScreen / AC9_PT_SimMain | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | update_notice.py | ボタン名 | Check for Updates Automatically | 更新を自動で確認する | AC9_OT_UpdateSyncOn | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
-|  | update_notice.py | ボタン名 | Close | 閉じる | AC9_OT_UpdateDismiss / AC9_OT_UpdateSyncDismiss | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
-|  | update_notice.py | ツールチップ | Do not offer this again | この案内を二度と出しません | AC9_OT_UpdateSyncDismiss | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
-|  | update_notice.py | ツールチップ | Hide this until a newer version comes out | さらに新しいバージョンが出るまで、この知らせを出しません | AC9_OT_UpdateDismiss | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
-|  | update_notice.py | ツールチップ | Let Blender check this add-on's repository for updates each time it starts (turns on Check for Updates on Startup in Preferences) | Blender の起動のたびに、このアドオンのリポジトリで更新を確認します（プリファレンスの「起動時に更新チェック」をオンにします） | AC9_OT_UpdateSyncOn | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
-|  | update_notice.py | パネル名 | New Version | 更新のお知らせ | AC9_PT_SimUpdate | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
-|  | update_notice.py | 画面の文 | New version available | 更新があります | update_notice.py | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
-|  | update_notice.py | ツールチップ | Open the extensions list in Preferences to update to the new version | プリファレンスのエクステンションの一覧を開き、新しいバージョンに更新します | AC9_OT_UpdateShow | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
-|  | update_notice.py | ボタン名 / 画面の文 | Update | 更新 | AC9_OT_UpdateShow / update_notice.py | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
-| 新規 | view_setup.py | 画面の文 | AC9 cannot isolate this scene-root object without moving it: {0} | シーンの直下にあるため、動かさずにはビューごとに分けて表示できません: {0} | view_setup.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | view_setup.py | 画面の文 | AC9 pattern collection contains an unrelated object: {0} | AC9 の型紙コレクションに、型紙でない物が入っています: {0} | view_setup.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | view_setup.py | 画面の文 | AC9 pattern collection is hidden or excluded; its setting was kept | AC9 の型紙コレクションが非表示か除外になっています。設定は変えていません | view_setup.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+|  | update_notice.py | ボタン名 | Check for Updates Automatically | 更新を自動で確認する | AC9_OT_UpdateSyncOn | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
+|  | update_notice.py | ボタン名 | Close | 閉じる | AC9_OT_UpdateDismiss / AC9_OT_UpdateSyncDismiss | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
+|  | update_notice.py | ツールチップ | Do not offer this again | この案内を二度と出しません | AC9_OT_UpdateSyncDismiss | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
+|  | update_notice.py | ツールチップ | Hide this until a newer version comes out | さらに新しいバージョンが出るまで、この知らせを出しません | AC9_OT_UpdateDismiss | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
+|  | update_notice.py | ツールチップ | Let Blender check this add-on's repository for updates each time it starts (turns on Check for Updates on Startup in Preferences) | Blender の起動のたびに、このアドオンのリポジトリで更新を確認します（プリファレンスの「起動時に更新チェック」をオンにします） | AC9_OT_UpdateSyncOn | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
+|  | update_notice.py | パネル名 | New Version | 更新のお知らせ | AC9_PT_SimUpdate | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
+|  | update_notice.py | 画面の文 | New version available | 更新があります | update_notice.py | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
+|  | update_notice.py | ツールチップ | Open the extensions list in Preferences to update to the new version | プリファレンスのエクステンションの一覧を開き、新しいバージョンに更新します | AC9_OT_UpdateShow | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
+|  | update_notice.py | ボタン名 / 画面の文 | Update | 更新 | AC9_OT_UpdateShow / update_notice.py | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 | 2026-12-17 |  | 1 行とボタンは隔離した 5.2 の画面で日英を確認、ツールチップは表で読んだ |
+| 新規 | view_setup.py | 画面の文 | AC9 cannot isolate this scene-root object without moving it: {0} | シーンの直下にあるため、動かさずにはビューごとに分けて表示できません: {0} | view_setup.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | view_setup.py | 画面の文 | AC9 pattern collection contains an unrelated object: {0} | AC9 の型紙コレクションに、型紙でない物が入っています: {0} | view_setup.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | view_setup.py | 画面の文 | AC9 pattern collection is hidden or excluded; its setting was kept | AC9 の型紙コレクションが非表示か除外になっています。設定は変えていません | view_setup.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・場所変更 | view_setup.py | 画面の文 | AC9 pattern collection is not in this view layer; the views were not separated | AC9 の型紙コレクションがこのビューレイヤーにないため、ビューを分けられませんでした | view_setup.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規 | view_setup.py | 画面の文 | AC9 pattern collection must have one path directly under the scene | AC9 の型紙コレクションは、シーンの直下に 1 つだけ置いてください | view_setup.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規 | view_setup.py | 画面の文 | AC9 pattern has an additional collection membership: {0} | AC9 の型紙が、ほかのコレクションにも入っています: {0} | view_setup.py | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規 | view_setup.py | 画面の文 | AC9 pattern collection must have one path directly under the scene | AC9 の型紙コレクションは、シーンの直下に 1 つだけ置いてください | view_setup.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規 | view_setup.py | 画面の文 | AC9 pattern has an additional collection membership: {0} | AC9 の型紙が、ほかのコレクションにも入っています: {0} | view_setup.py | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ | view_show.py | ボタン名 | Show | 表示 | AC9_OT_ViewShow | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 場所変更 | view_show.py | 実行時の文 | Show everything that is not a garment, a piece or the body in 3D (Collision objects, references, an avatar not set as the Body); a hidden Collision object still collides | 3D に衣服・ピース・ボディ以外のもの（コリジョンオブジェクト、参考に置いたもの、ボディに登録していないアバター）を表示します。隠してもコリジョンとして効きます | view_show.py | 2026-12-01 | 2026-12-10 | 0.6.0 | 0.7.0 |  |  | 日本語の総点検（12/10） |
 | 引き継ぎ | view_show.py | パネル名 | Show in 3D | 3D の表示 | AC9_PT_View3DShow | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
@@ -2466,7 +2466,7 @@
 | 引き継ぎ | work_screen.py | 報告 | The avatar file has no collection {0} | アバターのファイルにコレクション {0} がありません | work_screen.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | work_screen.py | 報告 | The avatar file is missing: {0} | アバターのファイルがありません: {0} | work_screen.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ | work_screen.py | 報告 | The workspace file is missing: {0} | ワークスペースのファイルがありません: {0} | work_screen.py | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-|  | work_screen.py | 押せない理由 / 画面の文 | Works in the main window, not in a separate one | メインのウィンドウで使えます（別に開いたウィンドウでは使えません） | work_screen.py | 2026-12-22 | 2026-12-22 | 未公開 | 未公開 | 2026-12-22 |  |  |
+|  | work_screen.py | 押せない理由 / 画面の文 | Works in the main window, not in a separate one | メインのウィンドウで使えます（別に開いたウィンドウでは使えません） | work_screen.py | 2026-12-22 | 2026-12-22 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | (edited) | （編集済み） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | (internal) An AC9 tool's click: what it does depends on what is clicked | （内部）AC9 のツールのクリック: クリックしたものによって動作が変わります | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | (internal) An AC9 tool: the note by the cursor over what it cannot work on | （内部）AC9 のツール: 作用できないものの上でカーソルのそばに出す注記 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2476,8 +2476,8 @@
 | 検査の外 | （不明） | 不明（検査で通らない） | 3D Drape (FBX) | 着装の FBX | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | 3D Not Updated | 3D は未更新 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | 3D Placement: place pieces in the 3D view (in the pattern view it only selects) | 3D 配置: ピースは 3D ビューで配置します（型紙ビューでは選ぶだけです） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | 3D Seam Cross-Line Spacing | 3D縫い目の横線間隔 | （場所不明） | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | 3D Seam Line Width | 3D縫い目の線の太さ | （場所不明） | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | 3D Seam Cross-Line Spacing | 3D縫い目の横線間隔 | （場所不明） | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | 3D Seam Line Width | 3D縫い目の線の太さ | （場所不明） | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | >>> Enter / click: add the seam <<< | >>> Enter / クリック: 縫い目を確定 <<< | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | a dart: Close Dart | ダーツ: ダーツを閉じる | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | A different runtime location was imported | 別の場所の物理エンジンが読み込まれています | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -2502,7 +2502,7 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Add Notch | 合印を追加 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Add Point | 点を追加 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | AI companion | AI コンパニオン | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | All | すべて | （場所不明） | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | All | すべて | （場所不明） | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | All pieces back to their placed shapes? | 全部のピースを配置した形に戻しますか？ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | Along the body | ボディに沿って | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 検査の外 | （不明） | 不明（検査で通らない） | Along the Body | ボディに沿って | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
@@ -2511,7 +2511,7 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Also draws in the other view: the same setting | もう一方のビューにも描く項目（同じ設定） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | an edge going on past the seam end is a dart's leg: Close Dart trues a dart's mouth | 縫い目の端から続く辺がダーツの脚です。「ダーツを閉じる」で口を整えます | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | an obstacle | コリジョン | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Arm | 腕 | （場所不明） | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Arm | 腕 | （場所不明） | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | B: click one edge | B側: 1辺をクリック | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 検査の外 | （不明） | 不明（検査で通らない） | B: click the END | B側: 終点をクリック | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 検査の外 | （不明） | 不明（検査で通らない） | B: click the START | B側: 始点をクリック | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
@@ -2537,7 +2537,7 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Check a local paste before sharing; copying can fail silently. | コピーできない場合もあるため、共有前にローカルで貼り付けて確認してください。 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Check and Fix | 点検と直し | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Choose a point away from the line between the first two points | 最初の2点を結ぶ線から離れた位置を指定してください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Choose one of the points that overlap here, then move that one by itself | ここで重なっている点を 1 つ選び、その点だけを動かします | （場所不明） | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Choose one of the points that overlap here, then move that one by itself | ここで重なっている点を 1 つ選び、その点だけを動かします | （場所不明） | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 新規・検査の外 | （不明） | 不明（検査で通らない） | Choose this pin: its details in Properties > Tool; while painting, the brush paints it | このピンを選びます。中身はプロパティの「ツール」に出ます。塗っている間は、筆がこのピンを塗ります | （場所不明） | 2026-12-15 | 2026-12-15 | 0.7.0 | 0.7.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Click | クリックで指す | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Click the start and end on an outline or internal line | 外周・内部線上で始点と終点をクリックします | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2560,17 +2560,17 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Delete what is under the cursor (a corner, a notch, an internal line's end), else what is picked: an internal line, a seam, a measurement, or the selected pieces (asks first) | カーソル下の物（角・合印・内部線の端）を削除します。なければ選択中の物（内部線・縫い目・採寸・選択したピース）を削除します（先に確認します） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Diagnosis Results | 診断結果 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | did not start as shown | 画面の形から始まらなかった | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Display Adjustments | 表示の調整 | （場所不明） | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Display Adjustments | 表示の調整 | （場所不明） | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Drag a line Ctrl+wheel: tilt | 線をドラッグ Ctrl+ホイール: 傾き | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Drag: bend the curve | ドラッグ: カーブを曲げる | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Drag: bend the curve C: straighten | ドラッグ: カーブを曲げる C: 直線に戻す | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Drag: box select | ドラッグ: 範囲選択 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
-| 英語変更・検査の外 | （不明） | 不明（検査で通らない） | Drag: move span K: add point C: curve N: notch | ドラッグ: 1辺を移動 K: 点を追加 C: カーブ N: 合印 | （場所不明） | 2026-12-01 | 2026-12-19 | 未公開 | 未公開 |  | Drag: move span K: add point C: curve |  |
+| 英語変更・検査の外 | （不明） | 不明（検査で通らない） | Drag: move span K: add point C: curve N: notch | ドラッグ: 1辺を移動 K: 点を追加 C: カーブ N: 合印 | （場所不明） | 2026-12-01 | 2026-12-19 | 0.8.0 | 0.8.0 |  | Drag: move span K: add point C: curve |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Drag: move the end | ドラッグ: 端を移動 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Drag: move the point X: delete point | ドラッグ: 点を移動 X: 点を削除 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Drag: move X: delete corner | ドラッグ: 移動 X: 角を削除 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Drag: slide X: delete notch | ドラッグ: 合印を移動 X: 合印を削除 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Draw a piece with a tool on the left to start a pattern | 左のツールでピースを描くと、型紙が始まります | （場所不明） | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Draw a piece with a tool on the left to start a pattern | 左のツールでピースを描くと、型紙が始まります | （場所不明） | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Draw the add-on's overlays in 3D (seams, piece colors, guides, ...) | 3D にアドオンのオーバーレイ（縫い目、ピースの色、ガイドなど）を描画します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Draw the add-on's overlays on the pattern (seams, piece colors, names, ...) | 型紙の上にアドオンのオーバーレイ（縫い目、ピースの色、名前など）を描画します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Dressed | 着装 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
@@ -2612,7 +2612,7 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | grain lines | 地の目線 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Half inward, half outward | 半分内側、半分外側 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 新規・検査の外 | （不明） | 不明（検査で通らない） | Hatch the back of the pieces in 3D in black and white, whatever the fabric's color | 3D でピースの裏に白黒の斜線を引きます。生地の色にかかわらず見分けられます | （場所不明） | 2026-12-11 | 2026-12-11 | 0.7.0 | 0.7.0 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Head | 頭 | （場所不明） | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Head | 頭 | （場所不明） | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Hem Band | 裾ベルト | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Hip | ヒップ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | Hold the seam to a tape on the body while it is simulated: it is drawn towards the tape and can slide along it. Lay the tape with Measure (Tape Around / Along) first | シミュレート中、縫い目をボディの上のテープに留めます。縫い目はテープへ引き寄せられ、テープに沿ってスライドできます。先に採寸（一周テープ / なぞるテープ）でテープを置いてください | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
@@ -2628,9 +2628,9 @@
 | 検査の外 | （不明） | 不明（検査で通らない） | Invalid pattern objects: {0} | 型紙として扱えないオブジェクト: {0} | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Jacket | ジャケット | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | K: add point C: curve N: notch | K: 点を追加 C: カーブ N: 合印 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Keep every piece name | すべてのピース名を表示します | （場所不明） | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Keep every piece name | すべてのピース名を表示します | （場所不明） | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Keep Old Runs | 古い結果を残す | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Keep only the three studio lights under their original rotation control | 回転用Emptyの子を元の3つのスタジオ照明だけに戻してください | （場所不明） | 2026-12-26 | 2026-12-26 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Keep only the three studio lights under their original rotation control | 回転用Emptyの子を元の3つのスタジオ照明だけに戻してください | （場所不明） | 2026-12-26 | 2026-12-26 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Keep Simulate Frames | シミュレートのフレームを残す | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Keep the fold direction and angle without turning a whole side when placed | 山谷と角度を保ち、配置時に片側全体を倒す操作は行いません | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Knee L | 膝囲 左 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2640,7 +2640,7 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | left after fitting | 寄せた後に残った | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Left on Top | 左端が上 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | left to right | 左右 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Leg | 脚 | （場所不明） | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Leg | 脚 | （場所不明） | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | lines outside the pieces | ピースの外の線 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | List | リスト | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | List what may make the next run start other than as shown, and what to do for each | 次のシミュレーションが表示と違う形で始まりそうな所と、それぞれの直し方を一覧にします | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
@@ -2648,7 +2648,7 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Local Sim | ローカルシム | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Make the corner smooth (the curve handles either side of it stay on one line, so the outline does not kink there) or sharp again | 角をなめらかにする（両側のカーブのハンドルが一直線のまま動き、外周がそこで折れない）、またはとがった角に戻します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更・検査の外 | （不明） | 不明（検査で通らない） | Make the edge under the cursor a curve with two handles, or straight again | カーソル下の辺を2つのハンドルを持つカーブにするか、直線に戻します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Make the linked lights local before preparing studio lighting | リンクされた照明をローカルにしてから、スタジオ照明を準備してください | （場所不明） | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Make the linked lights local before preparing studio lighting | リンクされた照明をローカルにしてから、スタジオ照明を準備してください | （場所不明） | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Make the point of the internal line smooth (the curve handles either side of it stay on one line, so the line does not kink there) or sharp again | 内部線の点をなめらかにする（両側のカーブのハンドルが一直線のまま動き、線がそこで折れない）、またはとがった点に戻します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Make the tool the active one (turning the pattern tools on for one of them); pressed again, back to Whole Pieces | このツールをアクティブにします（型紙のツールの場合は型紙ツールをオンにします）。もう一度押すと「ピース全体」に戻ります | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Mark the seam as checked | 縫い目を確認済みにします | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2659,7 +2659,7 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Move side B's notches | B 側の合印を動かします | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | moved by hand | ビューで動かした | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Neck | 首回り | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Neck Area | 首 | （場所不明） | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Neck Area | 首 | （場所不明） | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Neck height | 首付根高 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Neckband | 衿リブ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Newton Python | Newton の Python | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2716,18 +2716,18 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Problem areas: pattern and 3D; stretch and face side: 3D | 問題箇所は型紙と3D、伸びと表裏は3Dに表示します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Problems | 問題 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Pulled taut between two points: over the bulges, across the hollows | 2点の間をぴんと張ります。膨らみの上を越え、くぼみをまたぎます | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 英語変更・検査の外 | （不明） | 不明（検査で通らない） | Put a notch on the outline or the internal line under the cursor | カーソルの下の外周か内部線に合印を入れます | （場所不明） | 2026-12-01 | 2026-12-19 | 未公開 | 未公開 |  | Put a notch on the outline under the cursor |  |
+| 英語変更・検査の外 | （不明） | 不明（検査で通らない） | Put a notch on the outline or the internal line under the cursor | カーソルの下の外周か内部線に合印を入れます | （場所不明） | 2026-12-01 | 2026-12-19 | 0.8.0 | 0.8.0 |  | Put a notch on the outline under the cursor |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | Put the held pieces down where they were: deselect | 手に持っているピースを元の所に置いたまま、選択を解除します | （場所不明） | 2026-12-12 | 2026-12-12 | 0.7.0 | 0.7.0 | 2026-12-12 |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Record UI Timing | 操作の待ち時間を記録 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | Recorded Run Checks | シミュレーション時の検査記録 | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Reduce crowded piece names; while editing or drawing pieces, point at a piece to read its name | 混雑したピース名を減らします。ピースの編集・作図中は、ピースにポインターを置くと名前を表示します | （場所不明） | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Reduce crowded piece names; while editing or drawing pieces, point at a piece to read its name | 混雑したピース名を減らします。ピースの編集・作図中は、ピースにポインターを置くと名前を表示します | （場所不明） | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Remove Corner | 角を消す | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Remove custom parenting from the studio lights before preparing them | スタジオ照明の親子関係を元に戻してから準備してください | （場所不明） | 2026-12-26 | 2026-12-26 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Remove custom parenting from the studio lights before preparing them | スタジオ照明の親子関係を元に戻してから準備してください | （場所不明） | 2026-12-26 | 2026-12-26 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Remove the corner under the cursor (its two edges become one straight edge) | カーソル下の角を削除します（2つの辺が1本の直線の辺になります） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Reset Position | 位置を戻す | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Restart | やり直し | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Restart from the placement? | 配置からやり直しますか？ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Restore and prepare studio lighting to enable rotation | 元の照明に戻してから、スタジオ照明を準備し直すと回転できます | （場所不明） | 2026-12-26 | 2026-12-26 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Restore and prepare studio lighting to enable rotation | 元の照明に戻してから、スタジオ照明を準備し直すと回転できます | （場所不明） | 2026-12-26 | 2026-12-26 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・訳変更・検査の外 | （不明） | 不明（検査で通らない） | Review the add-on version, Blender version and OS, then copy them without sending anything | アドオンのバージョン・Blenderのバージョン・OSを確認してコピーします。送信はしません | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Right on Top | 右端が上 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Rotate | 回転 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2786,8 +2786,8 @@
 | 検査の外 | （不明） | 不明（検査で通らない） | Side A, hatched on the pattern, is merged onto side B (blue): only side B is simulated and side A follows it as a second layer, its weight and bending added to side B | 型紙で斜線の A 側を B 側（青）にまとめます。B 側だけをシミュレートし、A 側は 2 層目として付いていきます。重さと曲げ硬さは B 側に足します | （場所不明） | 2026-12-01 | 2026-12-15 | 0.7.0 | 0.7.0 | 2026-12-15 | Only side B (blue) is simulated; side A, hatched on the pattern, follows it as a second layer, its weight and bending added to side B | 名前の変更「1 枚にまとめる」（12/15 本人） |
 | 検査の外 | （不明） | 不明（検査で通らない） | Side B, hatched on the pattern, is merged onto side A (orange): only side A is simulated and side B follows it as a second layer, its weight and bending added to side A (a placket folded and sewn shut, a vent's facing) | 型紙で斜線の B 側を A 側（オレンジ）にまとめます。A 側だけをシミュレートし、B 側は 2 層目として付いていきます。重さと曲げ硬さは A 側に足します（折って縫い閉じた剣ボロ、ベントの見返しなど） | （場所不明） | 2026-12-15 | 2026-12-15 | 0.7.0 | 0.7.0 | 2026-12-15 |  | 名前の変更「1 枚にまとめる」（12/15 本人） |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Side Panel | 脇 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Silhouette Over Pattern Pieces | シルエットを型紙の上にも表示 | （場所不明） | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Silhouette Strength | シルエットの濃さ | （場所不明） | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Silhouette Over Pattern Pieces | シルエットを型紙の上にも表示 | （場所不明） | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Silhouette Strength | シルエットの濃さ | （場所不明） | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | Simulate pulls it from this ring onto the sewn edge by its seams. | シミュレートすると、この輪の位置から縫い目に引かれて縁に縫い付きます。 | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Simulate restarts from the shown shape; velocity and contact history are reset | シミュレートは表示中の形から始め直します（速度と接触の履歴はリセット） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Simulation code changed; Simulate rebuilds from the shown shape | シミュレーションのコードが変わりました。シミュレートは表示中の形から作り直します | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
@@ -2813,16 +2813,16 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Strength Factor | 強化倍率 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Stretch | 伸び | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Stretch (x) | 伸ばす (倍) | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Studio lighting is already prepared | スタジオ照明は準備済みです | （場所不明） | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Studio lighting is already prepared | スタジオ照明は準備済みです | （場所不明） | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Symmetrize: Keep Left | 対称にそろえる（左を残す） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Symmetrize: Keep Right | 対称にそろえる（右を残す） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Tail | 尻尾 | （場所不明） | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Tail | 尻尾 | （場所不明） | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | Tape Around: click the first point Esc: cancel | 一周テープ: 1点目をクリック Esc: キャンセル | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 検査の外 | （不明） | 不明（検査で通らない） | Tape Around: click the second point Backspace: back Esc: cancel | 一周テープ: 2点目をクリック Backspace: 1点戻る Esc: キャンセル | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 検査の外 | （不明） | 不明（検査で通らない） | Tape Around: {0}click the third point to keep Backspace: back Esc: cancel | 一周テープ: {0}3点目をクリックで確定 Backspace: 1点戻る Esc: キャンセル | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 新規・場所変更・検査の外 | （不明） | 不明（検査で通らない） | The AC9 Cloth Sim physics engine files were missing and have been restored (nothing was downloaded) | AC9 Cloth Sim の物理エンジンのファイルが消えていたため、復旧しました（再ダウンロードはしていません） | （場所不明） | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 |  |  |  |
 | 新規・場所変更・検査の外 | （不明） | 不明（検査で通らない） | The AC9 Cloth Sim physics engine is ready. Press the button again | AC9 Cloth Sim の物理エンジンの準備ができました。もう一度押してください | （場所不明） | 2026-12-08 | 2026-12-08 | 0.6.1 | 0.6.1 |  |  |  |
-| 英語変更・検査の外 | （不明） | 不明（検査で通らない） | The AC9 Items and their pieces | AC9 アイテムとそのピース | （場所不明） | 2026-12-01 | 2026-12-24 | 未公開 | 未公開 |  | The garments and pieces |  |
+| 英語変更・検査の外 | （不明） | 不明（検査で通らない） | The AC9 Items and their pieces | AC9 アイテムとそのピース | （場所不明） | 2026-12-01 | 2026-12-24 | 0.8.0 | 0.8.0 |  | The garments and pieces |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | the body | ボディ | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 検査の外 | （不明） | 不明（検査で通らない） | the body and the pattern | ボディと型紙 | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 検査の外 | （不明） | 不明（検査で通らない） | The body part whose axis the seam is pulled round (a test feature) | 縫い目を回して引き寄せる軸にするボディの部位（試験中の機能） | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
@@ -2835,7 +2835,7 @@
 | 検査の外 | （不明） | 不明（検査で通らない） | The garment's saved run did not match what is shown: it goes on from the garment as shown | 保存された結果が表示中の服と合わないため、表示中の服から続けます | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | the ground | 地面 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | The last run did not start as shown: {0}. Undo it (Ctrl+Z) and press again; see the recorded run checks | 前回のシミュレーションは表示と違う形で始まりました: {0}。「シミュレーション時の検査記録」を確認し、元に戻して（Ctrl+Z）もう一度実行してください | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | The lights are shared with another scene; make a single-user copy first | 別のシーンと照明を共有しています。先にシングルユーザー化してください | （場所不明） | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | The lights are shared with another scene; make a single-user copy first | 別のシーンと照明を共有しています。先にシングルユーザー化してください | （場所不明） | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・訳変更・検査の外 | （不明） | 不明（検査で通らない） | The NVIDIA driver is older than this add-on needs (CUDA {0}, needs {1} or newer): the run may fail. Update the NVIDIA driver with the NVIDIA App | NVIDIA ドライバーが、このアドオンに必要なバージョンより古いため、失敗するかもしれません（CUDA {0} 相当、必要なのは {1} 以上）。NVIDIA App からドライバーを更新してください | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | The older runs' folders are deleted | 古い結果のフォルダーを消します | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 検査の外 | （不明） | 不明（検査で通らない） | The original result folder is unavailable | 元の結果フォルダーを確認できません | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
@@ -2844,7 +2844,7 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | the pattern | 型紙 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | the pattern and the 3D seam lines | 型紙と 3D の縫い線 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The pattern saved with the result cannot be read | 結果に保存された型紙を読み取れません | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | The physics engine in Blender is not the version AC9 Cloth Sim needs ({0}). Disable other physics or cloth extensions in Preferences, restart Blender and try again | Blenderに入っている物理エンジンのバージョンが、AC9 Cloth Sim に必要なものと違います（{0}）。物理や布を扱うほかの拡張機能をBlenderの設定で無効にし、Blenderを再起動してから、もう一度押してください | （場所不明） | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | The physics engine in Blender is not the version AC9 Cloth Sim needs ({0}). Disable other physics or cloth extensions in Preferences, restart Blender and try again | Blenderに入っている物理エンジンのバージョンが、AC9 Cloth Sim に必要なものと違います（{0}）。物理や布を扱うほかの拡張機能をBlenderの設定で無効にし、Blenderを再起動してから、もう一度押してください | （場所不明） | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | the pieces lie over each other at this seam end ({0:.0f} deg), not side by side | 縫い目の端でピースが横並びにならず、重なっています（{0:.0f}°） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | The previous start-shape record could not be read; current-shape diagnosis is unaffected | 前回の開始時の記録を読み取れません。今の形の診断には影響しません | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 検査の外 | （不明） | 不明（検査で通らない） | The result folder does not match the mesh layout | 結果フォルダーとメッシュの対応が一致しません | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
@@ -2853,14 +2853,14 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The runtime is being prepared; please wait | 物理エンジンを準備しています。完了までお待ちください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | The saved ownership references disagree or are invalid | 保存された結果と衣服の対応情報が一致しないか無効です | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 検査の外 | （不明） | 不明（検査で通らない） | The saved run does not match the garment shown: press Use the Shown Garment (or any run, which does the same) | 保存された結果が表示中の服と合いません。「表示中の服を使う」を押してください（シミュレートのどのボタンでも同じになります） | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | The scene is read-only | シーンが読み取り専用です | （場所不明） | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | The scene is read-only | シーンが読み取り専用です | （場所不明） | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The seam's end | 縫い目の終点 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The seam's start | 縫い目の始点 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The seams | 縫い目 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | The side filled blue and labeled B on the pattern turns when the adjusted shape is folded | 型紙で青く塗られ「B」と表示された側が、調整した形を折るときに回ります | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 検査の外 | （不明） | 不明（検査で通らない） | The side filled orange and labeled A on the pattern turns when the adjusted shape is folded | 型紙でオレンジに塗られ「A」と表示された側が、調整した形を折るときに回ります | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The side on which the existing garment display thickness is added | 服の表示用の厚みを付ける方向です | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.6.0 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | The studio objects were moved, shared or removed; restore their original links first | スタジオの要素が移動・共有・削除されています。元のリンクを戻してから準備してください | （場所不明） | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | The studio objects were moved, shared or removed; restore their original links first | スタジオの要素が移動・共有・削除されています。元のリンクを戻してから準備してください | （場所不明） | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | The tapes on the body | ボディの上のテープ | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The thickness goes inward from the cloth (no grooves at the seams) | 厚みは布の内側に付きます（縫い目に溝はできません） | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | The thickness goes outward | 厚みを外側へ | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
@@ -2878,43 +2878,43 @@
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Tie | ひも | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Tilt the ring forward / back | 輪を前後に傾けます | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | To | 終点 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | To use a pattern you have, import it in Setup on the right | すでにある型紙は、右の「セットアップ」から読み込みます | （場所不明） | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | To use a pattern you have, import it in Setup on the right | すでにある型紙は、右の「セットアップ」から読み込みます | （場所不明） | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Tool | ツール | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Top | 上衣 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Torso | 胴 | （場所不明） | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Torso | 胴 | （場所不明） | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Turn On | オンにする | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Two Points | 2点で区間 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Under the Cursor | カーソルの下 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Upper arm L | 上腕囲 左 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Upper arm R | 上腕囲 右 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Use Object | オブジェクトを使う | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Use the same color for the two sides of each seam. Turn off for a single color on the pattern and in 3D | 縫い合わせる両側を同じ色で示します。オフにすると、型紙と3Dの縫い目をすべて同じ色で表示します。 | （場所不明） | 2026-12-17 | 2026-12-17 | 未公開 | 未公開 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Use XYZ rotation and unlock the studio control without animation to rotate it here | 回転用EmptyをXYZモードに戻し、回転のロックとアニメーションを解除すると使えます | （場所不明） | 2026-12-26 | 2026-12-26 | 未公開 | 未公開 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | View the studio lighting in the left 3D view using Rendered shading with Scene Lights and Scene World | 照明の効果は、左3Dのレンダー表示でシーンのライトとワールドを有効にすると確認できます | （場所不明） | 2026-12-26 | 2026-12-26 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Use the same color for the two sides of each seam. Turn off for a single color on the pattern and in 3D | 縫い合わせる両側を同じ色で示します。オフにすると、型紙と3Dの縫い目をすべて同じ色で表示します。 | （場所不明） | 2026-12-17 | 2026-12-17 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Use XYZ rotation and unlock the studio control without animation to rotate it here | 回転用EmptyをXYZモードに戻し、回転のロックとアニメーションを解除すると使えます | （場所不明） | 2026-12-26 | 2026-12-26 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | View the studio lighting in the left 3D view using Rendered shading with Scene Lights and Scene World | 照明の効果は、左3Dのレンダー表示でシーンのライトとワールドを有効にすると確認できます | （場所不明） | 2026-12-26 | 2026-12-26 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Waist | ウエスト | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Waistband | ウエストベルト | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | What the 3D view shows: garments, body, other objects, garment wireframe, fabric thickness | 3D ビューに見せる物: 衣服・ボディ・その他・衣服のワイヤーフレーム・生地の厚み | （場所不明） | 2026-12-01 | 2026-12-01 | 0.6.0 | 0.6.0 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | What the garment drapes over besides the body | ボディのほかに服がかかる物 | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
 | 新規・検査の外 | （不明） | 不明（検査で通らない） | Where | 塗る画面 | （場所不明） | 2026-12-15 | 2026-12-15 | 0.7.0 | 0.7.0 |  |  |  |
 | 検査の外 | （不明） | 不明（検査で通らない） | Where Simulate writes while it runs, and the copy kept until its result is beside the saved .blend. Empty: Blender's and the system's temporary folders | シミュレート中の作業ファイルと、保存済みの .blend の隣へ結果をコピーするまでの一時保管場所。空欄なら Blender とシステムの一時フォルダーを使います | （場所不明） | 2026-12-01 | 2026-12-10 | 0.5.0 以前 | 0.7.0 | 2026-12-10 |  | 日本語の総点検（12/10） |
-| 検査の外 | （不明） | 不明（検査で通らない） | Why this is grayed, and what to do | グレーになっている理由と、使えるようにする手順 | （場所不明） | 2026-12-19 | 2026-12-19 | 未公開 | 未公開 | 2026-12-22 |  |  |
-| 英語変更・検査の外 | （不明） | 不明（検査で通らない） | Why Trim Guides at Center does not work on this guide | このガイドで「中心で円柱を切りそろえる」が働かない理由 | （場所不明） | 2026-12-18 | 2026-12-24 | 未公開 | 未公開 |  | Whether Trim Guides at Center works on this guide, and why not |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | Wing | 翼 | （場所不明） | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
+| 検査の外 | （不明） | 不明（検査で通らない） | Why this is grayed, and what to do | グレーになっている理由と、使えるようにする手順 | （場所不明） | 2026-12-19 | 2026-12-19 | 0.8.0 | 0.8.0 | 2026-12-22 |  |  |
+| 英語変更・検査の外 | （不明） | 不明（検査で通らない） | Why Trim Guides at Center does not work on this guide | このガイドで「中心で円柱を切りそろえる」が働かない理由 | （場所不明） | 2026-12-18 | 2026-12-24 | 0.8.0 | 0.8.0 |  | Whether Trim Guides at Center works on this guide, and why not |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | Wing | 翼 | （場所不明） | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Wrapped round its guide, the ends apart | ガイドに巻くだけで、両端は離れたまま | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Wrist L | 手首囲 左 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Wrist R | 手首囲 右 | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・場所変更・検査の外 | （不明） | 不明（検査で通らない） | X in Select Box, Move, ... deletes | ボックス選択・移動などの X では | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | Yoke | ヨーク | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} brought another version of the physics engine AC9 Cloth Sim uses ({1}). Disable {0} in Preferences, restart Blender and try again | {0}が、AC9 Cloth Sim の使う物理エンジンを別のバージョンに置き換えています（{1}）。Blenderの設定で{0}を無効にし、Blenderを再起動してから、もう一度押してください | （場所不明） | 2026-12-24 | 2026-12-24 | 未公開 | 未公開 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} button holes | 穴が外にあるボタン {0} 個 | （場所不明） | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} buttons | {0} 個 | （場所不明） | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} closures | 前あき {0} 個 | （場所不明） | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} elastic | ゴム {0} 本 | （場所不明） | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} folds | 折り {0} 本 | （場所不明） | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} held lines | テープに留める縫い目 {0} 本 | （場所不明） | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} pairs | ペア {0} 組 | （場所不明） | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} tacks | 留め {0} 個 | （場所不明） | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
-| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} zippers | ファスナー {0} 本 | （場所不明） | 2026-12-21 | 2026-12-21 | 未公開 | 未公開 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} brought another version of the physics engine AC9 Cloth Sim uses ({1}). Disable {0} in Preferences, restart Blender and try again | {0}が、AC9 Cloth Sim の使う物理エンジンを別のバージョンに置き換えています（{1}）。Blenderの設定で{0}を無効にし、Blenderを再起動してから、もう一度押してください | （場所不明） | 2026-12-24 | 2026-12-24 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} button holes | 穴が外にあるボタン {0} 個 | （場所不明） | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} buttons | {0} 個 | （場所不明） | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} closures | 前あき {0} 個 | （場所不明） | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} elastic | ゴム {0} 本 | （場所不明） | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} folds | 折り {0} 本 | （場所不明） | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} held lines | テープに留める縫い目 {0} 本 | （場所不明） | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} pairs | ペア {0} 組 | （場所不明） | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} tacks | 留め {0} 個 | （場所不明） | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
+| 新規・検査の外 | （不明） | 不明（検査で通らない） | {0} zippers | ファスナー {0} 本 | （場所不明） | 2026-12-21 | 2026-12-21 | 0.8.0 | 0.8.0 |  |  |  |
 | 引き継ぎ・検査の外 | （不明） | 不明（検査で通らない） | {0}: its placed object has no layout: Place it again | {0}: 置いたオブジェクトに型紙の対応がありません。置き直してください | （場所不明） | 2026-12-01 | 2026-12-01 | 0.5.0 以前 | 0.5.0 以前 |  |  |  |
 | 新規・検査の外 | （不明） | 不明（検査で通らない） | {0}: press {1} to finish | {0}中 ―「{1}」で終えます | （場所不明） | 2026-12-15 | 2026-12-15 | 0.7.0 | 0.7.0 |  |  |  |
 

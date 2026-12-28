@@ -1301,7 +1301,8 @@ def mirror_copy(spec, name, gap=50.0, x_axis=None, plane='x'):
         ax = pc['mirror_axis']
         cp['mirror_axis'] = _r(M([ax[:2]]))[0] + [-float(ax[2])]
     spec['pieces'].append(cp)
-    from . import internal_sync as IS
+    from . import internal_sync as IS, point_connection as PC
+    PC.relink(cp)                                    # its outline runs backwards: other ids start at the corners
     for it in cp.get('internals', []):it.pop(IS.KEY, None)
     if IS.partner(spec, name) == cp['name']:
         for it in pc.get('internals', []):
@@ -1684,6 +1685,8 @@ def symmetrize(spec, name, keep='LEFT'):
         transform_piece(spec, name, deg=-ang, center=c)
     pc['mirror_axis'] = [round(float(c[0]), 4), round(float(c[1]), 4), 0.0]
     _symmetrize_upright(spec, pc, float(c[0]), keep)
+    from . import point_connection as PC
+    PC.relink(pc)
     pc['mirror_edit'] = True
     if abs(ang) > 1e-9:
         transform_piece(spec, name, deg=ang, center=c)
@@ -2787,6 +2790,8 @@ def match_twin(spec, name):
         put(*ol.edge_t(ol.cum[j] + t[j] * np.sqrt(ll[j])))
     if pa.get('notches') or pb.get('notches'):     # the twin's edges are name's backwards: t -> 1 - t
         pb['notches'] = [dict(n, t=round(1.0 - float(n['t']), 6)) for n in pa.get('notches') or []]
+    from . import point_connection as PC
+    PC.relink(pb)
     return tw
 
 

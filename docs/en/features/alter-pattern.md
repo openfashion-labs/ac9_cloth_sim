@@ -120,4 +120,6 @@ Starting with Extend Outline open, this example sets Width to 40 mm and applies 
 
 ### When an extension is refused
 
+To extend the edge of a linked clone, including a piece in an array, select the piece and press **Unlink Clone** first. Shape edits to that piece then become independent of the other clones.
+
 The whole operation is rejected, and the pattern data is not changed, if it removes original material, leaves an original path outside the interior, creates intersecting or overlapping boundary edges, or uses a width that erases or reverses a segment. Check the reason and correct the values.

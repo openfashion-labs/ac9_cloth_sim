@@ -36,12 +36,8 @@ Keep BOM.xml and the garment FBX together. If exactly one FBX is in the BOM's fo
 ### Import BOM
 
 1. Put the garment's FBX, exported together with it, in the same folder as `BOM.xml`, as **the only FBX there**.
-2. Press **Import BOM** in Setup and choose the `BOM.xml`.
+2. In Setup, press **Import BOM** below **Export**, then choose the `BOM.xml`.
 3. Check that the pattern is laid out flat on the floor and the screen shows "○ pieces, ○ seams". The seams appear in the **Seams** list.
-
-![the Setup panel (Work Screen and Import BOM numbered)](../img/d_setup_panel.png)
-
-1 is **Work Screen** and 2 is **Import BOM**.
 
 With a pattern in the scene it is added on its right as AC9 Items; the garments already there keep their dressed shape and placement. Reading the same BOM twice gives two garments.
 

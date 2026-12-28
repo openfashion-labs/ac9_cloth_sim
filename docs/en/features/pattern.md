@@ -71,8 +71,8 @@ With **Duplicate** and both **Clone as Pattern** options, a copy of a placed pie
 ### Lay pieces out with Array
 
 1. Select a piece and press **Array**. A small settings window opens, and the resulting layout is shown in light blue.
-2. Set the pieces per row and the number of rows. Enter the distance to the next piece and to the next row in mm, from center to center, separately for horizontal (X) and vertical (Y).
-3. Press **Apply**. The selected piece is laid out as a group of clones.
+2. Type values in **Pieces per row** and **Rows**, or use the **−** and **+** buttons. Enter the distance to the next piece and to the next row in mm, from center to center, separately for horizontal (X) and vertical (Y).
+3. Press **Apply** to lay out the selected piece as a group of clones. Canceling before you apply leaves the original pattern as it was.
 4. To change it afterwards, select a piece of the array and open **Array Settings** from the right-click menu, or from **AC9 Piece > Actions (Pattern)** in the Properties editor. When you lower the count, the pieces to be deleted are shown in red. Press **Apply** to confirm.
 
 - Raising the count adds pieces at the end, lowering it deletes the last ones, and pieces moved by hand stay where they are.

@@ -53,7 +53,7 @@ The all-in-one ZIP already includes the physics engine (Newton and Warp), and Bl
 - Blender 5.2.3 or later is recommended. In 5.2.0–5.2.2, a Blender bug can make "Update All" in Blender's Extensions remove the Runtime's physics engine files. AC9 Cloth Sim then restores them by itself and tells you when it is done (this takes a moment).
 - GPU programs have been checked to build for NVIDIA GeForce RTX 20, 30, 40 and 50 series. Actual hardware testing used RTX 50 series.
 - Non-RTX NVIDIA GPUs such as GTX 10 and 16 series, and non-NVIDIA GPUs, are outside the scope of the regular package. Non-RTX operation is untested.
-- Linux and AMD GPUs are being tested with separate test ZIPs. The regular package does not work on them. If you can help test, see [Help test Linux and AMD GPUs](https://github.com/openfashion-labs/ac9_cloth_sim/issues/TBD).
+- Linux and AMD GPUs are being tested with separate test ZIPs. The regular package does not work on them. If you can help test, see [Help test Linux and AMD GPUs](https://github.com/openfashion-labs/ac9_cloth_sim/issues/46).
 - Use current drivers. An old driver triggers an update notice at simulation start; update through NVIDIA App or NVIDIA's official site. If an unsupported-GPU message appears, follow it.
 - Check the GPU name in Task Manager → Performance → GPU.
 - This is alpha software; saved .blend files may not open in a later version.

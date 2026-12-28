@@ -35,4 +35,4 @@ if bpy is not None:
 
     def unregister():
         _addon.unregister()
-AC9_GUIDANCE_BUILD = "2024b86fadfbef8b519362e8577f4d5f59b36c788198c91f80698095c8f4a4f4"
+AC9_GUIDANCE_BUILD = "bb3308454a37dcb465ab395929d9fbbfbd9d093aabf8dbec9459b1e2c7f5223d"

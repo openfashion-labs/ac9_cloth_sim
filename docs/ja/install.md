@@ -55,7 +55,7 @@ sidebar_position: 2
 - Blender は 5.2.3 以降をお勧めします。5.2.0〜5.2.2 では、Blender の不具合で、拡張機能の画面の「Update All」を押すと物理エンジンが消えることがあります。そのときは AC9 Cloth Sim が自動で戻し、終わると知らせます（少し待ちます）。
 - NVIDIA GeForce RTX 20・30・40・50シリーズ向けにGPUプログラムのビルドを確認しています。実機で動作確認したのはRTX 50シリーズです。
 - GTX 10・16シリーズなど非RTXのNVIDIA GPUと、NVIDIA以外のGPUは、通常の配布物の対象外です。非RTX機での動作は未検証です。
-- Linux と、AMD の GPU は、検証用の ZIP で動作を確認している段階です。通常の配布物は使用できません。検証に協力していただける方は、[Linux・AMD の動作検証の募集](https://github.com/openfashion-labs/ac9_cloth_sim/issues/TBD)をご覧ください。
+- Linux と、AMD の GPU は、検証用の ZIP で動作を確認している段階です。通常の配布物は使用できません。検証に協力していただける方は、[Linux・AMD の動作検証の募集](https://github.com/openfashion-labs/ac9_cloth_sim/issues/46)をご覧ください。
 - 最新のドライバーを使います。古い場合は計算開始時に更新案内が出ます。NVIDIA AppまたはNVIDIA公式サイトから更新してください。GPU非対応の案内が出た場合は、その表示を確認してください。
 - GPU名はタスクマネージャーの「パフォーマンス」→「GPU」で確認できます。
 - α版のため、保存した.blendを次のバージョンで開けない場合があります。
