@@ -9,6 +9,139 @@ The version number is the one in `blender_manifest.toml`; each release is tagged
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-28
+
+Alpha release. Features and workflows are still in development.
+
+A pattern is now organized into AC9 Items, one for each garment, such as a top or pants. They are the groundwork for presets: keeping the garments you make and using them again in other patterns. In 0.8.0 you can save an item to a file and add it to another pattern, and we plan to build on presets in later versions. Clone and Array are also new, and let you edit pieces of the same shape together. Simulate also starts much sooner after a pattern edit.
+
+**Updating from 0.7.0**: if a file holds a separate pattern per garment, Merge Patterns in Setup makes them one. The dressed shapes are not carried over, so dress the garments again. Buttons that moved or work differently are listed first under UI/UX.
+
+### Simulation
+
+- **Starting Simulate after a pattern edit**: preparation for the next run now begins in the background as soon as you edit. On a garment of about 50,000 vertices, the time from pressing Simulate until the cloth moves compares with 0.7.0 as follows (times vary with the garment's vertex count and your PC's specs):
+  - Pressed 3 s after the edit: **about 6.5 s → 1.3 s**, or **about 0.4 s** with Draft on
+  - Pressed right after the edit: **about 8.9 s → 3.5 s**, or **about 1.6 s** with Draft on
+  - Turning on 3D Follows Edits, below Simulate, makes it shorter still: with Draft off, about 0.4 s when pressed 3 s after the edit, and about 2.5 s right after it. The two lines above were measured with 3D Follows Edits off, which is the default. While it is on, 3D is updated at every edit, which adds a wait of about 1.3 s each time. Leave it off while you make several edits in a row, and turn it on when you simulate after each one. → [Carry 2D edits to the 3D garment](https://openfashion-labs.github.io/ac9_cloth_sim/features/update-3d/)
+  - Turning off Fast Simulation Start in the preferences turns this preparation off.
+- **Draft**: a switch that simulates faster at a coarser particle distance, for checking the shape while you edit the pattern. It is on the same row as Simulate, next to Gravity. It is available when Particle Distance is 6 mm, and simulates at 12 mm while on. With fewer vertices to calculate, the cloth also starts moving sooner, as shown above. When the shape is right, turn Draft off and press Simulate to finish at the original distance. Check fine wrinkles and overlapping cloth with Draft off. Small pieces that would get too few vertices keep the original distance. → [Simulate faster with Draft while you edit the pattern](https://openfashion-labs.github.io/ac9_cloth_sim/features/run/#draft)
+
+  ![Draft at the right end of the Simulate row, with 3D Follows Edits on the row below](https://raw.githubusercontent.com/openfashion-labs/ac9_cloth_sim/v0.8.0/docs/en/img/d_run_draft.png)
+
+- **Resuming after a stop**: pressing Simulate again without editing anything continues the previous run without preparing again. On a garment of about 50,000 vertices, the cloth starts moving in **about 0.6 s instead of 4.3 s**.
+- **Large lengthening**: added cloth is now laid straight down from the old hem. Before, it could drift sideways off the hem's folds, and the front and back could pass through each other. On a mini skirt lengthened by 350 mm in our tests, front-back crossings after 300 frames went from 484 to 0.
+
+  ![A mini skirt lengthened by 350 mm. The two on the left (front and side) are before, the two on the right are 0.8.0](https://raw.githubusercontent.com/openfashion-labs/ac9_cloth_sim/v0.8.0/docs/en/img/changelog_080_hem.png)
+
+- **Pockets and patches sewn to internal lines**: they now move with the cloth under them when you edit that piece's pattern. Before, they stayed behind, away from the line they are sewn to.
+- **Hems with cuffs or turn-ups**: the cuff now moves with the hem when you change the length. In 0.7.0, the length change was not carried over to 3D. The pieces that moved along, and those that could not, are listed on screen.
+- **Conflicts with other extensions**: when another extension has replaced the physics engine (Newton or Warp) with a different version, Simulate stops before it starts and names that extension when it can. Blender keeps one version of a shared package for all extensions, so that extension and AC9 Cloth Sim cannot be used at the same time for now. → [Troubleshooting](https://openfashion-labs.github.io/ac9_cloth_sim/troubleshooting/)
+- **Reasons for a failed start**: when the simulation stops right after launch, the reason is shown on screen. Before, the message could point to a log file that did not exist.
+- **Delete Frames**: the garment keeps the shape on screen. In 0.7.0 it took the shape of the last frame.
+
+### UI/UX
+
+- **What moved or works differently since 0.7.0**
+  - **Pin painting settings**: Paint in 3D, Paint on Pattern, Finish Painting and the brush settings such as Radius and Strength moved from Lists > Pins to AC9 Pin in the Tool tab of the Properties editor. While you paint, Blender's own brush panels are hidden. Blender's mirrored painting is turned off when you start. → [Make a pin and paint it](https://openfashion-labs.github.io/ac9_cloth_sim/features/pins/#paint)
+  - **Assigning fabrics and interlinings**: select pieces, press a fabric's row in Lists > Fabrics, then press Assign to Selected Pieces under AC9 Fabric in the Tool tab. Pressing a row no longer changes which pieces are selected; in 0.7.0 it selected the pieces that use the fabric. To select those pieces, press the arrow button at the end of the row. Interlinings work the same way. → [The fabrics and interlinings list](https://openfashion-labs.github.io/ac9_cloth_sim/features/fabric/#fabric-list)
+  - **The piece list and making a new AC9 Item**: the piece list is now under Items, the first tab in Lists; in 0.7.0 it was the Pieces tab. To make a new AC9 Item, press New under the Items list; in 0.7.0 the button was in Setup.
+  - **New names**: a garment, meaning one item of clothing, is now called an AC9 Item. Garment from Selection and Rename Garment are now New AC9 Item from Selection and Rename AC9 Item.
+  - **Overlays switch**: use Overlays at the top of the pattern view and the 3D view. The switch in Setup has been removed.
+  - **3D view toolbar**: on the Work Screen, the 3D view's toolbar is on its right side, so the mouse travels less between it, the pattern view and the Properties editor. Edit Pieces is in the pattern view's toolbar only.
+  - **Seam colors**: seams are shown in a single color by default, which keeps the pattern readable on garments with many seams. Turn on Color by Seam under Overlays, at the top of the pattern view or the 3D view, to show both sides of each seam in the same color.
+- **Lists**: pieces are listed by AC9 Item, by name within each item. On an item's row, hide all its pieces at once or switch them between Active, Freeze and Off. The other tabs, such as Fabrics and Pins, work the same way: make a new one with New under the list, and find its name and settings in the Tool tab.
+
+  ![A T-shirt and a skirt in the pattern view, listed by AC9 Item in Lists > Items](https://raw.githubusercontent.com/openfashion-labs/ac9_cloth_sim/v0.8.0/docs/en/img/changelog_080_list.png)
+
+- **Guidance before the first pattern, and the silhouette**: while there is no pattern, the pattern view shows how to start. The body's silhouette appears as soon as a body is set. In 0.7.0 it appeared after the first piece was drawn.
+- **Unavailable items stay visible**: rows that used to disappear are now grayed out instead. Hover over the info mark at the end of the row, or over the button, to see why. While Simulate runs, one info mark on the panel's header gives the reason.
+- **Right-click menu tooltips**: hover over any item in the right-click menus to see what that item does. In 0.7.0, different items could show the same tooltip.
+- **Input windows**: Apply stays in place when the notes in the window change while you enter values.
+- **Follows the Blender theme**: the backgrounds and helper lines of the pattern and 3D views follow Blender's light and dark themes. Backgrounds you changed yourself are kept. → [Light and dark work surfaces](https://openfashion-labs.github.io/ac9_cloth_sim/features/screen/#light-and-dark)
+
+  ![The same garment in the dark theme on the left and the light theme on the right](https://raw.githubusercontent.com/openfashion-labs/ac9_cloth_sim/v0.8.0/docs/en/img/changelog_080_theme.png)
+
+- **Display Settings**: in the N panel, change the size of piece names, the strength and order of the silhouette, and the line width and cross-line spacing of 3D seams. These are saved in Blender's preferences, so other files look the same. → [Display Settings](https://openfashion-labs.github.io/ac9_cloth_sim/preferences/#display-settings)
+- **Pattern view readability**: piece names and dimension labels in the pattern view no longer overlap. Where names are crowded, fewer are shown; to show every name, choose All under Piece Names in Overlays. Internal lines are thinner, and points packed close together are drawn smaller.
+- **User-entered names**: text you enter as the name of a piece, an AC9 Item and so on is shown exactly as entered, whatever the interface language. Before, a name that matched a word of the interface could appear translated.
+- **Prepare and Show Studio Lighting**: one button sets up three lights and a floor for checking how the garment looks, and switches the left 3D view to Rendered shading. It is under Studio in the pattern view's N panel, where Light Rotation turns the three lights together. The materials of the garment and body do not change. Existing lights are temporarily disabled, and the World and EEVEE settings change; Restore Scene Lighting brings them all back. → [Inspect the garment with studio lighting](https://openfashion-labs.github.io/ac9_cloth_sim/features/appearance/#studio-lighting)
+
+  ![The usual display on the left, Rendered shading with the studio lighting on the right](https://raw.githubusercontent.com/openfashion-labs/ac9_cloth_sim/v0.8.0/docs/en/img/changelog_080_studio.png)
+
+- **Update notice**: when a new version is out, "New version available" shows above Setup. The add-on only reads the extension list Blender has already fetched and does not connect to the network itself.
+
+### 3D Placement
+
+- **Selecting guides**: while editing guides, click a guide on its lines or anywhere inside the cylinder or box to select it. Click empty space to deselect. Duplicate Guide, Remove Guide, Unpair and more are in the right-click menu and under AC9 Guide in the Tool tab. The black dots on the cylinders are gone. → [Edit guides](https://openfashion-labs.github.io/ac9_cloth_sim/features/body-and-guides/#edit-guides)
+- **Unpair and duplicate guides**: Unpair separates a left-right pair so you can move each guide on its own. Duplicate Guide puts the copy beside the original as seen in the 3D view.
+- **Align to Center**: moves a guide that has shifted sideways to the left-right center of the body, and stands a tilted guide upright again.
+- **Guide part and number**: give a guide you added a part, such as Arm or Wing, and a number. Item presets place each piece on the guide with the same part, number and side.
+- **Trim Guides at Center**: when a left-right pair of cylinder guides overlap, pieces are kept from crossing the center of the body. It is on by default for pairs, and works on guides that are nearly upright and nearly mirror images.
+
+  ![AC9 Guide while editing guides: Part and Number, and the buttons to duplicate, remove, pair, unpair and align](https://raw.githubusercontent.com/openfashion-labs/ac9_cloth_sim/v0.8.0/docs/en/img/d_guide_panel.png)
+
+- **Unplaced pieces**: Part to Seam now chooses the guide nearest to where the piece is sewn.
+
+### Pattern Editing
+
+- **Clone**: copies the selected pieces and keeps their shape linked to the originals. Edit the outline, internal lines or notches of either one and the other changes too. Unlink Clone makes it an ordinary piece again. The clone and array buttons are in a piece's right-click menu and under AC9 Piece in the Tool tab. → [Make more pieces of the same shape](https://openfashion-labs.github.io/ac9_cloth_sim/features/pattern/#copies)
+- **Array**: lays a piece out as evenly spaced clones. Change the count, rows and spacing afterwards with Array Settings. When the original is sewn to an internal line of another piece, the lines and seams for the new pieces are made too.
+
+  ![Five pieces in an array. The leftmost one was edited, and the other four took the same shape](https://raw.githubusercontent.com/openfashion-labs/ac9_cloth_sim/v0.8.0/docs/en/img/changelog_080_clone.png)
+
+- **Notches on internal lines**: place notches on internal lines too (N, or Add Notch in the right-click menu). Seams along an internal line are now matched notch to notch, as on the outline.
+- **Seams on internal lines**: in 0.7.0, scaling an internal line, transforming it together with other items, joining it or slashing it could detach its seams. The seams now stay on the line.
+- **Deleting several internal line points**: internal line points selected with Box Select in Edit Pieces can now be deleted with X, like outline corners.
+- **Duplicate**: Duplicate now also copies elastic on internal lines, buttons (experimental) and other parts, along with the seams between the copied pieces.
+- **Darts**: Add Dart and Move Dart tell you when the dart's mouth could not be trued (shaped so that the outline runs on smoothly once sewn).
+
+### Setup
+
+- **AC9 Items**: an item holds the pieces and seams of one garment, so that you can save, reuse, and show or hide each garment by itself. In a scene that already has a pattern, importing a BOM, DXF, SVG or mesh, or pressing New in Lists > Items, adds an AC9 Item beside it. Before, each garment had its own pattern and you switched between them. With everything in one pattern, layered garments push against each other, and you can sew pieces of different garments together.
+  - Move to AC9 Item in the right-click menu moves pieces to another item.
+  - In Lists > Items, the arrow button on an item's row selects all its pieces.
+  - In an older file with a separate pattern per garment, Merge Patterns appears under Import in Setup. The dressed shapes are not carried over, so dress the merged garments again.
+  - → [AC9 Items](https://openfashion-labs.github.io/ac9_cloth_sim/features/items/)
+- **Item presets**: Save Item Preset, in a piece's right-click menu, saves the selected pieces to a .blend file together with the seams between them, their clone links and so on. Add Item Preset in Setup adds that file to another pattern. The body, dressed shape and pins are not saved. → [Item presets](https://openfashion-labs.github.io/ac9_cloth_sim/features/presets/)
+- **Rebuild as Curves**: turns the dense points of an imported DXF, SVG or BOM into straight lines and curves with handles. The result stays within 0.1 mm of the original points, and lines that cannot are left as points. Seams and notches stay where they were. It is under Import in Setup. → [Rebuild read-in points as curves](https://openfashion-labs.github.io/ac9_cloth_sim/features/setup/#rebuild-as-curves)
+
+  ![The points read from an SVG on the left, the same piece rebuilt as curves on the right (drawing)](https://raw.githubusercontent.com/openfashion-labs/ac9_cloth_sim/v0.8.0/docs/en/img/changelog_080_curves.png)
+
+### Performance
+
+Compared with 0.7.0. Results vary with the garment's vertex count and your PC's specs. The wait after pressing Simulate is covered under Simulation.
+
+- **Panning and zooming the pattern view**: patterns with many pieces now move smoothly. On a pattern of 133 pieces, the view updates **about 60 times a second instead of 20** while you pan or zoom, and **about 60 instead of 6** while panning with 74 pieces selected. Work that was repeated for every piece at each redraw has been cut down. Pieces and lines also react faster under the pointer.
+- **Pin painting start**: on a garment of about 20,000 vertices, the wait before you can paint is **about 0.2 s instead of 4.3 s**.
+- **Meshing**: part of the meshing moved from Python to a dedicated program written in Rust. On a garment of about 50,000 vertices, meshing the whole garment takes **about 0.8 s instead of 4 s**. The program is for Windows and is not in the Linux test ZIPs.
+
+### Bug Fixes
+
+- **Pin painting**: fixed pins not being painted when pieces were selected as you started.
+- **Separate Vertex and Move**: fixed the button in the Tool tab always being grayed out.
+- **Dragging notches**: fixed a notch being drawn at its old position while you drag it.
+- **Guides in older files**: fixed the arm and leg guides jumping far out of place when the torso guide was moved in a file made with an older version.
+
+### Docs
+
+- **Switching languages**: switch between English and Japanese and stay on the page you are reading. Before, it took you to the first page of the other language.
+- **Search**: search the docs from the top right of any page, in English and Japanese.
+- **Reorganized pages**: the long "Draw and edit patterns" page is now five pages, starting with [Draw and copy patterns](https://openfashion-labs.github.io/ac9_cloth_sim/features/pattern/), and headings say what each feature is for. The first page has a new "Where to start" table.
+- **New pages and sections**: pages for [AC9 Items](https://openfashion-labs.github.io/ac9_cloth_sim/features/items/) and [item presets](https://openfashion-labs.github.io/ac9_cloth_sim/features/presets/), how to choose between the ways to [make more pieces of the same shape](https://openfashion-labs.github.io/ac9_cloth_sim/features/pattern/#copies), and a list of the [Display Settings](https://openfashion-labs.github.io/ac9_cloth_sim/preferences/#display-settings).
+- **[Troubleshooting](https://openfashion-labs.github.io/ac9_cloth_sim/troubleshooting/)** now says what to do when another extension has replaced the physics engine.
+- **All-in-one ZIP**: the installation page says that the physics engine is included, so there is no Install Runtime step ([#40](https://github.com/openfashion-labs/ac9_cloth_sim/issues/40)).
+- **Gravity**: the explanation has been corrected. The first time you dress, the seams are closed without gravity, and gravity comes on by itself once they have closed.
+- **Notes for AI assistants**: added steps for opening, from the add-on's preferences, the folder to give an AI assistant when you ask it for help. → [Before you start](https://openfashion-labs.github.io/ac9_cloth_sim/before-start/)
+
+### Experimental
+
+- **Band on Edge**: the limit on a band's proportions is gone, so short or wide bands can be placed too.
+- **Test ZIPs for Linux and AMD GPUs**: separate ZIPs are available for testing in the three environments below. We are looking for people to help test. → [Help test Linux and AMD GPUs](https://github.com/openfashion-labs/ac9_cloth_sim/issues/TBD)
+  - **Linux with AMD**: based on code contributed from outside the project (thank you, @ricperry) ([#41](https://github.com/openfashion-labs/ac9_cloth_sim/pull/41)). The same contributor also reported dressing a garment and playing back the recording on a Radeon RX 6900 XT with a development version.
+  - **Linux with NVIDIA**: dressing a garment is not confirmed yet on real hardware.
+  - **Windows with AMD**: GPU detection and simulation are not confirmed yet on real hardware.
+  - The two AMD environments are for developers: you build the solver's runtime on your own PC. Do not install a test ZIP in the Blender you normally use; follow the steps to set up a separate environment. The regular packages still support Windows with NVIDIA GeForce RTX GPUs.
+
 ## [0.7.0] - 2026-12-16
 
 Alpha release. Features and workflows are still in development.
