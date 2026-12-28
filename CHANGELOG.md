@@ -126,7 +126,7 @@ Compared with 0.7.0. Results vary with the garment's vertex count and your PC's 
 
 - **Switching languages**: switch between English and Japanese and stay on the page you are reading. Before, it took you to the first page of the other language.
 - **Search**: search the docs from the top right of any page, in English and Japanese.
-- **Reorganized pages**: the long "Draw and edit patterns" page is now five pages, starting with [Draw and copy patterns](https://openfashion-labs.github.io/ac9_cloth_sim/features/pattern/), and headings say what each feature is for. The first page has a new "Where to start" table.
+- **Reorganized pages**: the long page on patterns is now five pages, starting with [Draw and copy patterns](https://openfashion-labs.github.io/ac9_cloth_sim/features/pattern/), and headings say what each feature is for. The first page has a new "Where to start" table.
 - **New pages and sections**: pages for [AC9 Items](https://openfashion-labs.github.io/ac9_cloth_sim/features/items/) and [item presets](https://openfashion-labs.github.io/ac9_cloth_sim/features/presets/), how to choose between the ways to [make more pieces of the same shape](https://openfashion-labs.github.io/ac9_cloth_sim/features/pattern/#copies), and a list of the [Display Settings](https://openfashion-labs.github.io/ac9_cloth_sim/preferences/#display-settings).
 - **[Troubleshooting](https://openfashion-labs.github.io/ac9_cloth_sim/troubleshooting/)** now says what to do when another extension has replaced the physics engine.
 - **All-in-one ZIP**: the installation page says that the physics engine is included, so there is no Install Runtime step ([#40](https://github.com/openfashion-labs/ac9_cloth_sim/issues/40)).
