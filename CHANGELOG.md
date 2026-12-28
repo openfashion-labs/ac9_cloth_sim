@@ -137,7 +137,7 @@ Compared with 0.7.0. Results vary with the garment's vertex count and your PC's 
 ### Experimental
 
 - **Band on Edge**: the limit on a band's proportions is gone, so short or wide bands can be placed too.
-- **Test ZIPs for Linux and AMD GPUs**: separate ZIPs are available for testing in the three environments below. We are looking for people to help test. → [Help test Linux and AMD GPUs](https://github.com/openfashion-labs/ac9_cloth_sim/issues/TBD)
+- **Test ZIPs for Linux and AMD GPUs**: separate ZIPs are available for testing in the three environments below. We are looking for people to help test. → [Help test Linux and AMD GPUs](https://github.com/openfashion-labs/ac9_cloth_sim/issues/46)
   - **Linux with AMD**: based on code contributed from outside the project (thank you, @ricperry) ([#41](https://github.com/openfashion-labs/ac9_cloth_sim/pull/41)). The same contributor also reported dressing a garment and playing back the recording on a Radeon RX 6900 XT with a development version.
   - **Linux with NVIDIA**: dressing a garment is not confirmed yet on real hardware.
   - **Windows with AMD**: GPU detection and simulation are not confirmed yet on real hardware.

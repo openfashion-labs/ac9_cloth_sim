@@ -133,7 +133,7 @@ sidebar_position: 1.5
 ### 試験中の機能
 
 - **「帯を縁に載せる」**: 帯の縦横比の制限をなくし、短い帯や幅の広い帯も配置できるようにしました。
-- **Linux と AMD の GPU の検証用 ZIP**: 次の 3 つの環境で動作を検証するための ZIP を、通常の配布物とは別に用意しました。検証に協力していただける方を募集しています。→ [Linux・AMD の動作検証の募集](https://github.com/openfashion-labs/ac9_cloth_sim/issues/TBD)
+- **Linux と AMD の GPU の検証用 ZIP**: 次の 3 つの環境で動作を検証するための ZIP を、通常の配布物とは別に用意しました。検証に協力していただける方を募集しています。→ [Linux・AMD の動作検証の募集](https://github.com/openfashion-labs/ac9_cloth_sim/issues/46)
   - **Linux + AMD**: プロジェクトの外から提供していただいたコードを元にしています（@ricperry さん、ありがとうございます）（[#41](https://github.com/openfashion-labs/ac9_cloth_sim/pull/41)）。同じ方から、Radeon RX 6900 XT を使用した環境で、開発中のバージョンで着装と記録の再生ができたという報告も受けています。
   - **Linux + NVIDIA**: 実機での着装は、まだ確認していません。
   - **Windows + AMD**: 実機での GPU の認識と計算は、まだ確認していません。

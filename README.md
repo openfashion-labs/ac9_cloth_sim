@@ -13,7 +13,7 @@ Blender の中で、2D の型紙と 3D の服を行き来しながら服を作�
 Windows 64ビット / Blender 5.2（5.2.3 以降をお勧めします） / NVIDIA GeForce RTX 20・30・40・50シリーズ。
 詳しい対応条件やGPUの確認範囲は、ドキュメントをご覧ください。
 
-Linux と、AMD の GPU は、検証用の ZIP で動作を確認している段階です。通常の配布物は使用できません。検証に協力していただける方は、[Linux・AMD の動作検証の募集](https://github.com/openfashion-labs/ac9_cloth_sim/issues/TBD)をご覧ください。
+Linux と、AMD の GPU は、検証用の ZIP で動作を確認している段階です。通常の配布物は使用できません。検証に協力していただける方は、[Linux・AMD の動作検証の募集](https://github.com/openfashion-labs/ac9_cloth_sim/issues/46)をご覧ください。
 
 現在はα版です。機能・操作は今後変わります。保存した.blendが次のバージョンで開けない場合があります。
 

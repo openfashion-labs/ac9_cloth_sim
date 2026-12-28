@@ -13,7 +13,7 @@ You can also start from existing patterns (BOM.xml, DXF) or a mesh with UV seams
 Windows 64-bit / Blender 5.2 (5.2.3 or later recommended) / NVIDIA GeForce RTX 20, 30, 40 or 50 series.
 See the docs for detailed requirements and the scope of GPU verification.
 
-Linux and AMD GPUs are being tested with separate test ZIPs. The regular package does not work on them. If you can help test, see [Help test Linux and AMD GPUs](https://github.com/openfashion-labs/ac9_cloth_sim/issues/TBD).
+Linux and AMD GPUs are being tested with separate test ZIPs. The regular package does not work on them. If you can help test, see [Help test Linux and AMD GPUs](https://github.com/openfashion-labs/ac9_cloth_sim/issues/46).
 
 This is alpha software. Features and controls may change. Saved .blend files may not open in a later version.
 
