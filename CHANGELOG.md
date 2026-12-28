@@ -120,6 +120,7 @@ Compared with 0.7.0. Results vary with the garment's vertex count and your PC's 
 - **Pin painting**: fixed pins not being painted when pieces were selected as you started.
 - **Separate Vertex and Move**: fixed the button in the Tool tab always being grayed out.
 - **Dragging notches**: fixed a notch being drawn at its old position while you drag it.
+- **Transforming mirrored pieces**: fixed a pair made with Mirror Copy losing its shape, or the operation failing with an error, when you moved, rotated or scaled a piece with internal lines that end on corners of its outline. Pairs in older files now transform correctly without being made again. Patterns already saved in a broken shape are not restored.
 - **Guides in older files**: fixed the arm and leg guides jumping far out of place when the torso guide was moved in a file made with an older version.
 
 ### Docs
