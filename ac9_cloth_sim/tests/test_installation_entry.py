@@ -12,8 +12,10 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 import check_installation_entry as entry
 
 
-def page(language='en'):
-    return '<html><a href="'+entry.ENTRY[language]+'">Install</a></html>'
+def page(language='en', sidebar_order=('', 'changelog/', 'install/')):
+    base = entry.BASE + ('ja/' if language == 'ja' else '')
+    sidebar = ''.join(f'<a class="menu__link" href="{base}{route}">Manual</a>' for route in sidebar_order)
+    return f'<html>{sidebar}<a href="{entry.ENTRY[language]}">Install</a></html>'
 
 
 def catalog(version='0.6.0',language='en'):
@@ -115,6 +117,10 @@ class Entry(unittest.TestCase):
                 target=root/url.removeprefix(entry.BASE)/'index.html';target.parent.mkdir(parents=True,exist_ok=True);target.write_text(html,encoding='utf-8')
             self.assertEqual(entry.check_build(root)['rendered_pages'],4)
             with self.assertRaisesRegex(ValueError,'manifest'):entry.check_build(root,expected_version='0.7.0')
+            (root/'ja/index.html').write_text(page('ja', ('', 'install/', 'changelog/')), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'Rendered sidebar.*ja/'):
+                entry.check_build(root)
+            (root/'ja/index.html').write_text(page('ja'), encoding='utf-8')
             (root/'ja/install/index.html').write_text(page()+'公開準備中',encoding='utf-8')
             with self.assertRaises(ValueError):entry.check_build(root)
 

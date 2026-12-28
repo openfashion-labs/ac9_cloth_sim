@@ -75,6 +75,15 @@ def check_page(text, label, language='en'):
     return page
 
 
+def check_sidebar_order(page, route, language):
+    locale_base = BASE + ('ja/' if language == 'ja' else '')
+    expected = [locale_base, locale_base + 'changelog/', locale_base + 'install/']
+    sidebar_links = [urljoin(BASE, link.get('href', '')) for link in page.links
+                     if 'menu__link' in link.get('class', '').split() and link.get('href') != '#']
+    if sidebar_links[:3] != expected:
+        raise ValueError(f'Rendered sidebar must start with index, changelog, and install: {route or "/"}')
+
+
 def check_drag_page(text, index, language=None):
     page = Page(); page.feed(text)
     data = index.get('data', [])
@@ -156,7 +165,8 @@ def check_build(directory, expected_version=None):
             raise ValueError('Missing built user entry: ' + route)
         return path.read_text(encoding='utf-8')
     for route, language in ROUTES.items():
-        check_page(read(route), route or '/', language)
+        page = check_page(read(route), route or '/', language)
+        check_sidebar_order(page, route, language)
     index = json.loads((directory / 'extensions/preview/index.json').read_text(encoding='utf-8'))
     for language, url in ENTRY.items():
         drag = check_drag_page(read(url.removeprefix(BASE)), index, language)
