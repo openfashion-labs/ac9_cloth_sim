@@ -140,8 +140,20 @@ def _pieces(context, spec, outlines):
     return out, tuple(map(str, key))
 
 
+_flat = {'owner': None, 'flat': None}
+
+
 def _garment_flat(ob):
-    """The garment's pattern points (mm) per vertex, from its UV (pattern mm / 1000, dress.garment_object)."""
+    """The garment's pattern points (mm) per vertex, from its UV (pattern mm / 1000, dress.garment_object). Kept
+    while the mesh is made of the same (overlay.mesh_signature: the UVs and corners are in it): read every redraw it
+    took 23 ms of a 49k-point garment's Live. Read only: callers do not write into it."""
+    owner = (int(ob.session_uid), int(ob.data.session_uid), overlay.mesh_signature(ob), overlay._generation[0])
+    if _flat['owner'] != owner:
+        _flat.update(owner=owner, flat=_read_garment_flat(ob))
+    return _flat['flat']
+
+
+def _read_garment_flat(ob):
     me = ob.data
     uv = me.uv_layers.get('UVMap')
     if uv is None:
@@ -866,6 +878,7 @@ def invalidate():
         c['key'] = None
     _d.pop('views', None)
     _pc.clear()
+    _flat['owner'] = None
 
 
 def register():

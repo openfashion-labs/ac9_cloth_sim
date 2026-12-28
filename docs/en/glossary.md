@@ -11,8 +11,9 @@ Terms used in the interface and this guide. Japanese equivalents are collected h
 
 | Term | Meaning |
 |---|---|
-| Pattern data (型紙のデータ) | The information for one garment (pattern shapes, seams, placement, folds, roles, and fabrics). It is stored in the Blender text `AC9_ClothSim_Spec_<garment name>`. The pattern on screen is a display built from this. |
-| **Garment** (衣服) | One piece of pattern data. You can have any number of garments in one scene, and you switch between them with the **Garment** field. |
+| Pattern data (型紙のデータ) | The information for the pattern of a scene (pattern shapes, seams, placement, folds, roles, and fabrics). It is stored in the Blender text `AC9_ClothSim_Spec_<garment name>`. The pattern on screen is a display built from this. |
+| **Garment** (衣服) | One set of pattern data. A scene has one, and the garments in it are laid out as AC9 Items. |
+| **AC9 Item** (AC9 アイテム) | One garment in the pattern, such as a top or pants: a group of pieces. [Details](features/items.md) |
 | **Pieces** (ピース) | One sheet of the pattern. It corresponds to a part in CAD. |
 | Outline, corner, edge (外周・角・辺) | The outline of a piece (the finished line), its corners, and the lines between corners. |
 | **Internal Line** (内部線) | A line inside a piece. It is used for fold lines, dart legs, pocket positions, and so on. It can also be a closed shape. |
@@ -21,8 +22,10 @@ Terms used in the interface and this guide. Japanese equivalents are collected h
 | Dart (ダーツ) | A triangular cut running from the outline toward the inside. The legs are sewn together. |
 | **Slash and Spread** (切り開き) | An operation that cuts a piece open along an internal line and spreads it (flare, gathers). |
 | **Pair** (ペア) | Two pieces paired together. You can link pattern shape and 3D placement independently. |
+| **Clone** (クローン) | A copy whose shape is linked: edit the outline, internal lines or notches of one and the others take the same shape. [Details](features/pattern.md#copies) |
+| **Array** (配列) | Clones laid out at equal spacing. The count and spacing can be changed later. [Details](features/pattern.md#copies) |
 | **Fold** (折り) | Making the cloth into a folded shape at an internal line. You set mountain or valley fold and the angle. |
-| Piece Roles | Experimental labels used by Phase Sim. Not required for normal Simulate. [Details](features/roles.md) |
+| Piece Roles | Labels such as body panel, collar and sleeve, used by the experimental Phase Sim to decide the sewing order. Not required for normal Simulate. [Details](features/roles.md) |
 
 ## Placing and dressing
 
@@ -33,8 +36,9 @@ Terms used in the interface and this guide. Japanese equivalents are collected h
 | Flat pattern (平らな型紙) | The pieces laid out on the floor. The shape right after loading or drawing. |
 | Placed Shape (配置した形) | The reference shape made by **3D Placement** on a guide or flat target, before free hand moves and vertex edits. |
 | Adjusted Shape (調整した形) | The shape after hand moves, vertex edits, folds, and other preparation. Without adjustments, it coincides with the Placed Shape. |
-| Dressed garment (着装した服) | The garment after dressing (the object `AC9_Garment_<garment name>`). It appears in the result of **AC9 Garment**. |
+| Dressed garment (着装した服) | The garment after dressing (the object `AC9_Garment_<garment name>`). It is shown in **Result** under **AC9 Garment**. |
 | Simulation (シミュレーション) | The physics calculation of cloth motion. It is computed with NVIDIA's Newton. |
+| **Draft** (ドラフト) | A faster calculation at a coarse particle distance, for checking the shape while you edit the pattern. [Details](features/run.md#draft) |
 | Self-contact (自己接触) | Contact between cloth surfaces, including different areas or pieces of the same garment. It is distinct from contact with the body or collision objects. |
 | Phase (段) | One stage of the experimental **Phase Sim** workflow. Stages run in sequence, such as a phase that closes the seams and a phase that applies gravity to drape the cloth. |
 | Frame (フレーム) | One image of the simulation's shape. You can play them back in the Timeline. They are kept when **Keep Simulate Frames** is on, in a folder next to the saved .blend. |
@@ -55,15 +59,15 @@ Terms used in the interface and this guide. Japanese equivalents are collected h
 
 | Term | Meaning |
 |---|---|
-| Object Mode / Edit Mode (オブジェクトモード／編集モード) | The mode that handles things as a whole, and the mode that fixes vertices, edges, and faces. AC9 Cloth Sim is used in Object Mode. |
+| Object Mode / Edit Mode (オブジェクトモード／編集モード) | The mode that handles things as a whole, and the mode that edits vertices, edges, and faces. AC9 Cloth Sim is used in Object Mode. |
 | Blender active selection (アクティブ) | The last selected item. This is distinct from the Active simulation state of a pattern piece. |
 | Sidebar (サイドバー) | The panel at the right edge of the 3D Viewport (**N** key). |
 | Properties editor (プロパティエディター) | The separate editor on the right. Its Tool tab contains AC9 run and selected-target panels. |
 | Workspace (ワークスペース) | How the screen is arranged. **Work Screen** of AC9 Cloth Sim is one of them. |
-| Overlays (オーバーレイ) | Lines and marks drawn over the 3D Viewport. You toggle them with the button at the upper right. |
+| Overlays (オーバーレイ) | Lines and marks drawn over a view. On the Work Screen, switch AC9's with **Overlays** at the left end of each view's header; this is separate from Blender's own overlapping-circles button in other workspaces. |
 | Header | The horizontal row at the top of each viewport. AC9's Work Screen uses it for Overlays, active-tool settings and operation hints. |
 | Tool Settings / Tool Header | Tool settings specify how the active tool behaves. Blender's Tool Header is a row for them; AC9's Work Screen combines settings and hints into its single header row. |
-| Toolbar | The vertical tool icons at the left edge of each viewport, in both the 3D and pattern views. |
+| Toolbar | The vertical row of tool icons. On the Work Screen, it is at the left edge of the pattern view and on the right side of the 3D view. |
 
 ## Clothing and 3D vocabulary
 
@@ -75,7 +79,7 @@ Terms used in the interface and this guide. Japanese equivalents are collected h
 | Armhole | The arm opening in a body panel. |
 | Neckline | The opening for the neck. |
 | Rib | A stretchy band used at a neckline or cuff. |
-| Ease | Distributing a longer fabric edge along a shorter one when sewing. |
+| Ease-in (ease) | Distributing a longer fabric edge along a shorter one when sewing. |
 | Gathering | Drawing a longer fabric edge into small folds. |
 | Placket | The band supporting a front opening or fastening. |
 | Grain direction | The fabric-thread direction relative to a pattern, not necessarily screen-up. |

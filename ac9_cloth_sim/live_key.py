@@ -78,7 +78,7 @@ def draw_prefs(layout, context):
     col = body.column(align=True)
     col.active = False
     for ln in wrap(tx(HOTKEYS_HELP), 60):
-        col.label(text=ln)
+        col.label(translate=False, text=ln)
 
 
 class AC9_OT_LivePlayKey(bpy.types.Operator):

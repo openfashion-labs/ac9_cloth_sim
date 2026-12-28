@@ -5,6 +5,8 @@ import importlib
 import os
 import sys
 from . import distribution as _distribution
+from . import studio_view as _studio_view
+from . import studio_surface as _studio_surface
 
 # Reloaded by __init__ itself, before this file.
 _SELF_RELOADED = (__name__, __package__ + '.companion_state')
@@ -211,6 +213,7 @@ from . import place_check as _place_check           # noqa: E402
 from . import export_retopo as _export_retopo       # noqa: E402
 from .core import mesh_to_spec as _mesh_to_spec     # noqa: E402
 from . import mesh_import as _mesh_import           # noqa: E402
+from . import preset_ops as _preset_ops             # noqa: E402
 from .core import measure as _measure               # noqa: E402
 from . import measure_tool as _measure_tool         # noqa: E402
 from . import measure_edit as _measure_edit         # noqa: E402
@@ -253,6 +256,8 @@ def register():
     # a refusal reaches the person: by the cursor and, from a nested operator, the status bar too (notice.py)
     _notice.install([sys.modules[name] for name in _loaded_submodules()])
     _undo_guard.register()
+    from . import resume_ahead as _resume_ahead
+    _resume_ahead.register()           # its undo / load handlers (a folder made ahead dropped)
     _i18n.register()
     _look_reference.register()
     _properties.register()
@@ -276,8 +281,9 @@ def register():
     _place_check.register()
     _export_retopo.register()
     _mesh_import.register()
+    _preset_ops.register()
     _manual_links.register()
-    _manual_links.attach((_ui, _tool_tab))   # the help buttons, before the panels are registered
+    _manual_links.attach((_ui, _tool_tab, _pin_list))   # the help buttons, before the panels are registered
     _ui.register()
     _tool_tab.register()
     _walk_ui.register()
@@ -295,6 +301,7 @@ def register():
     _toolbar.register()               # after the operators its tools' keymaps call (a keymap's properties need them)
     _silhouette.register()            # background references, below the piece marks and seams
     _piece_look.register()            # before the seams' overlay: the seams are drawn on top
+    _draft_tool.register_over_tints()  # Edit Pieces draws its edges and corners over the tints
     _diagnose.register()              # over the piece colors, under the seams
     _view_show.register()             # the garments' wireframe, with the face side's lift
     _overlay.register()
@@ -305,10 +312,20 @@ def register():
     _selection.register()
     _garment_mark.register()          # last: its dot is drawn over the pieces' tints and the seams
     _say.register()                   # the upper-left lines (next step, caution) over everything
+    from . import display_style
+    display_style.register()
+    _studio_view.register()
     _latency_trace.register()
 
 
 def unregister():
+    from . import resume_ahead as _resume_ahead
+    _resume_ahead.unregister()
+    from . import plan_ahead as _plan_ahead
+    _plan_ahead.unregister()           # its plan process stopped
+    _studio_view.unregister()
+    from . import display_style
+    display_style.unregister()
     from . import pin_live as _pin_live
     _pin_live.end(None)
     _focus.unregister()
@@ -343,6 +360,7 @@ def unregister():
     _tool_tab.unregister()
     _ui.unregister()
     _manual_links.unregister()
+    _preset_ops.unregister()
     _mesh_import.unregister()
     _export_retopo.unregister()
     _place_check.unregister()

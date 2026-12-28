@@ -260,6 +260,61 @@ class PinList(unittest.TestCase):
         self.assertEqual(bpy.ops.ac9_cloth_sim.pin_toggle(pin='pin-1'), {'FINISHED'})
         self.assertNotIn('on', PP.load()[0])
 
+    def test_painting_with_pieces_selected(self):
+        """The canvas stays what is painted (it went back to the selected piece), AC9 Pin shows while painting and after
+        it, and the pieces are selected again at the end (2026-12-24)."""
+        from unittest.mock import patch
+        from ac9_cloth_sim import selection as SEL
+        from ac9_cloth_sim import tool_tab as TT
+        SEL.apply(bpy.context, ['A'], 'SET', active='A', interaction=True)
+        bpy.context.view_layer.update()
+        SEL.watch(bpy.context.scene, None)
+        bpy.ops.ac9_cloth_sim.pin_new()
+        with patch.object(PP, 'make_canvas', lambda ctx, flat: (_canvas(self.t), [])):
+            self.assertEqual(bpy.ops.ac9_cloth_sim.pin_paint(where='3D'), {'FINISHED'})
+        for _ in range(2):
+            bpy.context.view_layer.update()
+            SEL.watch(bpy.context.scene, None)
+            self.assertIsNotNone(PP.painted_object(bpy.context))
+            self.assertEqual(TT.resolve(bpy.context, ST.get(bpy.context)[0]), 'PIN')
+        self.assertEqual(bpy.ops.ac9_cloth_sim.pin_paint(), {'FINISHED'})
+        bpy.context.view_layer.update()
+        SEL.watch(bpy.context.scene, None)
+        self.assertEqual(TT.resolve(bpy.context, ST.get(bpy.context)[0]), 'PIN')
+        self.assertEqual(SEL.pieces(bpy.context), ['A'])
+
+    def test_blender_s_brush_panels_only_for_other_painting(self):
+        from bl_ui import space_view3d_toolbar as TB
+        from ac9_cloth_sim import pin_list as PL
+        polls = lambda: [getattr(TB, n).poll(bpy.context) for n in PL.BRUSH_PANELS]
+        pins = []
+        PP.new_pin(pins)
+        PP.save(bpy.context, pins)
+        ob = _canvas(self.t)
+        _open(ob, self.t)
+        me = bpy.data.meshes.new('own')
+        me.from_pydata([(0, 0, 0), (1, 0, 0), (0, 1, 0)], [], [(0, 1, 2)])
+        own = bpy.data.objects.new('own', me)
+        bpy.context.scene.collection.objects.link(own)
+        for o, want in ((ob, False), (own, True)):
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
+            area = next(a for a in bpy.context.window_manager.windows[0].screen.areas if a.type == 'PROPERTIES')
+            with bpy.context.temp_override(window=bpy.context.window_manager.windows[0], area=area,
+                                           region=next(r for r in area.regions if r.type == 'WINDOW')):
+                self.assertEqual(polls(), [want] * 3)
+            if o is ob:
+                ob.data.use_mirror_x = True            # its panel is hidden: off when the painting starts
+                PP.view_on(bpy.context, ob)
+                self.assertFalse(ob.data.use_mirror_x)
+                PP.view_off(bpy.context, ob)
+            bpy.ops.object.mode_set(mode='OBJECT')
+        PL._wrap_brush_panels()                        # an F3: not wrapped twice, and given back whole
+        PL._unwrap_brush_panels()
+        self.assertFalse([n for n in PL.BRUSH_PANELS if hasattr(getattr(TB, n), PL._ORIG_POLL)])
+        self.assertNotIn('poll', TB.VIEW3D_PT_tools_brush_select.__dict__)
+        PL._wrap_brush_panels()
+
     def test_focus_while_painting(self):
         from ac9_cloth_sim import focus
         from ac9_cloth_sim import guide_edit as GE

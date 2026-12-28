@@ -376,6 +376,197 @@ class DisplayLayoutOwners(unittest.TestCase):
         self.assertTrue(PV.integrity(self.bpy.context, current)['ok'])
         self.assertGreater(len(self.O.garment_seams(self.bpy.context, current)[0]), 0)
 
+    # ---- the seam ladders are kept while only the points move (overlay.mesh_signature)
+
+    def _no_verify(self):
+        # check mode (AC9_VERIFY_OVERLAY) makes kept ladders again to compare them: counting what was made is off then
+        import os
+        from unittest import mock
+        patcher = mock.patch.dict(os.environ)
+        patcher.start();self.addCleanup(patcher.stop)
+        os.environ.pop('AC9_VERIFY_OVERLAY', None)
+
+    def _count_made(self):
+        self._no_verify()
+        made = [0]
+        real = self.O._seam_index
+        def counting(*a, **k):
+            made[0] += 1
+            return real(*a, **k)
+        self.O._seam_index = counting
+        self.addCleanup(setattr, self.O, '_seam_index', real)
+        return made
+
+    def _ladders(self):
+        return {k: self.O._jobseg.get(k) for k in self.O.LADDER_PARTS}
+
+    def _assert_as_made_anew(self, spec):
+        kept = self._ladders()
+        self.O.invalidate()
+        laid = [0]
+        real = self.O._display_layouts
+        def counting(*a, **k):
+            laid[0] += 1
+            return real(*a, **k)
+        self.O._display_layouts = counting
+        try:
+            self.O.garment_seams(self.bpy.context, spec)
+        finally:
+            self.O._display_layouts = real
+        self.assertNotIn('kept by content', self.O._jobseg['miss'])
+        if kept['seg'] is not None:
+            self.assertEqual(laid[0], 1)                         # really made again, not kept
+        again = self._ladders()
+        for k in self.O.LADDER_PARTS:
+            self.assertTrue(self.O._same_part(kept[k], again[k]), k)
+
+    def _seams(self):
+        spec = self.ST.get(self.bpy.context)[0]
+        points, _ = self.O.garment_seams(self.bpy.context, spec)
+        return spec, np.array(points, float)
+
+    def test_points_moved_keeps_the_ladders_and_the_lines_follow(self):
+        made = self._count_made()
+        spec, before = self._seams()
+        self.assertGreater(len(before), 0)
+        n = made[0]
+        me = self.g.data
+        co = np.empty(len(me.vertices) * 3, np.float32);me.vertices.foreach_get('co', co)
+        me.vertices.foreach_set('co', co + np.tile([0., 0., .005], len(me.vertices)).astype(np.float32))
+        me.update();self.bpy.context.view_layer.update()
+        spec, after = self._seams()
+        self.assertEqual(made[0], n)                                  # not made again
+        self.assertGreater(float(np.abs(after - before).max()), 1e-4)  # the lines are where the points are now
+        self._assert_as_made_anew(spec)
+
+    def test_what_the_mesh_is_made_of_changed_makes_them_again(self):
+        made = self._count_made()
+        me = self.g.data
+        def uv():
+            u = np.empty(len(me.loops) * 2, np.float32);me.uv_layers['UVMap'].data.foreach_get('uv', u)
+            me.uv_layers['UVMap'].data.foreach_set('uv', u + .01);me.update()
+        def pieces():
+            me.attributes['ac9_piece'].data.foreach_set('value', np.array([0, 1], np.int32));me.update()
+        def turn_edge():
+            me.loops.foreach_set('vertex_index', np.array([0, 1, 3, 1, 2, 3], np.int32));me.update(calc_edges=True)
+        for name, change in (('uv', uv), ('pieces', pieces), ('turned edge', turn_edge)):
+            with self.subTest(name):
+                spec, _ = self._seams();n = made[0]
+                change();self.bpy.context.view_layer.update()
+                spec, _ = self._seams()
+                self.assertEqual(made[0], n + 1, name)
+                self._assert_as_made_anew(spec)
+
+    def test_settings_and_records_changed_make_them_again(self):
+        from ac9_cloth_sim import blend_record as BR
+        made = self._count_made()
+        props = self.bpy.context.scene.ac9_cloth_sim
+        changes = (('sync_pending', lambda: setattr(props, 'sync_pending', not props.sync_pending)),
+                   ('color_by_seam', lambda: setattr(props, 'color_by_seam', not props.color_by_seam)),
+                   ('mesh_size', lambda: setattr(props, 'mesh_size', props.mesh_size + 1.0)),
+                   ('saved pattern', lambda: self.g.__setitem__(BR.SPEC_PROP, self.g[BR.SPEC_PROP] + ' ')),
+                   ('record key', lambda: self.g.__setitem__(BR.KEY_PROP, str(self.g.get(BR.KEY_PROP)) + 'x')),
+                   ('piece names', lambda: self.g.__setitem__('ac9_piece_names', '["P", "Q"]')))
+        for name, change in changes:
+            with self.subTest(name):
+                spec, _ = self._seams();n = made[0]
+                change()
+                spec, _ = self._seams()
+                self.assertEqual(made[0], n + 1, name)
+                self._assert_as_made_anew(spec)
+
+    def test_the_same_content_in_a_new_mesh_keeps_the_ladders_and_other_content_does_not(self):
+        # a press makes a new result (and here a new mesh): the same index, mesh and saved pattern keep the ladders
+        from ac9_cloth_sim import dress as D, blend_record as BR, control_basis as CB
+        self._no_verify()
+        laid = [0]
+        real = self.O._display_layouts
+        def counting(*a, **k):
+            laid[0] += 1
+            return real(*a, **k)
+        self.O._display_layouts = counting
+        self.addCleanup(setattr, self.O, '_display_layouts', real)
+        spec, before = self._seams()
+        self.assertGreater(len(before), 0)
+        n = laid[0]
+        del self.g.data[D.TOPOLOGY_PROP]                         # made anew, not reused: another mesh datablock
+        f = np.array([[0., 0.], [100., 0.], [100., 100.], [0., 100.]])
+        t = np.array([[0, 1, 2], [0, 2, 3]])
+        old_mesh = self.g.data
+        self.g = D.garment_object(self.bpy.context, D.garment_name(self.old), f, t, np.zeros(2, int),
+                                  np.c_[f, np.full(4, 100.)], ['P'], editing_basis={'P': CB.RESULT})
+        self.assertIsNot(self.g.data, old_mesh)
+        self.g[BR.SPEC_PROP] = self.S.dumps(self.old);self.g[BR.KEY_PROP] = BR.mesh_key(self.g)
+        spec, after = self._seams()
+        self.assertEqual(laid[0], n)                              # kept by content
+        self.assertIn('kept by content', self.O._jobseg['miss'])
+        self._assert_as_made_anew(spec)
+        # one point of the flat pattern moved (the UVs): other content, made again
+        me = self.g.data
+        u = np.empty(len(me.loops) * 2, np.float32);me.uv_layers['UVMap'].data.foreach_get('uv', u)
+        u[0] += .001;me.uv_layers['UVMap'].data.foreach_set('uv', u);me.update();self.bpy.context.view_layer.update()
+        spec, _ = self._seams()
+        self.assertNotIn('kept by content', self.O._jobseg['miss'])    # made again (the index may not verify now)
+        self._assert_as_made_anew(spec)
+
+    def test_back_hatching_and_piece_colors_keep_their_reads_while_only_the_points_move(self):
+        from ac9_cloth_sim import diagnose as DG, piece_look as PL
+        me = self.g.data
+        flat, topo = DG._garment_flat(self.g), PL._garment_topo(self.g, 'job')
+        me.vertices[0].co.z += .01;me.update();self.bpy.context.view_layer.update()
+        self.assertIs(DG._garment_flat(self.g), flat)
+        self.assertIs(PL._garment_topo(self.g, 'job'), topo)
+        u = np.empty(len(me.loops) * 2, np.float32);me.uv_layers['UVMap'].data.foreach_get('uv', u)
+        me.uv_layers['UVMap'].data.foreach_set('uv', u + .001);me.update();self.bpy.context.view_layer.update()
+        again = DG._garment_flat(self.g)
+        self.assertIsNot(again, flat)
+        np.testing.assert_allclose(again, DG._read_garment_flat(self.g))
+        me.attributes['ac9_piece'].data.foreach_set('value', np.array([0, 1], np.int32));me.update()
+        self.bpy.context.view_layer.update()
+        self.g['ac9_piece_names'] = '["P", "Q"]'
+        topo2 = PL._garment_topo(self.g, 'job')
+        self.assertEqual(sorted(topo2), ['P', 'Q'])
+
+    def test_invalidate_forgets_the_ladders_kept_by_content(self):
+        from ac9_cloth_sim import diagnose as DG
+        spec, _ = self._seams()
+        self.assertIsNotNone(self.O._jobseg.get('content'))
+        self.O.invalidate()
+        self.assertIsNone(self.O._jobseg.get('content'))
+        self._seams()
+        self.assertNotIn('kept by content', self.O._jobseg['miss'])
+        DG._garment_flat(self.g)
+        DG.invalidate()
+        self.assertIsNone(DG._flat['owner'])
+
+    def test_an_object_outside_the_scene_is_read_whole(self):
+        # no depsgraph update reaches it, so its epochs say nothing: a UV written with no update is still seen
+        me = self.bpy.data.meshes.new('outside_signature')
+        me.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0)], [], [(0, 1, 2)])
+        uv = me.uv_layers.new(name='UVMap')
+        ob = self.bpy.data.objects.new('outside_signature', me)
+        self.addCleanup(self.bpy.data.meshes.remove, me)
+        self.addCleanup(self.bpy.data.objects.remove, ob)
+        first = self.O.mesh_signature(ob)
+        uv.data[1].uv.x += .5
+        self.assertNotEqual(self.O.mesh_signature(ob), first)
+
+    def test_a_face_of_four_corners_is_followed_by_its_positions(self):
+        me = self.bpy.data.meshes.new('quad_signature')
+        me.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2, 3)])
+        ob = self.bpy.data.objects.new('quad_signature', me)
+        self.bpy.context.scene.collection.objects.link(ob)          # in the scene, as the garment is
+        self.addCleanup(self.bpy.data.meshes.remove, me)
+        self.addCleanup(self.bpy.data.objects.remove, ob)
+        self.bpy.context.view_layer.update()
+        first = self.O.mesh_signature(ob)
+        me.vertices[2].co.z = .5;me.update();self.bpy.context.view_layer.update()
+        self.assertNotEqual(self.O.mesh_signature(ob), first)
+        tri = self.g
+        sig = self.O.mesh_signature(tri)
+        tri.data.vertices[0].co.z += .01;tri.data.update();self.bpy.context.view_layer.update()
+        self.assertEqual(self.O.mesh_signature(tri), sig)
+
     def tearDown(self):
         self.O.invalidate()
         self.bpy.data.objects.remove(self.g, do_unlink=True)

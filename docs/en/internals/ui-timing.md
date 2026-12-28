@@ -17,7 +17,7 @@ The same switch turns on two related logs, written only while it is on and into 
 
 When the add-on starts, session directories last changed more than 7 days ago are deleted. Earlier versions wrote the click log and the solver lifecycle log to the system temporary folder (`ac9_cloth_sim_clicks.log`, `ac9_cloth_sim_lifecycle`) at all times; those are deleted by the same 7-day rule.
 
-On Windows, enabling recording also starts an owned process that samples local drive counters about every 0.5 seconds, independently of Blender's GIL. It records read/write totals, non-idle fraction and queue depth for the code, Python, log and loaded-file drives, plus Blender process CPU/I/O and system CPU counters. Process I/O spans all devices and does not attribute physical disk traffic to an AI or a particular drive.
+On Windows, enabling recording also starts a separate process that samples local drive counters about every 0.5 seconds, independently of Blender's GIL. It records read/write totals, non-idle fraction and queue depth for the code, Python, log and loaded-file drives, plus Blender process CPU/I/O and system CPU counters. Process I/O spans all devices and does not attribute physical disk traffic to an AI or a particular drive.
 
 The same session contains `disk_*.jsonl` with wall and monotonic timestamps for correlation with the stalled interval. Counters taken after a stall are not treated as counters during it. The helper stops when recording is disabled or Blender exits, with a 12-hour ceiling. Unavailable drive counters are retained as errors.
 

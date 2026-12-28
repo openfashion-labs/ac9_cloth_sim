@@ -358,7 +358,19 @@ def _cut_one(spec, name, line_id, new_name, keep_point=None):
                        and line_half.get(jt['id']) in (keep, 'both')]
     if notches:
         pc['notches'] = keep_notches
+    # a BOM edge rebuilt as curves (core/trace.py) with an end gone to the other half is no longer one stretch of
+    # this outline: marked gone, its BOM seams are left out and counted (core/bom_to_spec.bom_edge_t), not put on
+    # what is left of it (the cut does not go through point_refs)
+    ends = (pc.get('bom') or {}).get('ends')
+    if ends:
+        ids = {e['id'] for e in pc['edges']}
+        for k, x in ends.items():
+            if x is not None and not (x[0][0] in ids and x[1][0] in ids):
+                ends[k] = None
     spec['pieces'].insert(spec['pieces'].index(pc) + 1, new_pc)
+    from . import line_notch as LN
+    for h in (pc, new_pc):       # the cut line's notches: on the new edge of both halves, a pair to sew back by
+        LN.to_outline(spec, h['name'], it)
     if shared_line_elastic:
         spec['elastic'].extend(shared_line_elastic)
     # outline seam sides: to the half they lie in; an end on a cut corner named by the other half's edge is named
@@ -521,7 +533,8 @@ def _cut_mutating(spec, name, line_id, twins=True, keep_point=None):
 
 
 def cut(spec, name, line_id, twins=True):
-    """Plan all halves first; a rejected cut leaves geometry and saved references untouched."""
+    """Plan all halves first; a rejected cut leaves geometry and saved references untouched. A clone cut leaves its
+    group (core/clones.py): its halves are pieces of their own."""
     names = {name}
     if twins:
         twin = D.twin_of(spec, name)
@@ -531,8 +544,12 @@ def cut(spec, name, line_id, twins=True):
     for key in ('folds', 'placement', 'buttons', 'tacks'):
         if key in spec:
             planned[key] = copy.deepcopy(spec[key])
+    from . import clones as CL
+    CL.unlink(planned, name)                        # before the cut: its clones' seam ends are not re-stated
     # a line from the center line to the outline and its mirror image: one cut from outline to outline
     line_id = D.join_axis_halves(planned, name, line_id, twins=twins)
     result = _cut_mutating(planned, name, line_id, twins=twins)
     spec.update(planned)
+    if 'clones' not in planned:
+        spec.pop('clones', None)
     return result

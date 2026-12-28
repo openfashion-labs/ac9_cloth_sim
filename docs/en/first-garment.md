@@ -11,7 +11,7 @@ This chapter uses the English interface. If you are new to Blender, read [Blende
 
 <iframe class="manual-video" width="640" height="360" src="https://www.youtube.com/embed/voQgMve21_4?cc_load_policy=1&amp;cc_lang_pref=en&amp;hl=en&amp;playsinline=1" title="AC9 Cloth Sim: your first garment video" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 
-※ Button locations changed in 0.7.0. You can find **3D Placement** in the toolbar on the left edge of the 3D view. Actions for selected pieces are available in the right-click menu or the **Tool** tab on the right. See [Find Your Way Around the Work Screen](features/screen.md) for details.
+Note: Button locations changed in 0.7.0 and 0.8.0. On the Work Screen, **3D Placement** is in the toolbar on the right side of the 3D view. Actions for selected pieces are available in the right-click menu or the **Tool** tab on the right. See [Find Your Way Around the Work Screen](features/screen.md) for details.
 
 [Watch on YouTube](https://youtu.be/voQgMve21_4)
 
@@ -38,12 +38,14 @@ After switching, you have 3D on the left, the pattern in the middle, and the Pro
 
 ![After switching: 3D on the left, pattern in the middle, Properties editor on the right](img/d_screen_guide.svg)
 
+4. Set **Setup > Units** to **cm**. The sizes in this chapter are in cm.
+
 ## 2. Add and measure the avatar
 
 1. In the sidebar's **Body** panel, press **Add Avatar**.
 2. Expand **Measure** inside Body and press **Measure Body**.
 
-The avatar appears in the left 3D view. Measuring it displays bust, waist, hip, and other dimensions. The solid avatar does not appear in the middle pattern view.
+The avatar appears in the left 3D view. Measuring it displays bust, waist, hip, and other dimensions. The gray figure in the middle pattern view is a silhouette for comparing sizes with the body; work with the solid avatar in the left 3D view.
 
 ![After measuring: the dimensions and their positions on the body](img/fg_measured.png)
 
@@ -55,7 +57,7 @@ The drawing steps below use the approximate size of the illustrated example. For
 
 The front and back cover the torso. Make one of each, two sleeves, and two neck ribs: six pieces in total.
 
-First set **Setup > Units** to **cm**. The illustrated pieces have approximately these overall dimensions:
+The illustrated pieces have approximately these overall dimensions:
 
 | Piece | Width | Height |
 |---|---|---|
@@ -65,9 +67,8 @@ First set **Setup > Units** to **cm**. The illustrated pieces have approximately
 
 These are the dimensions of the rectangle enclosing each whole piece, not lengths along its curves.
 
-1. Press **New Garment** in **Setup**.
-2. In the toolbar on the left of the pattern view, press and hold **Draw Piece** and choose **Rectangle**. Drag in the middle pattern view to draw a rectangle.
-3. Switch to **Whole Pieces** in the toolbar, right-click the rectangle, and open **Numeric Input...**. Set width to **45.3 cm**, height to **63.2 cm**, and apply.
+1. In the toolbar on the left of the pattern view, press and hold **Draw Piece** and choose **Rectangle**. Drag in the middle pattern view to draw a rectangle. The first piece starts the pattern.
+2. Switch to **Whole Pieces** in the toolbar, right-click the rectangle, and open **Numeric Input...**. Set width to **45.3 cm**, height to **63.2 cm**, and apply.
 
 ![Checkpoint: the rectangle used to make the front](img/fg_rect.png)
 
@@ -75,18 +76,17 @@ Next, shape the openings for the neck and arms.
 
 For symmetric editing, open **AC9 Piece > Symmetric About Center Line** and enable **Symmetric Edit** before editing the outline. With symmetric editing on, perform matched edits such as shoulder-tip moves on one side only, then check the mirrored result; do not repeat the same move on both sides. See [pairs and symmetry](features/pairs.md).
 
-4. Choose **Edit Pieces** in the toolbar. Press **K** over an edge to add a point; drag points to change the outline. To position a point precisely, right-click it, open Numeric Input, and enter X/Y displacement from the current position or distances to surrounding geometry.
-5. Add the two ends and middle of the neckline to the top edge. The ends are about **18.7 cm** apart.
-6. Lower the middle point about **8 cm**, measured down from the ends.
-7. Add an underarm point to each original vertical side about **23.7 cm** below the top. Do this before moving the shoulder tips.
-8. Move each original top corner to make a shoulder tip: about **5.1 cm** inward from the original side and **4.1 cm** below the top.
-9. Press **C** over the neckline edges and the edges between shoulder tips and underarms to make curves. Drag their handles to round them as shown below.
-10. Select the piece, press **F2**, and name it **Front**.
+3. Choose **Edit Pieces** in the toolbar. Press **K** over an edge to add a point; drag points to change the outline. To position a point precisely, right-click it, open Numeric Input, and enter X/Y displacement from the current position or distances to surrounding geometry.
+4. Add the two ends and middle of the neckline to the top edge. The ends are about **18.7 cm** apart.
+5. Lower the middle point about **8 cm**, measured down from the ends.
+6. Add an underarm point to each original vertical side about **23.7 cm** below the top. Do this before moving the shoulder tips.
+7. Move each original top corner to make a shoulder tip: about **5.1 cm** inward from the original side and **4.1 cm** below the top.
+8. Press **C** over the neckline edges and the edges between shoulder tips and underarms to make curves. Drag their handles to round them as shown below.
+9. Select the piece, press **F2**, and name it **Front**.
 
 ![Checkpoint: the front with a neckline in the middle and armholes at the sides](img/fg_front.png)
 
 First check the changed outline in the middle pattern view. The piece has not yet been placed around the body.
-
 
 
 ## 4. Duplicate the front to make the back
@@ -106,7 +106,7 @@ First check the changed outline in the middle pattern view. The piece has not ye
 
 A neck rib is the narrow band around the neck. Each rib covers one side of the neckline, from center front to center back.
 
-Use F2 to give the sleeves and ribs distinct left/right names, such as Sleeve_L, Sleeve_R, Rib_L and Rib_R. Photographed names may differ; match body part and placement.
+Use F2 to give the sleeves and ribs distinct left/right names, such as Sleeve_L, Sleeve_R, Rib_L and Rib_R. Names in the screenshots may differ; match pieces by body part and left/right position.
 
 ![Checkpoint: two body pieces, two sleeves, and two narrow ribs; six pieces in total](img/fg_six.png)
 
@@ -115,7 +115,7 @@ Use F2 to give the sleeves and ribs distinct left/right names, such as Sleeve_L,
 A seam specifies which section is sewn to which other section. Start with one shoulder seam.
 
 1. In the toolbar, press and hold **Edit Seams** and choose **Add Seam**.
-2. In the **Tool Header** at the top of the view, choose **Two Points**.
+2. In the tool settings in the header at the top of the view, choose **Two Points**.
 3. On one front shoulder, click its **neckline end, then its armhole end**.
 4. On the matching back shoulder, also click the **neckline end, then the armhole end**. This is what selecting both sides from the matching end means.
 5. Check the displayed lengths and difference, then press **Enter**. If the section goes the wrong way around the outline, press **F** to reverse it. **Backspace** takes back one point; **Esc** cancels before confirmation.
@@ -125,16 +125,16 @@ Add the remaining seams, matching the corresponding ends.
 | Place to sew | Pieces to join |
 |---|---|
 | Other shoulder and both side seams | Front to back |
-| Sleeve underside | The two short sides of each sleeve, making a tube |
+| Underarm seam | The two short sides of each sleeve, making a tube |
 | Sleeve attachment | Divide each sleeve cap into front and back sections; join them to the corresponding front and back armholes |
 | Neckline | Divide each rib's long edge into front and back sections; join them to one side of the front and back necklines |
 | Rib ends | Join the ribs' short ends at center front and center back |
 
-The underside seam of a paired sleeve is mirrored to its partner. Create the seams joining sleeves and ribs to the front and back separately on both the left and right. **Two Points** lets you select positions partway along an edge, so you do not need to add a point just to divide a rib's long edge between seams.
+The underarm seam of a paired sleeve is mirrored to its partner. Create the seams joining sleeves and ribs to the front and back separately on both the left and right. **Two Points** lets you select positions partway along an edge, so you do not need to add a point just to divide a rib's long edge between seams.
 
 ![Checkpoint: the six pattern pieces with seams](img/fg_seamed.png)
 
-Open **Lists > Seams** in the sidebar to check the seams and lengths. The six-piece photographed example contains **16 seams**, including mirrored ones. Check every shoulder, side, sleeve underside, sleeve attachment, neckline and rib end for missing or duplicate seams. There is no universal acceptable length difference: unless ease or gathering is intentional, check the partner edge and selected interval first. See [Seams](features/seams.md) for more detail.
+Open **Lists > Seams** in the sidebar to check the seams and lengths. The six-piece photographed example contains **16 seams**, including mirrored ones. Check every shoulder, side, underarm seam, sleeve attachment, neckline and rib end for missing or duplicate seams. There is no universal acceptable length difference: unless ease-in or gathering is intentional, check the partner edge and selected interval first. See [Seams](features/seams.md) for more detail.
 
 ## 7. Check the placement guides
 
@@ -146,7 +146,7 @@ Check that the **Body** panel shows a guide count. If no guides are found, press
 
 1. Choose **3D Placement** in the toolbar (it is in the toolbars of both the pattern view and the 3D view).
 2. Click the piece you want to place in the middle pattern view.
-3. In the left 3D view, point at the desired guide. Where it would go and its outline show faintly.
+3. In the left 3D view, point at the desired guide. A faint preview shows where the piece will go and its outline.
 4. **Click** at the desired position. Placing deselects the piece; select the next one in the pattern view.
 
 | Piece | Placement |
@@ -173,9 +173,9 @@ Press **Diagnose** in the **Diagnose** panel to check for penetration, intersect
 
 ![Checkpoint: the stopped garment and its result](img/fg_dressed.png)
 
-The result is shown at the bottom right of the image. If you see a prompt to resolve the saved shape and want to move that shape, see [which shape to retain](features/placement.md#saved-shape-warning).
+The result is shown at the bottom right of the image. If your screen shows **Resolve saved shape** and you want to move that shape, see [which shape to retain](features/placement.md#saved-shape-warning).
 
-If the collar or sleeves fall before they attach, turn **Gravity** off to close the seams, then turn it back on. Gravity can be changed while running.
+Leave **Gravity** on. The first time you dress, the seams are closed without gravity, and gravity comes on by itself once they have closed. If a collar or sleeve falls without being sewn on, stop and check [the seam's partner and whether it is enabled](features/seams.md) and [the placement](features/placement.md).
 
 **Alt+Space** also starts and stops simulation in the work screen. **Space** remains Blender's operation. See [shortcut settings](preferences.md#hotkeys) to change the key.
 
@@ -187,7 +187,7 @@ Rotate the 3D view and inspect the front, back, and sides.
 - Are the shoulders, side seams, and sleeve attachments free of twists?
 - Is cloth going inside the body or through other cloth?
 
-Use **Diagnose** to investigate areas of concern. Yellow intersection candidates are separate from confirmed intersections; some items may be unchecked. Read the targets and details rather than judging by color alone. Diagnose again after changing seams or placement.
+Use **Diagnose** to investigate areas of concern. Yellow crossing candidates are separate from confirmed crossings; some items may be unchecked. Read the targets and details rather than judging by color alone. Diagnose again after changing seams or placement.
 
 ## 11. Edit and continue
 
@@ -213,7 +213,9 @@ If frames were retained, they are in the adjacent **AC9_ClothSim_jobs** folder. 
 
 Use the [workflow](features/flow.md) to revisit a step.
 
-- [Draw and edit patterns](features/pattern.md): change shapes, draw internal lines, and work symmetrically.
+- [Edit the pattern's shape](features/edit-shape.md): move corners and edges.
+- [Alter a pattern](features/alter-pattern.md): add darts or slash and spread.
+- [Use pairs and center-line symmetry](features/pairs.md): work symmetrically.
 - [Fabric and garment settings](features/fabric.md): change fabric and material.
 - [Piece visibility and states](features/pieces.md): control movement and collisions for individual pieces.
 - [Send to AC9 Cloth Retopo](features/retopo.md): use the simulated garment for retopology.

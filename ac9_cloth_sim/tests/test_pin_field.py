@@ -102,5 +102,68 @@ class PinField(unittest.TestCase):
         self.assertEqual(PF.DEFAULT_SINK, 'MEDIUM')
 
 
+
+def _slow(Q, P, T, W, tol):
+    """The weights at Q, every triangle tried for every point (what resolve did before 2026-12-25)."""
+    out = np.zeros(len(Q))
+    a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]
+    v0, v1 = b - a, c - a
+    d00, d01, d11 = (v0 * v0).sum(1), (v0 * v1).sum(1), (v1 * v1).sum(1)
+    den = d00 * d11 - d01 * d01
+    for i, q in enumerate(Q):
+        v2 = q - a
+        d20, d21 = (v2 * v0).sum(1), (v2 * v1).sum(1)
+        bv, bw = (d11 * d20 - d01 * d21) / den, (d00 * d21 - d01 * d20) / den
+        m = np.minimum(np.minimum(1 - bv - bw, bv), bw)
+        j = int(m.argmax())
+        if m[j] >= -1e-6:
+            out[i] = (np.clip([1 - bv[j] - bw[j], bv[j], bw[j]], 0, 1) * W[T[j]]).sum()
+            continue
+        best = np.inf
+        for s0, s1, i0, i1 in ((a, b, 0, 1), (b, c, 1, 2), (c, a, 2, 0)):
+            e = s1 - s0
+            t = np.clip(((q - s0) * e).sum(1) / (e * e).sum(1), 0, 1)
+            d = ((s0 + t[:, None] * e - q) ** 2).sum(1)
+            j = int(d.argmin())
+            if d[j] < best:
+                best, w = d[j], (1 - t[j]) * W[T[j, i0]] + t[j] * W[T[j, i1]]
+        out[i] = w if best <= tol ** 2 else 0.0
+    return out
+
+
+class Search(unittest.TestCase):
+    """The search in a grid's cells finds what trying every triangle finds."""
+
+    @staticmethod
+    def field(n, dy, jitter, rng):
+        g = np.stack(np.meshgrid(np.arange(float(n)), np.arange(float(n))), -1).reshape(-1, 2) * [15.0, dy]
+        P = (g + rng.normal(0, jitter, g.shape)).round(4)
+        v = np.array([j * n + k for j in range(n - 1) for k in range(n - 1)])
+        T = np.r_[np.c_[v, v + 1, v + n + 1], np.c_[v, v + n + 1, v + n]]
+        return P, T[rng.random(len(T)) < 0.7], rng.random(len(P)).round(4)
+
+    def test_same_as_every_triangle(self):
+        rng = np.random.default_rng(1)
+        for dy, jitter in ((15.0, 0.0), (15.0, 2.0), (1.5, 0.1)):
+            P, T, W = self.field(12, dy, jitter, rng)
+            mid = (P[T[:, 0]] + P[T[:, 1]]) / 2
+            Q = np.concatenate([P, mid, mid + rng.normal(0, 5e-4, mid.shape), rng.uniform(-20, 190, (300, 2))])
+            got = PF.resolve({'a': {'pts': P.tolist(), 'tris': T.tolist(), 'w': W.tolist()}}, Q, np.zeros(len(Q), int), ['a'])
+            want = _slow(Q, P, T, W, 1e-3)
+            want[want < PF.FLOOR] = 0.0
+            self.assertGreater((want > 0).sum(), 100)
+            np.testing.assert_allclose(got, want, atol=1e-9)
+
+    def test_no_wait_on_a_fine_mesh(self):
+        """20,000 vertices took 4 s at each press of Paint (user 2026-12-25)."""
+        import time
+        rng = np.random.default_rng(2)
+        P, T, W = self.field(100, 15.0, 1.0, rng)
+        Q = rng.uniform(0, 1500, (20000, 2))
+        t = time.perf_counter()
+        PF.resolve({'a': {'pts': P.tolist(), 'tris': T.tolist(), 'w': W.tolist()}}, Q, np.zeros(len(Q), int), ['a'])
+        self.assertLess(time.perf_counter() - t, 1.0)
+
+
 if __name__ == '__main__':
     unittest.main()

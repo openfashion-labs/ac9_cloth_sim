@@ -480,6 +480,9 @@ def _plan(spec, selected_vectors, move_seams, twins, width=None, individual=Fals
     if not selected_vectors or not any(selected_vectors.values()):raise ValueError(rpt("Select an outline edge to extend"))
     out=copy.deepcopy(spec)
     vectors=_targets(out,selected_vectors,twins)
+    from . import clones as CL
+    why=CL.refuse(spec,list(vectors),rpt("Extending an edge"))
+    if why:raise ValueError(why)
     from . import internal_sync as IS
     # Persist unambiguous legacy correspondences before coincident retained
     # paths are added. Otherwise the old, previously unique pair can become

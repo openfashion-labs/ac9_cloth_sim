@@ -171,7 +171,7 @@ def _remake_one(context, spec, name, *, preparation=None):
     PLV.remove([name], spec)
     from . import dress as D
     try:
-        res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+        res = D.prepare(context, context.scene.ac9_cloth_sim.sim_mm, shapes_only=True, placed_only=True, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
         return [tx("placed object not made again ({0}): place the piece again", exc)]
@@ -205,7 +205,7 @@ def give_shape(context, spec, names, *, preparation=None):
     have = set(PLV.objects(spec))
     if set(new) - have:
         try:
-            res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+            res = D.prepare(context, context.scene.ac9_cloth_sim.sim_mm, shapes_only=True, placed_only=True, preparation=preparation)
         except ValueError:
             PB.cancel(preparation)
             return spec, []
@@ -285,7 +285,7 @@ def _reset_on_garment(context, spec, names, *, preparation=None):
     if not todo:
         return out
     try:
-        done = D.reset_to_placed(context, g, spec, todo, context.scene.ac9_cloth_sim.mesh_size, preparation=preparation)
+        done = D.reset_to_placed(context, g, spec, todo, context.scene.ac9_cloth_sim.sim_mm, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
         return out + [tx("not reset ({0})", exc)]
@@ -324,7 +324,7 @@ def remake(context, spec, names, prepared_out=None, *, preparation=None):
     edited = sorted({obs[n][PLV.PROP] for n in hit if PLV.has_edits(obs[n])})
     from . import dress as D
     try:
-        res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+        res = D.prepare(context, context.scene.ac9_cloth_sim.sim_mm, shapes_only=True, placed_only=True, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
         return [tx("placed objects not made again ({0}): place the pieces again", exc)]
@@ -420,7 +420,7 @@ def show_start(context, spec, names=(), *, preparation=None):
     redo = {n for n in with_pairs(spec, names) if n in obs}
     edited = sorted({obs[n][PLV.PROP] for n in redo if PLV.has_edits(obs[n])})
     try:
-        res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+        res = D.prepare(context, context.scene.ac9_cloth_sim.sim_mm, shapes_only=True, placed_only=True, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
         return [tx("placed objects not made ({0}): place the pieces again", exc)]
@@ -438,7 +438,7 @@ def _start_notes(context, spec, res, selected=None):
     """Placement warnings shared by a rebuilt shape and a committed drag candidate."""
     if selected is not None:
         res = dict(res, **{key: {n: value for n, value in res.get(key, {}).items() if n in selected}
-                          for key in ('in_body', 'closures', 'overlaps', 'split', 'over_center')})
+                          for key in ('in_body', 'closures', 'overlaps', 'split', 'over_center', 'trim_off')})
     out = []
     obs = PLV.objects(spec)
     from . import diagnose as DG
@@ -456,11 +456,14 @@ def _start_notes(context, spec, res, selected=None):
     # left / right guides that overlap (user 2026-12-16, DECISIONS cloth-sim-mirror-guide-split-2026-12-16): one line
     # each, cut at the center (dress._own_side) or, guides not a mirrored pair near vertical, left as laid
     if res.get('split'):
-        out.append(tx("The left and right guides overlap, so the pieces were cut at the center ({0} pieces)",
+        out.append(tx("The left and right guides overlap, so the guides were trimmed at the center ({0} pieces)",
                       len(res['split'])))
     if res.get('over_center'):
         out.append(tx("Left and right pieces overlap. Adjust the guides' radius or position: {0}",
                       ', '.join(sorted(res['over_center']))))
+    if res.get('trim_off'):       # turned off by the person (user 2026-12-18): only that it is off
+        out.append(tx("Left and right pieces overlap. Trim Guides at Center is off: {0}",
+                      ', '.join(sorted(res['trim_off']))))
     # nothing moves a piece off another it overlaps (user 2026-10-25, DECISIONS cloth-sim-no-auto-placement-2026-10-25):
     # it starts through it or hidden under it, said and red; Move Outside moves the one selected off
     return out
@@ -480,7 +483,7 @@ class AC9_OT_SimDetectGuides(bpy.types.Operator):
             cls.poll_message_set(tx("Choose the body first (Body)"))
             return False
         if ob.type != 'MESH':
-            cls.poll_message_set(tx("The body is not a mesh"))
+            cls.poll_message_set(tx("The body is not a mesh: choose a mesh (Body)"))
             return False
         if store.get(context)[0] is None:
             cls.poll_message_set(tx("No pattern yet: Import BOM, or draw a piece"))
@@ -595,12 +598,11 @@ def detect(context, ob, reuse=False):
     # over the body's default of the same name
     mine = GK.custom(spec.get('guides'))
     body_added = GK.custom(got['guides']) if got is not None else {}
+    added = {**GK.without_same(body_added, mine), **mine}
     notes = []
     if got is not None and GK.auto(got['guides']):
         auto_g, spec['body'] = GK.auto(got['guides']), got['body']
-        added = {**body_added, **mine}
     else:
-        added = {**body_added, **mine}
         try:
             found, m = BA.guides(BA.Body(co, tri))
             auto_g = BA.to_json(found)
@@ -706,7 +708,7 @@ def remake_missing(context, spec, names):
                 show_placed(context, placed_only=True, preparation=preparation,
                             report=lambda level, m: lines.append(m) if 'ERROR' in level else None)
                 return [tx("placed objects not made ({0}): place the pieces again", m) for m in lines]
-            res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True,
+            res = D.prepare(context, context.scene.ac9_cloth_sim.sim_mm, shapes_only=True, placed_only=True,
                             preparation=preparation)
             PLV.build(context, sp, res['pat'], res['tris'], res['X'], res['pairs'], only=set(names))
             D.sync_hidden(g, sp)
@@ -1623,7 +1625,7 @@ class AC9_OT_SimUnplace(bpy.types.Operator):
             cls.poll_message_set(tx("No pattern yet: Import BOM, or draw a piece"))
             return False
         if _dress_running():
-            cls.poll_message_set(tx("Not while a simulation runs"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         return True
 
@@ -1751,10 +1753,10 @@ class AC9_OT_SimClearPlacement(bpy.types.Operator):
             cls.poll_message_set(tx("No pattern yet: Import BOM, or draw a piece"))
             return False
         if not spec.get('placement'):
-            cls.poll_message_set(tx("No placed shape yet (Place it)"))
+            cls.poll_message_set(tx("Works on a piece placed in 3D: place it first"))
             return False
         if _dress_running():
-            cls.poll_message_set(tx("Not while a simulation runs"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         return True
 
@@ -1843,7 +1845,7 @@ def show_placed(context, *, placed_only=True, report=None, preparation=None):
     from . import dress as D
     sync(context, preparation=preparation)
     try:
-        res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True,
+        res = D.prepare(context, context.scene.ac9_cloth_sim.sim_mm, shapes_only=True,
                          placed_only=placed_only, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
@@ -1902,10 +1904,10 @@ class AC9_OT_SimResetPlaced(bpy.types.Operator):
             cls.poll_message_set(tx("No pattern yet: Import BOM, or draw a piece"))
             return False
         if not spec.get('placement'):
-            cls.poll_message_set(tx("No placed shape yet (Place it)"))
+            cls.poll_message_set(tx("Works on a piece placed in 3D: place it first"))
             return False
         if _dress_running():
-            cls.poll_message_set(tx("Not while a simulation runs"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         return True
 
@@ -1958,7 +1960,7 @@ class AC9_OT_SimResetPlaced(bpy.types.Operator):
         # Rebuild only the selected pieces and existing pairs, even without a
         # dressed garment. Other pieces may retain conflicting legacy archives.
         try:
-            res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+            res = D.prepare(context, context.scene.ac9_cloth_sim.sim_mm, shapes_only=True, placed_only=True, preparation=preparation)
         except ValueError as exc:
             PB.cancel(preparation)
             self.report({'ERROR'}, MSG.exception_message(exc))
@@ -1987,7 +1989,7 @@ def _align_pair_placement(context, old, spec, source, other, *, preparation=None
             if PLV.has_edits(ob):
                 raise ValueError(rpt('Relinking this placement would replace local shape edits; keep the edited piece as the reference'))
             from . import dress as D
-            res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size,
+            res = D.prepare(context, context.scene.ac9_cloth_sim.sim_mm,
                             shapes_only=True, placed_only=True, preparation=preparation)
             PLV.remove([other], spec)
             PLV.build(context, spec, res['pat'], res['tris'], res['X'], [], only={other}, link=False)
@@ -2123,10 +2125,17 @@ class AC9_OT_SimPair(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        if store.get(context)[0] is None:
+        spec = store.get(context)[0]
+        if spec is None:
             cls.poll_message_set(tx("No pattern yet: Import BOM, or draw a piece"))
             return False
-        if len(selected_pieces(context)) != 2:
+        sel = selected_pieces(context)
+        # a piece already in a pair: why, in this button's own tooltip (docs/design/DESIGN_ui_rules_2026-12-17.md §2)
+        paired = {n for rel in (S.twins(dict(spec, symmetry='place')), S.pair_relations(spec)) for ab in rel for n in ab}
+        if any(n in paired for n in sel):
+            cls.poll_message_set(tx("Already a pair: Unpair to pair it with another"))
+            return False
+        if len(sel) != 2:
             cls.poll_message_set(tx("Select two pieces"))
             return False
         return True
@@ -2270,7 +2279,14 @@ class AC9_OT_SimMirrorPose(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         ob = active_placed(context)
-        return ob is not None and mirror_partner(store.get(context)[0], ob[PLV.PROP]) is not None
+        spec = store.get(context)[0]
+        b = mirror_partner(spec, ob[PLV.PROP]) if ob is not None else None
+        if b is None:
+            return False
+        if not S.pair_unlinked(spec, ob[PLV.PROP], b):     # linked: the pair follows already; why, on the button
+            cls.poll_message_set(tx("Mirrors the placement once: unlink the 3D placement first"))
+            return False
+        return True
 
     @PB.prepared_consumer
     def execute(self, context, *, preparation=None):
@@ -2300,7 +2316,7 @@ class AC9_OT_SimMirrorPose(bpy.types.Operator):
             else:
                 from . import dress as D
                 try:
-                    res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+                    res = D.prepare(context, context.scene.ac9_cloth_sim.sim_mm, shapes_only=True, placed_only=True, preparation=preparation)
                     PLV.build(context, sp, res['pat'], res['tris'], res['X'], res['pairs'])
                 except ValueError as exc:
                     r = [MSG.message("placed object not made again ({0}): place the piece again", exc)]
@@ -2334,7 +2350,7 @@ class AC9_OT_SimSwapSides(bpy.types.Operator):
         if spec is None:
             return False
         if _dress_running():
-            cls.poll_message_set(tx("Not while a simulation runs"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         sel = selected_pieces(context)
         if not side_pairs(spec, sel):
@@ -2376,7 +2392,7 @@ class AC9_OT_SimPairPlane(bpy.types.Operator):
         if spec is None:
             return False
         if _dress_running():
-            cls.poll_message_set(tx("Not while a simulation runs"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         sel = set(selected_pieces(context))
         if not any(a in sel or b in sel for a, b in S.pair_relations(spec)):
@@ -2482,7 +2498,7 @@ class AC9_OT_SimCenterSelect(bpy.types.Operator):
     def poll(cls, context):
         spec = store.get(context)[0]
         if spec is None or S.garment_center(spec) is None:
-            cls.poll_message_set(tx("No mirror center yet (made with the first pair laid flat)"))
+            cls.poll_message_set(tx("Lay a pair flat first: that makes the mirror center"))
             return False
         return True
 
@@ -2525,7 +2541,7 @@ class AC9_OT_SimCenterAlign(bpy.types.Operator):
         if spec is None:
             return False
         if _dress_running():
-            cls.poll_message_set(tx("Not while a simulation runs"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         if not any(off_center(spec, n) for n in selected_pieces(context)):
             cls.poll_message_set(tx("Select a pair laid flat that does not mirror about the garment's center"))
@@ -2626,7 +2642,7 @@ def set_tilt(context, names, deg=None, turn=0.0):
     2026-11-01: folds and the rest by hand). (pieces, report lines), or (None, why)."""
     spec, lead = _placed_lead(context, names)
     if not lead:
-        return None, tx("Place the piece first")
+        return None, tx("Works on a piece placed in 3D: place it first")
     PLV.leave_edit(context)
     sp = S.loads(S.dumps(spec))
     for n in lead:
@@ -2661,7 +2677,7 @@ def set_flip(context, names):
     guide (its face in) or back out. Their pairs follow. (pieces, report lines), or (None, why)."""
     spec, lead = _placed_lead(context, names)
     if not lead:
-        return None, tx("Place the piece first")
+        return None, tx("Works on a piece placed in 3D: place it first")
     PLV.leave_edit(context)
     sp = S.loads(S.dumps(spec))
     for n in lead:
@@ -2701,7 +2717,7 @@ def set_ring(context, names, k=None):
     hand move in) -- measured again here. Their pairs follow. (pieces, report lines), or (None, why)."""
     spec, lead = _placed_lead(context, names)
     if not lead:
-        return None, tx("Place the piece first")
+        return None, tx("Works on a piece placed in 3D: place it first")
     PLV.leave_edit(context)
     sp = S.loads(S.dumps(spec))
     lead = [n for n in lead if not S.is_flat(sp['placement'][n])]
@@ -2726,7 +2742,7 @@ def set_ends(context, names, ends=_KEEP, overlap=_KEEP):
     (pieces, report lines), or (None, why)."""
     spec, lead = _placed_lead(context, names)
     if not lead:
-        return None, tx("Place the piece first")
+        return None, tx("Works on a piece placed in 3D: place it first")
     PLV.leave_edit(context)
     sp = S.loads(S.dumps(spec))
     lead = [n for n in lead if not S.is_flat(sp['placement'][n])]
@@ -2758,7 +2774,7 @@ def set_wrap(context, names, top=_KEEP, bottom=_KEEP):
     the same below drops both keys (as the files before). Their pairs follow. (pieces, report lines), or (None, why)."""
     spec, lead = _placed_lead(context, names)
     if not lead:
-        return None, tx("Place the piece first")
+        return None, tx("Works on a piece placed in 3D: place it first")
     PLV.leave_edit(context)
     sp = S.loads(S.dumps(spec))
     lead = [n for n in lead if not S.is_flat(sp['placement'][n])
@@ -2791,7 +2807,7 @@ def fit_wrap(context, names):
     from .core import body_axes as BA
     spec, outlines = store.get(context)
     if spec is None:
-        return None, tx("Place the piece first")
+        return None, tx("Works on a piece placed in 3D: place it first")
     pl = spec.get('placement', {})
     todo = [n for n in names if n in pl and n in outlines and not S.is_flat(pl[n])
             and pl[n].get('ends', 'open') == 'open']
@@ -2819,7 +2835,7 @@ def move_placed(context, names, theta=None, h=None, *, absolute=False):
     drag could not do). Their pairs follow. (pieces, report lines), or (None, why)."""
     spec, lead = _placed_lead(context, names)
     if not lead:
-        return None, tx("Place the piece first")
+        return None, tx("Works on a piece placed in 3D: place it first")
     PLV.leave_edit(context)
     sp = S.loads(S.dumps(spec))
     pl = sp['placement']
@@ -2846,10 +2862,10 @@ class AC9_OT_SimFlipUpDown(bpy.types.Operator):
         if spec is None:
             return False
         if _dress_running():
-            cls.poll_message_set(tx("Not while a simulation runs"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         if not any(n in spec.get('placement', {}) for n in selected_pieces(context)):
-            cls.poll_message_set(tx("Place the piece first"))
+            cls.poll_message_set(tx("Works on a piece placed in 3D: place it first"))
             return False
         return True
 
@@ -2877,10 +2893,12 @@ class AC9_OT_SimFlipOver(bpy.types.Operator):
         if spec is None:
             return False
         if _dress_running():
-            cls.poll_message_set(tx("Not while a simulation runs"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
-        if not any(n in spec.get('placement', {}) for n in selected_pieces(context)):
-            cls.poll_message_set(tx("Place the piece first"))
+        sel = selected_pieces(context)
+        if not sel or not all(n in spec.get('placement', {}) for n in sel):     # every selected piece placed
+            cls.poll_message_set(tx("Works on a piece placed in 3D: place it first") if len(sel) <= 1 else
+                                 tx("Works when every selected piece is placed in 3D"))
             return False
         return True
 
@@ -2906,10 +2924,10 @@ class AC9_OT_SimFitWrap(bpy.types.Operator):
         if spec is None:
             return False
         if _dress_running():
-            cls.poll_message_set(tx("Not while a simulation runs"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         if not any(n in spec.get('placement', {}) for n in selected_pieces(context)):
-            cls.poll_message_set(tx("Place the piece first"))
+            cls.poll_message_set(tx("Works on a piece placed in 3D: place it first"))
             return False
         return True
 
@@ -2934,7 +2952,7 @@ class AC9_OT_SimTurnFlat90(bpy.types.Operator):
         if spec is None:
             return False
         if _dress_running():
-            cls.poll_message_set(tx("Not while a simulation runs"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         pl = spec.get('placement', {})
         if not any(S.is_flat(pl.get(n)) for n in selected_pieces(context)):
@@ -2965,10 +2983,10 @@ class AC9_OT_SimMoveOutside(bpy.types.Operator):
             return False
         # why it is gray, on the Tool tab's button (it shows grayed there, user 2026-12-15)
         if context.scene.ac9_cloth_sim.body is None:
-            cls.poll_message_set(tx("Set the body first (Body panel)"))
+            cls.poll_message_set(tx("Choose the body first (Body)"))
             return False
         if _dress_running():
-            cls.poll_message_set(tx("Not while a simulation runs"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         if not selected_pieces(context):
             cls.poll_message_set(tx("Select a piece first"))

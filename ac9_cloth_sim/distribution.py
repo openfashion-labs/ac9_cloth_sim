@@ -21,6 +21,7 @@ _FIRST_PREPARE_TICK = globals().get('_FIRST_PREPARE_TICK')
 _PREPARE_REQUEST_TICK = globals().get('_PREPARE_REQUEST_TICK')
 _INSTALL_GENERATION = globals().get('_INSTALL_GENERATION', 0)
 _REGISTERED = False
+_HIP_REQUIRED = False
 _FIRST_PREPARE_REQUESTED = False
 _FIRST_PREPARE_REQUESTED_AT = None
 _FIRST_PREPARE_DRAW_KEY = None
@@ -35,11 +36,36 @@ HEAL_STARTED_PRESS = ('AC9 Cloth Sim: the physics engine files were missing, so 
                       'downloaded). Press again when you are told it is ready')
 HEAL_DONE = 'The AC9 Cloth Sim physics engine files were missing and have been restored (nothing was downloaded)'
 HEAL_DONE_PRESS = 'The AC9 Cloth Sim physics engine is ready. Press the button again'
+# Blender keeps one copy of a package for all extensions, the newest (core/engine_version.py).
+ENGINE_REPLACED = ('{0} brought another version of the physics engine AC9 Cloth Sim uses ({1}). Disable {0} in '
+                   'Preferences, restart Blender and try again')
+ENGINE_OTHER = ('The physics engine in Blender is not the version AC9 Cloth Sim needs ({0}). Disable other physics or '
+                'cloth extensions in Preferences, restart Blender and try again')
 
 
 def contract():
     path = Path(__file__).with_name('runtime_contract.json')
     return json.loads(path.read_text(encoding='utf8')) if path.is_file() else None
+
+
+def hip_runtime_required():
+    """Read package policy once at registration, never in a launch worker."""
+    path = Path(__file__).with_name('hip_runtime.json')
+    if not path.is_file():
+        return False
+    policy = json.loads(path.read_text(encoding='utf8'))
+    legacy = policy == {'version': 1, 'backend': 'hip'} and sys.platform.startswith('linux')
+    current = policy == {'version': 2, 'backend': 'hip', 'platform': sys.platform}
+    if not (legacy or current) or sys.platform not in ('linux', 'win32'):
+        raise ValueError('Unsupported HIP runtime marker')
+    if path.with_name('runtime_contract.json').exists():
+        raise ValueError('HIP runtime marker requires a standalone package')
+    return True
+
+
+def hip_runtime_active():
+    """Cached package policy; safe for drawing and interpreter selection."""
+    return _HIP_REQUIRED
 
 
 def dependencies_present():
@@ -470,6 +496,7 @@ def _redraw_initial_prepare(*, force=False):
 
 def runtime_environment_snapshot():
     """Capture Blender-only runtime policy without reading the filesystem."""
+    if _HIP_REQUIRED:return {'require_hip': True}
     if not _CONTRACT_ENABLED:return None
     if worker_blocked():raise MSG.error(RuntimeError, 'Runtime repair must be verified before starting simulation')
     import bpy
@@ -481,6 +508,8 @@ def runtime_environment_snapshot():
 
 def apply_runtime_environment(python, environment, snapshot):
     """Pure-value half, safe for the session acquisition worker."""
+    if snapshot is not None and snapshot.get('require_hip'):
+        return dict(environment, AC9_REQUIRE_HIP='1')
     if snapshot is None:return environment
     env=dict(environment,AC9_RUNTIME_GUARD='1',AC9_RUNTIME_EXTENSION_ROOT=snapshot['root'],
              AC9_RUNTIME_LOCKS=json.dumps(snapshot['locks']))
@@ -493,6 +522,47 @@ def apply_runtime_environment(python, environment, snapshot):
 
 def runtime_environment(python, environment):
     return apply_runtime_environment(python, environment, runtime_environment_snapshot())
+
+
+def _enabled_extensions(context):
+    """The folders of the enabled extensions other than this add-on and its runtime."""
+    folders = {repo.module: repo.directory for repo in context.preferences.extensions.repos if repo.enabled}
+    own = __package__.split('.')[-1]
+    rows = []
+    for addon in context.preferences.addons:
+        parts = addon.module.split('.')
+        if len(parts) != 3 or parts[0] != 'bl_ext' or parts[1] not in folders or parts[2] in (own, RUNTIME_ID):
+            continue
+        rows.append(Path(folders[parts[1]])/parts[2])
+    return rows
+
+
+def engine_conflict(python):
+    """Why `python` would run on another version of Newton or Warp than this build needs (None: it would not).
+
+    Only for Blender's own Python, whose packages all extensions share; a Python set by the user is that user's to
+    keep. Press-time only: it reads the packages' metadata, and the other manifests after a mismatch. A failure of
+    the check itself never stops a run."""
+    import os
+    if os.path.normcase(os.path.abspath(python)) != os.path.normcase(os.path.abspath(sys.executable)):
+        return None
+    from .core import engine_version as EV
+    try:
+        needed = EV.expected(Path(__file__).parent)
+        specs = {module: importlib.util.find_spec(module) for module in needed}
+        rows = EV.mismatches(needed, {m: s.origin for m, s in specs.items() if s is not None and s.origin})
+    except Exception:                                # any broken package or manifest: unreadable is not a mismatch
+        return None
+    if not rows:
+        return None
+    versions = MSG.join(', ', [MSG.message('{0} {1} instead of {2}', EV.LABELS[m], have, need) for m, have, need in rows])
+    try:
+        names = EV.sources(rows, _enabled_extensions(bpy.context))
+    except Exception:                                # the versions are known; only who brought them is not
+        names = []
+    if names:
+        return MSG.message(ENGINE_REPLACED, MSG.join(', ', [MSG.message('"{0}"', n) for n in names]), versions)
+    return MSG.message(ENGINE_OTHER, versions)
 
 
 def launch_error():
@@ -534,7 +604,9 @@ def launch_error():
         installed = json.loads(Path(carrier.__file__).with_name('runtime_contract.json').read_text(encoding='utf8'))
         expected = contract()
         if installed != expected or {'warp':version('warp-lang'),'newton':version('newton')} != expected['modules']:
-            return 'The installed runtime does not match this build'
+            # the runtime of another release is updated, not blamed on an extension
+            return ((engine_conflict(sys.executable) if installed == expected else None)
+                    or 'The installed runtime does not match this build')
         root = Path(bpy.utils.user_resource('EXTENSIONS')).resolve()/'.local'/'lib'/f'python{sys.version_info.major}.{sys.version_info.minor}'/'site-packages'
         if any(Path(importlib.util.find_spec(n).origin).resolve().parent.parent != root for n in expected['modules']):
             return 'A different runtime location was imported'
@@ -695,7 +767,8 @@ def contract_enabled():
 
 
 def register():
-    global _CONTRACT_ENABLED, _VERIFY_PENDING, _REGISTERED
+    global _CONTRACT_ENABLED, _VERIFY_PENDING, _REGISTERED, _HIP_REQUIRED
+    _HIP_REQUIRED = hip_runtime_required()
     _REGISTERED = True
     _CONTRACT_ENABLED = contract() is not None
     if _CONTRACT_ENABLED:
@@ -713,7 +786,8 @@ def register():
 
 
 def unregister():
-    global _REGISTERED, _INSTALL_GENERATION, _FIRST_PREPARE_REQUESTED, _FIRST_PREPARE_REQUESTED_AT
+    global _REGISTERED, _INSTALL_GENERATION, _FIRST_PREPARE_REQUESTED, _FIRST_PREPARE_REQUESTED_AT, _HIP_REQUIRED
+    _HIP_REQUIRED = False
     _REGISTERED = False
     _FIRST_PREPARE_REQUESTED = False
     _FIRST_PREPARE_REQUESTED_AT = None

@@ -45,6 +45,8 @@ class AC9_OT_OpenAINotes(bpy.types.Operator):
 
 def _help_button(page):
     def draw_header_preset(self, context):
+        from . import tool_tab
+        tool_tab.draw_run_mark(self.layout, type(self))
         op = self.layout.operator(AC9_OT_OpenDocs.bl_idname, text='', icon='HELP', emboss=False)
         op.page = page
     return draw_header_preset

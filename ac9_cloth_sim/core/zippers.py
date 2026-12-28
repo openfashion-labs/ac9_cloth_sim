@@ -23,12 +23,18 @@ from . import spec as S
 PITCH = 5.0             # mm: a held pair every 5 mm (the mesh is ~6 mm)
 
 
+def _with_clones(spec, name):
+    from . import clones as CL
+    return {name, *CL.siblings(spec, name)}     # a clone takes the edit's edges (the same ids, core/clones.py)
+
+
 def replace_edges(spec, name, replacements):
-    """Restate whole-edge membership after a geometry-preserving split or join."""
+    """Restate whole-edge membership after a geometry-preserving split or join (on the piece's clones too)."""
+    names = _with_clones(spec, name)
     for zipper in spec.get('zippers') or []:
         for key in ('a', 'b'):
             side = zipper[key]
-            if side['piece'] == name:
+            if side['piece'] in names:
                 side['edges'] = list(dict.fromkeys(new for eid in side['edges']
                                                   for new in replacements.get(eid, [eid])))
 
@@ -41,10 +47,11 @@ def check_join(spec, name, corners):
         previous = (k - 1) % len(groups)
         groups[previous] |= groups[k]
         del groups[k]
+    names = _with_clones(spec, name)
     for zipper in spec.get('zippers') or []:
         for key in ('a', 'b'):
             side = zipper[key]
-            if side['piece'] != name:
+            if side['piece'] not in names:
                 continue
             selected = set(side['edges'])
             if any(group & selected and not group <= selected for group in groups):

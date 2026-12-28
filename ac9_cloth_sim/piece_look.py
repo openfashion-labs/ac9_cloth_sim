@@ -9,7 +9,7 @@ is drawn dashed).
                  2026-11-15: one color of mark in every view). In 3D the rim is also seen faintly through the body
                  and the cloth. Drawn whatever the Overlays switches say, as Blender's own selection is; the states
                  and the fabric tints only with Overlays > Piece Colors on
-    Active       as before (nothing added)
+    Active       a quiet paper tint on the flat pattern; fabric/state/selection colors take priority
     Freeze       a whitish blue tint and a solid light blue rim
     Off      a dashed dark gray rim (out of the simulation)
                  (in 3D the Off pieces are drawn only while picked)
@@ -103,11 +103,11 @@ def _fabric_fills(context, spec):
     from .core import fabric as FA
     cols = fabric_colors(spec)
     out = {}
-    for pc in spec['pieces']:
-        f = FA.resolved(spec, pc['name'])
-        c = cols.get(f['id']) if f else None
+    for fid, names in FA.users_by_fabric(spec).items():
+        c = cols.get(fid)
         if c is not None:
-            out[pc['name']] = (c[0], c[1], c[2], FABRIC_ALPHA)
+            for name in names:
+                out[name] = (c[0], c[1], c[2], FABRIC_ALPHA)
     out.update(strengthened)
     return out
 
@@ -141,7 +141,7 @@ def _pairs(P, closed=True):
     return np.stack([P[:-1], P[1:]], 1).reshape(-1, 3)
 
 
-def _dashes(P, closed=True):
+def _dashes(P, closed=True, dash_mm=DASH_MM, gap_mm=GAP_MM):
     """Dashed segments (2k x 3) along a polyline (world m): DASH_MM on, GAP_MM off, round the corners."""
     P = np.asarray(P, float)
     if closed:
@@ -149,7 +149,7 @@ def _dashes(P, closed=True):
     if len(P) < 2:
         return np.zeros((0, 3))
     cum = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
-    L, d, per = cum[-1], DASH_MM * PV.MM, (DASH_MM + GAP_MM) * PV.MM
+    L, d, per = cum[-1], dash_mm * PV.MM, (dash_mm + gap_mm) * PV.MM
     out = []
     s = 0.0
     while s < L:
@@ -208,6 +208,23 @@ def _fill_color(name, state, sel, in3d=False, fab=None):
     return None
 
 
+def _over(top, base):
+    """The rgba that draws as `top` laid over `base` (None: nothing under it)."""
+    if base is None:
+        return tuple(top)
+    a, b = top[3], base[3] * (1.0 - top[3])
+    return tuple((t * a + u * b) / (a + b) for t, u in zip(top[:3], base[:3])) + (a + b,)
+
+
+def _rim_shown(context):
+    """Whether the flat pattern draws the selected pieces' rim with the active tool (tool_policy.TOOLS)."""
+    from . import toolbar
+    return toolbar.tool_policy(context)['rim']
+
+
+PAPER_TINT = (.30, .42, .58, .15)  # display only; Freeze, Off, selection and fabric colors keep priority
+
+
 def _flat_data(context, spec, outlines):
     """The flat pattern's tints and rims (world m), cached per spec, layout, states and selection."""
     global _flat
@@ -223,10 +240,15 @@ def _flat_data(context, spec, outlines):
     fab = _fabric_fills(context, spec) if _mark['colors'] else None
     from . import piece_hide as PH
     hid = PH.names(context.scene, spec)
-    key = (store._cache['key'], M.tobytes(), tuple(sorted(st.items())), sel, bool(fab), visible, _mark_key(), hid)
+    from . import display_style as DS
+    quiet = DS.enabled(context)
+    light = overlay.light_paper(context)
+    rim = _rim_shown(context)
+    key = (store._cache['key'], M.tobytes(), tuple(sorted(st.items())), sel, bool(fab), visible, _mark_key(), hid, quiet, light, rim)
     if _flat['key'] == key:
         return _flat
     tri, tcol, lines = [], [], []
+    paper_objects = PV.piece_objects() if quiet else {}
     for pc in spec['pieces']:
         n = pc['name']
         if n not in visible:
@@ -236,16 +258,37 @@ def _flat_data(context, spec, outlines):
             continue
         B = np.asarray(ol.B, float) * PV.MM
         W = (np.c_[B, np.zeros(len(B)), np.ones(len(B))] @ M.T)[:, :3]
-        c = _fill_color(n, st[n], sel, fab=fab)
+        c = _fill_color(n, st[n], sel if rim else (), fab=fab)
+        paper = quiet and _mark['colors'] and c is None and st[n] == 'active' and n not in hid and n not in sel
+        if paper:
+            c = PAPER_TINT
         if n in hid and st[n] != 'off_all':
             # hidden in 3D: kept here, faint -- a dark veil over the piece (its own gray is the object's, not ours),
             # its own tint at less than half
             c = HIDDEN_VEIL if c is None else tuple(c[:3]) + (c[3] * 0.4,)
+        if not rim and n in sel:
+            # no rim to say it: the selection's tint over whatever tint the piece has (Freeze, a fabric's color)
+            c = _over(_sel_color(n)[:3] + (SEL_ALPHA,), c)
         if c is not None and len(W) >= 3:
-            for t in tessellate_polygon([[Vector(p) for p in W]]):
-                tri += [W[i] for i in t]
-                tcol += [c] * 3
-        lines += _rim(n, st[n], sel, W)
+            if paper:
+                # Use the actual paper faces: outlining its perimeter alone would fill holes/darts.
+                ob = paper_objects.get(n)
+                if ob is not None:
+                    ob.data.calc_loop_triangles()
+                    for t in ob.data.loop_triangles:
+                        tri += [ob.matrix_world @ ob.data.vertices[i].co for i in t.vertices]
+                        tcol += [c] * 3
+            else:
+                for t in tessellate_polygon([[Vector(p) for p in W]]):
+                    tri += [W[i] for i in t]
+                    tcol += [c] * 3
+        rims = _rim(n, st[n], sel if rim else (), W)
+        if quiet and st[n] == 'off_all':
+            # Thin, sparse context lines; selection keeps its own full-strength rim.
+            c = (.50, .54, .58, .70) if light else (.60, .63, .68, .75)
+            rims = [(p, col, k) for p, col, k in rims if k != 'state']
+            rims.append((_nonzero(_dashes(W, dash_mm=16., gap_mm=16.)), c, 'off'))
+        lines += rims
     _flat.update(key=key, tri=np.asarray(tri, np.float32).reshape(-1, 3), tcol=tcol, lines=lines)
     return _flat
 
@@ -316,10 +359,10 @@ def _garment_topo(ob, job):
     """Per piece name: its triangles (t x 3 vertex ids) and its rim loops, from the face attribute ac9_piece."""
     me = ob.data
     names_json = ob.get('ac9_piece_names', '[]')
-    owner = (job, int(ob.session_uid), int(me.session_uid), len(me.vertices), len(me.polygons), len(me.loops),
-             names_json, overlay.epoch(ob), overlay.epoch(me), overlay._generation[0])
-    watched = overlay.watching()
-    if watched and _topo.get('owner') == owner and _topo['key'] is not None:
+    # by what the mesh is made of (overlay.mesh_signature), not its epoch: a Live moves the points every frame
+    owner = (job, int(ob.session_uid), int(me.session_uid), names_json, overlay.mesh_signature(ob),
+             overlay._generation[0])
+    if _topo.get('owner') == owner and _topo['key'] is not None:
         return _topo['pieces']
     names = json.loads(names_json)
     pa = me.attributes.get('ac9_piece')
@@ -355,7 +398,15 @@ def _garment_topo(ob, job):
             if not len(T):
                 continue
             E = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1)
-            u, c = np.unique(E, axis=0, return_counts=True)
+            # np.unique(E, axis=0) as one int64 per edge (a * m + b, b < m): the same rows in the same
+            # (lexicographic) order and counts; the row-wise unique was 0.08 s of the redraw after each carry
+            m = int(E.max()) + 1 if len(E) else 1
+            k, c = np.unique(E[:, 0] * m + E[:, 1], return_counts=True)
+            u = np.stack([k // m, k % m], axis=1)
+            if os.environ.get('AC9_VERIFY_OVERLAY'):
+                u0, c0 = np.unique(E, axis=0, return_counts=True)
+                if not (np.array_equal(u0, u) and np.array_equal(c0, c)):
+                    raise AssertionError('the edge keys differ from the row-wise unique')
             pieces[n] = {'tri': T, 'loops': _loops(u[c == 1])}
     _topo.update(key=key, owner=owner, pieces=pieces, generation=_topo.get('generation', 0) + 1)
     return pieces
@@ -564,6 +615,7 @@ def _draw_view():
     # wider than the seams drawn over them (3 px), so a rim shows on both sides of a seam
     _draw_lines(sh, flat['lines'], 'sel', 10.0, rv3d)
     _draw_lines(sh, flat['lines'], 'state', 6.0, rv3d)
+    _draw_lines(sh, flat['lines'], 'off', 1.25, rv3d)
     if d3 is not None:
         gpu.state.depth_test_set('LESS_EQUAL')
         if len(d3['tri']):

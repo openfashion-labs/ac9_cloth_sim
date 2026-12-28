@@ -14,7 +14,7 @@
 
 - 3D ビューのサイドバー（N パネル）の **AC9 Cloth Sim** タブ: **Setup**、**Body**、**Pattern**、**3D Placement**、**Lists**（**Measure** は **Body** の下）。
 - 右下の Properties エディタの **Tool** タブ: **AC9 Run**（常に最上段）、**AC9 Garment**、**AC9 Piece**、**AC9 Seam**（下に **Lengths & Notches** と **Blend**）、**AC9 Internal Line**、**AC9 Edges**、**AC9 Fabric**、**AC9 Interlining**、**AC9 Button**、**AC9 Measurement**。最後に触った物で切り替わる。何かを選んだのに該当パネルが出ないときは、ツールタブを開いているかを確かめる。
-- サイドバーの **Lists** のタブは 5 つ（**Seams**、**Pieces**、**Fabrics**、**Collision**、**Tapes**。Experimental Features がオンなら **Fasteners** も。ボタンは試験中の機能）。一覧は見て選ぶだけで、設定は ツールタブ。
+- サイドバーの **Lists** のタブは 5 つ（**Items**、**Seams**、**Fabrics**、**Collision**、**Tapes**。Experimental Features がオンなら **Fasteners** も。ボタンは試験中の機能）。一覧は見て選ぶだけで、設定は ツールタブ。
 - 画面の言語: Blender が日本語表示なら、ボタンは日本語の訳で出る。案内では英語の名前と、日本語表示の利用者には画面の日本語の両方が通じるように言う（訳は `i18n_ja.py`）。
 - 左のツールの列: AC9 のツールは全部（型紙のツールも **Edit Measure**・**Tape Around**・**Tape Along**・**Tape Straight**・**3D Placement** も）**Setup** の **Pattern Tools** がオンのときだけ出る。服（型紙）を初めて読み込む・描くと自動でオンになる。アドオンを入れただけのファイルには出ない。サイドバーのツールボタン（**Body** の採寸のボタンなど）を押してもオンになる。
 - **Overlays**（目のボタンと一覧）: 作業画面では両方のビューのヘッダーの左端。目はビューごとに別（型紙の目＝show_overlays_pattern、3D の目＝show_overlays）、一覧はそのビューの項目と両方に描く項目（右端に鎖）だけ。作業画面の外は全項目と表示先アイコン、目は両方をまとめて切り替える。その右に使っているツールの設定と 1 行の案内（3D だけのツールは 3D ビュー、ほかは型紙ビュー。ツール設定の段は無い）。3D ビューの右端に描画の切り替えと **Blender** ボタン（座標系・回転の中心・スナップ・ギズモ・Blender のオーバーレイ・X 線。既定から変わっていると点が付く）。全部のキーは型紙パネルの「キー」。型紙のグリッドは Overlays の Pieces > **Grid**。
@@ -30,7 +30,7 @@
 
 本人が押す前に一言添えること: 別名で保存済みか、現在形の確認は **Diagnose** で行い、変更後は再診断したか、**Fix This Frame** はフレームの再生が止まる（Ctrl+Z で再生に戻る）、**Simulate** は **Esc** か **Stop** を押すまで止まらず、フレームを残す範囲は **Keep Simulate Frames** による、**Delete Frames** で消したフレームは戻らない、**To AC9 Cloth Retopo** は画面に出ているフレームを使う。
 
-表示名の注意: 画面にない名前を案内しない。今の名前は、**Edit Measure**（採寸の線を動かす）、**Whole Pieces**（3D でピースをクリックしてギズモ・G・R で動かす。着せる前も後も）、**Lengths & Notches**（縫い目の長さと合印）、**Particle Distance (mm)**（網目の間隔）、**Default Fabric**（生地。Weight や Bending の欄は服の設定には無い）、**Simulate**（着せる・続きから回す。**Phase Sim** と役割は **Experimental Features** をオンにしたときだけ）、**Import BOM**、**Update Seams**（BOM の枠、着装した形を保って縫い目を更新）、**Add FBX**／**Replace FBX**（BOM の枠）。画面に無い名前: Move by Hand（ボタンは無くなった。3D の **Whole Pieces** で動かす）、Live（今の **Simulate**）、Continue、Dress、Re-dress、Use Selected Pieces、Seams from BOM、Fold のボタン、Adjust、Back to Frames、Name のボタン（名前は **AC9 Piece** の欄か F2）、Center、Tape／Hold（縫い目を巻き尺に沿わせる欄は今は出ない）。
+表示名の注意: 画面にない名前を案内しない。今の名前は、**Edit Measure**（採寸の線を動かす）、**Whole Pieces**（3D でピースをクリックしてギズモ・G・R で動かす。着せる前も後も）、**Lengths & Notches**（縫い目の長さと合印）、**Particle Distance (mm)**（網目の間隔）、**Default Fabric**（生地。Weight や Bending の欄は服の設定には無い）、**Simulate**（着せる・続きから回す。**Phase Sim** と役割は **Experimental Features** をオンにしたときだけ）、**Import BOM**、**Update Seams**（「BOM を読み込む」の下、着装した形を保って縫い目を更新）、**Add FBX**／**Replace FBX**（「BOM を読み込む」の下）。画面に無い名前: Move by Hand（ボタンは無くなった。3D の **Whole Pieces** で動かす）、Live（今の **Simulate**）、Continue、Dress、Re-dress、Use Selected Pieces、Seams from BOM、Fold のボタン、Adjust、Back to Frames、Name のボタン（名前は **AC9 Piece** の欄か F2）、Center、Tape／Hold（縫い目を巻き尺に沿わせる欄は今は出ない）。
 
 戻し方（共通）: ほとんどの操作は Ctrl+Z で戻る。
 
@@ -50,23 +50,23 @@
 1. **Setup** の **Import BOM**（`ac9_cloth_sim.import_bom`）を押す。ファイル選択が出る。
 2. `BOM.xml` を選ぶ。
 
-期待結果: 現在のBOMの服の3D・配置・保存した配置形を破棄し、型紙が床に平らに並び、画面に「○ pieces, ○ seams」と出る。**Garment** の欄にその服が入り、**Lists** の **Seams** タブに縫い目が並ぶ。1 つの BOM に何着も入っていると、ピースは服のまとまりに分けられ、**Setup** の **Garment** の欄の下にまとまりごとの行が出る。縫い目の相手はまとまりの中で決まる。BOM の Hole の形はピースから切り抜かれ、共用の線でピースを自分に縫う偽の縫い目は取り込まれない。
+期待結果: シーンに型紙が無ければ、型紙が床に平らに並ぶ。型紙があれば、前からある物（着た服・配置）はそのまま残り、BOM のピースが型紙の右に AC9 アイテムとして足される（同じ BOM を 2 回読めば 2 着）。どちらも画面に「○ pieces, ○ seams」と出る。**Lists** の **Seams** タブに縫い目が並ぶ。1 つの BOM に何着も入っていると、ピースは服のまとまりに分けられ、**Lists** の **Items** にアイテムごとの行が出る。縫い目の相手はまとまりの中で決まる。BOM の Hole の形はピースから切り抜かれ、共用の線でピースを自分に縫う偽の縫い目は取り込まれない。
 
 制限・してはいけないこと: BOM には 1 着より多いピースが入っていることがある。使うピースの選び方とまとまりの直し方は「使うピースを選ぶ」の節。読み込みに失敗すると「Could not read the BOM: …」と出る（ファイルの種類が違う可能性）。
 
-戻し方: Ctrl+Z。旧版Textへの切り替えだけでは破棄した3D・配置は復活しない。別服・外部jobファイルは保持する。
+戻し方: Ctrl+Z。DXF・SVG・**From Mesh**・**New AC9 Item** も、型紙があるときは同じく AC9 アイテムとして足す（**New AC9 Item** は空のアイテムを足し、次に描いたピースがそこに入る）。ピースを別のアイテムへ移すのは、ピースの右クリック（Tool タブにも出る）の **Move to AC9 Item**（`ac9_cloth_sim.move_to_item`、移す先を一覧から選ぶ。移すと消える BOM の縫い目に折りやテープに留める線があれば断る）。古い版のファイルで服ごとに型紙が分かれているときは、**Setup** の **Merge Patterns**（`ac9_cloth_sim.merge_patterns`）でまとめる（前の着た服は隠れ、着せ直す）。
 
 ## 着装した形を保ってBOMの縫い目を更新（Update Seams）
 
 操作 ID: `ac9_cloth_sim.seams_from_bom`
 
-Setup の BOM の枠の「縫い目を更新」を押す。まだ FBX を読んでいなければ、BOM と同じフォルダに 1 本だけある FBX で決める。それ以外は保存された読み込み元BOMを使い、全ピースの型紙・識別子・辺/内部線参照の互換性を確認し、縫い目と自動分類だけを更新する。着装した形・配置・オン/オフ・凍結・物性・役割・折り・手動分類/縫い目は保持する。型紙変更、消える縫い目の参照/手設定、改名した群の曖昧な統合/分割があれば変更せず理由を表示する。続くSimulateが新しい縫い目を使う。新規Importは3D/配置を破棄する別操作なので、更新の代わりに案内しない。
+Setup の「BOM を読み込む」の下の「縫い目を更新」を押す。まだ FBX を読んでいなければ、BOM と同じフォルダに 1 本だけある FBX で決める。それ以外は保存された読み込み元BOMを使い、全ピースの型紙・識別子・辺/内部線参照の互換性を確認し、縫い目と自動分類だけを更新する。着装した形・配置・オン/オフ・凍結・物性・役割・折り・手動分類/縫い目は保持する。型紙変更、消える縫い目の参照/手設定、改名した群の曖昧な統合/分割があれば変更せず理由を表示する。続くSimulateが新しい縫い目を使う。新規Importは3D/配置を破棄する別操作なので、更新の代わりに案内しない。
 
 ## FBX で縫い目を決める（Add FBX）
 
 操作 ID: `ac9_cloth_sim.read_drape`（読み込み時は `ac9_cloth_sim.import_bom` の `drape_fbx`）
 
-BOM の番号を何枚ものピースが共有すると（何着も集めた服・別ファイルの部品）縫い目が別のピースに付く。BOM と一緒に書き出した服の FBX で相手を決める。FBX の UV の書き出し設定は問わない（ピースを 1 枚ずつ大きさと形で探す）。BOM と同じフォルダに 1 本だけ置けば **Import BOM** が自動で読む（0 本・2 本以上・別の服の FBX のときは読まず、BOM の枠に理由が 1 行出る）。読み込み済みなら BOM の枠の **Add FBX**（読んだ後は **Replace FBX**、着装した形・配置は保持）。結果は BOM の枠に「FBX: ○ / ○ seams」。FBX で決まった縫い目は長さに関係なくオン。FBX の上で 1.5〜10 mm 離れた縫い目（浮いたポケットなど）は距離の印付きでオフ。FBX に無いピースは BOM の番号から。FBX なしでは両側の長さが 1.43 倍以上ちがう縫い目はオフ＋印（ギャザーなら縫い目を選んでオン）。FBX が無ければ F3 では直らないことが多い: **Edit Seams** で消す／オフ、**Add Seam**。
+BOM の番号を何枚ものピースが共有すると（何着も集めた服・別ファイルの部品）縫い目が別のピースに付く。BOM と一緒に書き出した服の FBX で相手を決める。FBX の UV の書き出し設定は問わない（ピースを 1 枚ずつ大きさと形で探す）。BOM と同じフォルダに 1 本だけ置けば **Import BOM** が自動で読む（0 本・2 本以上・別の服の FBX のときは読まず、「BOM を読み込む」の下に理由が 1 行出る）。読み込み済みなら 「BOM を読み込む」の下の **Add FBX**（読んだ後は **Replace FBX**、着装した形・配置は保持）。結果は 「BOM を読み込む」の下に「FBX: ○ / ○ seams」。FBX で決まった縫い目は長さに関係なくオン。FBX の上で 1.5〜10 mm 離れた縫い目（浮いたポケットなど）は距離の印付きでオフ。FBX に無いピースは BOM の番号から。FBX なしでは両側の長さが 1.43 倍以上ちがう縫い目はオフ＋印（ギャザーなら縫い目を選んでオン）。FBX が無ければ F3 では直らないことが多い: **Edit Seams** で消す／オフ、**Add Seam**。
 
 ## 型紙を読み込む（Import DXF）
 
@@ -86,6 +86,8 @@ BOM の番号を何枚ものピースが共有すると（何着も集めた服�
 制限・してはいけないこと: 縫い目は DXF に入らないので、読んだ服には縫い目が無い。縫い目の付け方は「縫い目を付ける・直す」の節。今の服のピースを差し替える読み方は無い。
 
 SVG（描画アプリで描いた型紙など）は **Setup** の **Import SVG**。ほかの線の中にない閉じた線が 1 枚のピース、仕上がり線を囲む裁断線は読まない、外周に触れる 15 mm 以下の短い線が合印。大きさが px か単位なしのファイルは、ファイルを選ぶ画面の **Units**（Auto／Point／Pixel／Millimeter）で 1 単位を選べる。報告の「1 unit = ○ mm」で大きさを確かめる。縫い目は無い。
+
+読み込んだ外周・内部線は点の列のまま入る。ハンドルで直したいときは、**Setup** の Import の一番下か、ピースの右クリックの **Rebuild as Curves**（`ac9_cloth_sim.trace_curves`）。選んだピース（何も選んでいなければ、確認の後に全部）の外周と内部線を、直線とハンドル付きのカーブに組み直す（元の点から 0.1 mm 以内、外れれば点の上で割って滑らかな角に）。内部線を 1 本選んで押すとその線だけ。角・縫い目・合印・計測の点は残り、左右の対はもう片方も鏡の形になる。BOM のピースも組み直せる（BOM の縫い目を作り直しても、元の辺の割合の場所に縫い目が来る）。もう一度押しても変わらない。
 
 戻し方: Ctrl+Z。
 
@@ -114,27 +116,27 @@ SVG（描画アプリで描いた型紙など）は **Setup** の **Import SVG**
 
 戻し方: Ctrl+Z。元のメッシュは非表示になっているだけなので、Outliner で表示し直せる。
 
-空の服から描き始めるときは **Setup** の **New Garment**（`ac9_cloth_sim.new_pattern`）。
+空の服からは、そのまま **Draw Piece** で描き始める（型紙と AC9 アイテムが自動でできる）。2 つ目のアイテムからは **Lists** の **Items** の **New**（`ac9_cloth_sim.new_pattern`）。名前はツールタブの **AC9 Item**。
 
 ## 使うピースを選ぶ
 
-操作 ID: `ac9_cloth_sim.select_garment`、`ac9_cloth_sim.rename_garment`、`ac9_cloth_sim.garment_from_selection`、`ac9_cloth_sim.piece_state`、`ac9_cloth_sim.invert_piece_selection`、`ac9_cloth_sim.enable_all_pieces`、`ac9_cloth_sim.refresh`
+操作 ID: `ac9_cloth_sim.select_garment`、`ac9_cloth_sim.rename_garment`、`ac9_cloth_sim.confirm_garment`、`ac9_cloth_sim.remove_garment`、`ac9_cloth_sim.garment_from_selection`、`ac9_cloth_sim.piece_state`、`ac9_cloth_sim.invert_piece_selection`、`ac9_cloth_sim.enable_all_pieces`、`ac9_cloth_sim.refresh`
 
 目的: BOM に入っている、1 着ぶんより多いピースから、使うピースだけを on にする。服のまとまりの分け方が違えば直す。
 
-前提条件: 型紙が読み込まれている。画面は **Setup** パネルと ツールタブの **AC9 Piece**。
+前提条件: 型紙が読み込まれている。画面は **Lists** の **Items** とツールタブの **AC9 Piece**。
 
 手順:
 
-1. **Setup** の **Garment** の欄の下の、使うまとまりの行（`<名前> (on の数/ピースの数)`、`ac9_cloth_sim.select_garment`）を押す。そのまとまりのピースが選ばれる（Shift で足す）。まとまりが 1 つだけなら行は出ないので、3D ビューで使うピースを選ぶ。
+1. **Lists** の **Items** の、使う AC9 アイテムの行の **Select Pieces**（`ac9_cloth_sim.select_garment`、`pieces=True`）を押す。そのアイテムのピースが選ばれる（Shift で足す）。アイテムのピース全部の状態だけなら、同じ行の右の 3 つのアイコン（`ac9_cloth_sim.piece_state`、`scope='ITEM'`）で変えられる（Off のピースは、全部が Off のときだけ変わる）。描いたピースは、最後に行を押したアイテム（星の印）に入る。行が出ていなければ、3D ビューで使うピースを選ぶ。
 2. ツールタブの **AC9 Piece** の **State** で **Active**（`ac9_cloth_sim.piece_state`）。
 3. **State** の行の **Invert Selection**（`ac9_cloth_sim.invert_piece_selection`）で残りを選び、**Off**。
-4. まとまりの分け方が違う（オレンジの行、縫い目が別の服のピースや自分自身に付いている）ときは、まず **Update Seams**（`ac9_cloth_sim.seams_from_bom`）。手動分類の訂正が必要な場合だけ正しい 1 着ぶんのピースを選びF3の **Garment from Selection**（`ac9_cloth_sim.garment_from_selection`）。そのまとまりと元のまとまりの BOM の縫い目が作り直される。名前は行の鉛筆（`ac9_cloth_sim.rename_garment`）。
+4. まとまりの分け方が違う（名前が赤い行、縫い目が別の服のピースや自分自身に付いている）ときは、まず **Update Seams**（`ac9_cloth_sim.seams_from_bom`）。それでも違うときは、ピースを選んで右クリックの **Move to AC9 Item**（今あるアイテムへ。ツールタブの **AC9 Piece** の **AC9 Item** の欄も同じ）か **New AC9 Item from Selection**（`ac9_cloth_sim.garment_from_selection`、新しいアイテムを作る。**AC9 Item** の欄の右の ＋ も同じ）。そのアイテムと元のアイテムの BOM の縫い目が作り直される。アイテムの行を押すとツールタブに **AC9 Item** が出る。名前はその欄（スクリプトからは `ac9_cloth_sim.rename_garment`）。赤い行の分け方が合っていれば **This Split Is Right**（`ac9_cloth_sim.confirm_garment`）。空のアイテムは **Delete**（`ac9_cloth_sim.remove_garment`）で消す。
 5. 全部を戻すときは、2D でピースを全部選んで State の **Active**。
 
-期待結果: 使うピースだけが on（`13 / 20 pieces on` のように数が変わる）。off のピースは灰色の半透明になる。ピースの on／off では縫い目は変わらない。
+期待結果: 使うピースだけが on（**Lists** の **Items** の行の、状態ごとの数が変わる）。off のピースは灰色の半透明になる。ピースの on／off では縫い目は変わらない。
 
-制限・してはいけないこと: 状態のボタンは左右の対を一緒に変える（片側だけは Ctrl＋クリック）。F3の **Garment from Selection** はピースを選んでいないと「Select pattern pieces in the viewport first」と出て何も起きない。`ac9_cloth_sim.use_selected_pieces` はスクリプト用に残っているが画面には無いので、案内しない。型紙データの JSON を自分で書き換えたときは **Reload Spec**（`ac9_cloth_sim.refresh`）を押す。JSON が壊れていると赤い「The spec text is not valid JSON」が出る。
+制限・してはいけないこと: 状態のボタンは左右の対を一緒に変える（片側だけは Ctrl＋クリック）。**New AC9 Item from Selection** は、ピースを選んでいないと「Select pattern pieces in the viewport first」、1 つのアイテムの全部のピースを選んでいると「The selected pieces are already the AC9 Item …」と出て何も起きない。`ac9_cloth_sim.use_selected_pieces` はスクリプト用に残っているが画面には無いので、案内しない。型紙データの JSON を自分で書き換えたときは **Reload Spec**（`ac9_cloth_sim.refresh`）を押す。JSON が壊れていると赤い「The spec text is not valid JSON」が出る。
 
 戻し方: 全部選んで State の **Active**、または Ctrl+Z。
 
@@ -142,7 +144,7 @@ SVG（描画アプリで描いた型紙など）は **Setup** の **Import SVG**
 
 操作 ID: `ac9_cloth_sim.use_tool`（ツールに切り替える。`tool` にツールの ID。Whole Pieces は `transform_pattern_tool`、Edit Pieces は `edit_pattern_tool`、どちらも頭に `ac9_cloth_sim.` を付ける。ツールの ID で、操作 ID ではない）、`ac9_cloth_sim.edit_pattern`（Edit Pieces に切り替える操作）、`ac9_cloth_sim.pattern_transform`（G・R・S、`mode='MOVE'|'ROTATE'|'SCALE'`）、`ac9_cloth_sim.pattern_edit`（K・X・C・N のキー）、`ac9_cloth_sim.pattern_drag`、`ac9_cloth_sim.pick_piece_under`（ダブルクリック）、`ac9_cloth_sim.context_menu`（何もしていないときの右クリック）、`ac9_cloth_sim.sync_3d`（Update 3D）、`ac9_cloth_sim.set_gap`、`ac9_cloth_sim.pattern_rotate`、`ac9_cloth_sim.pattern_scale`、`ac9_cloth_sim.duplicate_pieces`、`ac9_cloth_sim.symmetrize`、`ac9_cloth_sim.parallel_line`、`ac9_cloth_sim.add_dart`、`ac9_cloth_sim.move_dart`、`ac9_cloth_sim.spread`、`ac9_cloth_sim.cut_line`、`ac9_cloth_sim.piece_label`、`ac9_cloth_sim.mirror_copy`、`ac9_cloth_sim.symmetric_edit`、`ac9_cloth_sim.delete_piece`、`ac9_cloth_sim.delete_selected`、`ac9_cloth_sim.restore_pieces`
 
-目的: 型紙の形を直す。既定の3D Follows Editsオフでは、調整した形と着装した服への反映はUpdate 3Dまたは次のSimulateまで待つ。オンなら編集ごとに写る。反映と物理計算は別。人向けの正本はdocs/ja/features/pattern.md。
+目的: 型紙の形を直す。既定の3D Follows Editsオフでは、調整した形と着装した服への反映はUpdate 3Dまたは次のSimulateまで待つ。オンなら編集ごとに写る。反映と物理計算は別。人向けの正本はdocs/ja/features/edit-shape.mdとupdate-3d.md。
 
 前提条件:
 
@@ -166,7 +168,7 @@ SVG（描画アプリで描いた型紙など）は **Setup** の **Import SVG**
 
 期待結果: 型紙の形が変わる。着装した服・調整した形へは、**3D Follows Edits** が外れていれば（既定）次の実行（Simulate など）か **Update 3D** でまとめて写り、押されていればその場で写る。調整した形も同じ反映時点で更新する。3D Follows Editsがオフの間は、型紙編集だけで即時更新されるとは案内しない。写したか・写せなかった理由は Run の状態行に「Pattern edit: …」として残る。ピースを動かす・回すだけでは着装した服は動かない。写せない形は、理由が出て止まる。続けて **Simulate**（「シミュレーションする（Simulate）」の節）で落ち着く。
 
-制限・してはいけないこと: 型紙のピースのオブジェクトは鍵が掛かっている。Blender の G／R／S や標準の編集で動かさない。型紙データを JSON で直接変えると、着装した服へ写せずエラーになることがある。Blender の標準の X でピースのオブジェクトだけが消えたときは、**Lists** の **Pieces** タブの **Restore N Deleted Object(s)**（`ac9_cloth_sim.restore_pieces`）で戻す。
+制限・してはいけないこと: 型紙のピースのオブジェクトは鍵が掛かっている。Blender の G／R／S や標準の編集で動かさない。型紙データを JSON で直接変えると、着装した服へ写せずエラーになることがある。Blender の標準の X でピースのオブジェクトだけが消えたときは、**Lists** の **Items** タブの **Restore N Deleted Object(s)**（`ac9_cloth_sim.restore_pieces`）で戻す。
 
 戻し方: Ctrl+Z。
 
@@ -214,7 +216,7 @@ SVG（描画アプリで描いた型紙など）は **Setup** の **Import SVG**
 8. 引き寄せ方: **Pull**（`ac9_cloth_sim.seam_path`。**Straight** か **Round: …**）、**Part**（`ac9_cloth_sim.seam_path_part`）。
 9. 縫い目の折り: **AC9 Seam** の **Fold Angle**（角度、`scene.ac9_seam_fold_angle`）・**Direction**（Mountain／Valley、回るピースの表から見て、`scene.ac9_seam_fold_dir`）と、回るピースの **Turns**（`scene.ac9_seam_fold_turn`）。符号つきの `scene.ac9_seam_fold`（＋＝Mountain）でも書ける。値を変えると調整した形がその場で折れる。角度は 2 枚のピースのあいだの角度で、相手のピースの今の形（調整した形、無ければ着装した服）に対して回るピースを回す（Tilt で先に倒してあっても、その分を足さない）。
 10. ダーツの縫い目を選ぶと **Move**（`ac9_cloth_sim.move_dart`）、**Fold**（`ac9_cloth_sim.fold_dart`）、必要なとき **True Mouth**（`ac9_cloth_sim.close_dart`）が出る。縫い目の端のなめらかなつながりは **Blend**（`ac9_cloth_sim.blend`）。
-11. BOM の縫い目を作り直す: BOM の縫い目は服のまとまりごとに持つ。**Setup** の BOM の枠の **Update Seams**（`ac9_cloth_sim.seams_from_bom`）で、着装した形を保持して縫い目と自動分類を更新する。手動分類は保持する。ピースの on／off では変わらない。
+11. BOM の縫い目を作り直す: BOM の縫い目は服のまとまりごとに持つ。**Setup** の「BOM を読み込む」の下の **Update Seams**（`ac9_cloth_sim.seams_from_bom`）で、着装した形を保持して縫い目と自動分類を更新する。手動分類は保持する。ピースの on／off では変わらない。
 
 期待結果: 一覧の行と型紙の縫い目の色が対応し、両側の長さと差が更新される。警告アイコンは確認や直しで消える。
 
@@ -406,17 +408,17 @@ SVG（描画アプリで描いた型紙など）は **Setup** の **Import SVG**
 
 目的: ピースごとに **Active**、**Freeze**、**Off** を決める。ほかの服や小物を障害物にする。
 
-前提条件: 型紙が読み込まれている。画面は **Lists** の **Pieces** タブ、またはピースを選んだときの **AC9 Piece** の **State**。
+前提条件: 型紙が読み込まれている。画面は **Lists** の **Items** タブ、またはピースを選んだときの **AC9 Piece** の **State**。
 
 手順:
 
-1. **Lists** の **Pieces** タブで、ピースの行の右の 4 つのアイコンを押す（行の名前を押すとそのピースが選ばれる、`ac9_cloth_sim.select_piece`）。服の行の 3 つのアイコンはその服の全ピースをまとめて切り替える（**Off** は除く）。
+1. **Lists** の **Items** タブで、ピースの行の右の 3 つのアイコンを押す（行の名前を押すとそのピースが選ばれる、`ac9_cloth_sim.select_piece`）。ピースは AC9 アイテムごとに並び、先頭のアイテムの行の名前を押すとツールタブに **AC9 Item** が出る（選択は変わらない）。行の右端の **Select Pieces**（`ac9_cloth_sim.select_garment`、`pieces=True`）で、そのアイテムのピースが全部選ばれる（Shift で足す）。アイテム単位の切り替えは、選んでから **AC9 Piece** の **State** や隠すで行う。一番上の **All Pieces** の 3 つのアイコンは全ピースをまとめて切り替える（**Off** は除く）。
 2. 選んだピースをまとめて切り替えるなら、**AC9 Piece** の **State**。残りを選び直すのは同じ行の **Invert Selection**（`ac9_cloth_sim.invert_piece_selection`）。
 3. 障害物は、**Collision** タブの **Add** の欄（`scene.ac9_cloth_sim.collider_pick`。物を入れると登録され、欄は空に戻る）か、物を選んで **Add Selected**（`ac9_cloth_sim.collider`）、やめるのは **Remove**。登録した物は 3D ビューの **Whole Pieces** のクリックで選べる。行の名前を押すとその物が選ばれる（`ac9_cloth_sim.collider_select`）。
 
 期待結果: ピースの状態がアイコンの押された表示と型紙の見え方（**Off** は灰色の半透明）に出る。重ね着では、結果を持つほかの服が自動で障害物になる。
 
-制限・してはいけないこと: 状態のボタンは左右の対（ミラーのペアと **Pair** の対）を一緒に切り替える。片側だけは Ctrl＋クリック。**Off** のピースは一覧に数だけ出る。戻すときは **Edit Pieces** で灰色のピースをクリックして選び、**Active** にする（型紙の形が連動中なら、戻したピースは残った側のミラーの形にそろう）。
+制限・してはいけないこと: 状態のボタンは左右の対（ミラーのペアと **Pair** の対）を一緒に切り替える。片側だけは Ctrl＋クリック。**Off** のピースも一覧の同じ場所に残る。戻すときはその行の **Active** のアイコンを押す（型紙の形が連動中なら、戻したピースは残った側のミラーの形にそろう）。
 
 戻し方: 同じボタンで **Active** に戻す。Ctrl+Z。
 
@@ -431,8 +433,8 @@ SVG（描画アプリで描いた型紙など）は **Setup** の **Import SVG**
 手順:
 
 1. 服の既定の生地: **AC9 Garment** の **Default Fabric**。点の間隔: **Particle Distance (mm)**。
-2. 生地の一覧: **Lists** の **Fabrics** タブ。行を押すと、その生地のピースが選ばれ（`ac9_cloth_sim.fabric_select`）、ツールタブに **AC9 Fabric** が出る。そこで **Preset**（`ac9_cloth_sim.fabric_preset`）、**Edit...**（`ac9_cloth_sim.fabric_edit`）、**Make Default**（`ac9_cloth_sim.fabric_default`）、**Select Pieces**、**Delete**（`ac9_cloth_sim.fabric_remove`）。一覧の下の **New**（`ac9_cloth_sim.fabric_new`）で、既定の生地と同じ数値の生地を足す。
-3. 芯地の一覧: 同じタブの下半分。行を押すと **AC9 Interlining**（**Preset**、**Edit...**、**Select Pieces**、**Delete**）。**New**（`ac9_cloth_sim.interlining_new`）で足す。芯地は服ごとの一覧で、直すとその芯地の全ピースに効く。
+2. 生地の一覧: **Lists** の **Fabrics** タブ。行を押すと（`ac9_cloth_sim.fabric_select`）、ツールタブに **AC9 Fabric** が出る（ピースの選択は変わらない）。そこで **Preset**（`ac9_cloth_sim.fabric_preset`）、**Edit...**（`ac9_cloth_sim.fabric_edit`）、**Make Default**（`ac9_cloth_sim.fabric_default`）、**Assign to Selected Pieces**（`ac9_cloth_sim.fabric_assign`、選択中の全ピースをこの生地に）、**Delete**（`ac9_cloth_sim.fabric_remove`）。この生地のピースを選ぶのは行の右端の **Select Pieces**（`ac9_cloth_sim.fabric_select`、`pieces=True`）。一覧の下の **New**（`ac9_cloth_sim.fabric_new`）で、既定の生地と同じ数値の生地を足す。
+3. 芯地の一覧: 同じタブの下半分。行を押すと **AC9 Interlining**（**Preset**、**Edit...**、**Assign to Selected Pieces**（`ac9_cloth_sim.interlining_assign`）、**Delete**）。**Select Pieces** は行の右端。**New**（`ac9_cloth_sim.interlining_new`）で足す。芯地は服ごとの一覧で、直すとその芯地の全ピースに効く。
 4. ピースの生地と芯地: **AC9 Piece** の **Fabric** と **Interlining** の欄（スクリプトからは `scene.ac9_cloth_sim.piece_fabric`、`piece_bond`）。右の鉛筆は **Edit...** と同じ画面。
 5. ピースのマテリアル **Material**、厚みの表示 **Thickness**、**Layer**（0〜9。高い方を低い方の外側に保つ。全部を 0 に戻すのは右の矢印 **All Layers to 0**、`ac9_cloth_sim.layers_to_zero`）、点の間隔 **Distance (mm)**（左の矢印で服の値に戻す、`ac9_cloth_sim.piece_mesh`）、縮み **Elastic**。どれも **AC9 Piece** の欄。Layer は一時的な順序補助として、内外を確認したら停止→All Layers to 0→Simulate で再計算する。変更は次のシム開始から有効。深い食い込みの追加回復は異層の間だけで、全0の再計算では起動しない。本人の指示なしにAIが自動解除しない。
 6. 役割は試験中の機能（上の『試験中の機能』）。**Simulate** の配置・巻き方は **AC9 Piece** の欄（**Ends** など）で決める。
@@ -495,6 +497,8 @@ SVG（描画アプリで描いた型紙など）は **Setup** の **Import SVG**
 
 1. タイムラインを最後のフレームに合わせる。
 2. **Settings** の **To AC9 Cloth Retopo**（`ac9_cloth_sim.export_retopo`）を押す。本人が押す。
+
+**Lists** の **Items** タブでアイテムの行の右端の **Select Pieces** を押してそのピースを全部選んでから押すと、そのアイテムの面だけの Guide になる（2 枚以上のアイテム。名前の末尾にアイテム名。服全体の Guide は消さない）。それ以外の選び方・アイテムが 1 つなら今までどおり服全体。
 
 期待結果: 画面に、頂点数と、縫い目がどれだけ開いていたか（閉じる前）が出る。Cloth Retopo が有効なら、その Guide に自動で設定される。
 

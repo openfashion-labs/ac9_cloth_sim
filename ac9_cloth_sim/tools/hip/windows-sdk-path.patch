@@ -1,0 +1,19 @@
+--- a/warp/_src/context.py
++++ b/warp/_src/context.py
+@@ -6283,3 +6283,16 @@
++    # AC9: use the receiving machine's SDK and reject a different major/minor.
++    if os.environ.get("HIP_PATH"):
++        rocm_root = os.path.abspath(os.environ["HIP_PATH"])
++    if rocm_version:
++        header_path = os.path.join(rocm_root, "include", "hip", "hip_version.h")
++        with open(header_path, encoding="utf-8") as source:
++            header = source.read()
++        major = re.search(r"^\s*#define\s+HIP_VERSION_MAJOR\s+(\d+)", header, re.M)
++        minor = re.search(r"^\s*#define\s+HIP_VERSION_MINOR\s+(\d+)", header, re.M)
++        actual = f"{major[1]}.{minor[1]}" if major and minor else None
++        if actual != rocm_version:
++            raise RuntimeError(f"HIP SDK {actual} does not match this Warp build ({rocm_version}).")
++
+     rocm_bin = os.path.join(rocm_root, "bin")
+     names = os.listdir(rocm_bin) if os.path.isdir(rocm_bin) else []
+     libs = [

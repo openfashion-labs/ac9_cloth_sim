@@ -314,6 +314,42 @@ class OperationScopes(unittest.TestCase):
         self.assertEqual(self.text.as_string(),foreign_body)
         self.assertEqual(sum(m.type=='MESH_CACHE' for m in self.other.modifiers),1)
         self.assertEqual(len(DR._DROP_LATER),0)
+    def played(self):
+        """The other garment with its two frames playing, no shape kept beside them yet (final.npy)."""
+        (Path(self.source['dir'])/'final.npy').unlink()
+        ob=self.other;m=ob.modifiers[0];m.cache_format='PC2';m.frame_start=1.
+        return ob
+    def delete_frames_at(self,frame):
+        ob=self.played()
+        scene=bpy.context.scene;self.addCleanup(scene.frame_set,scene.frame_current);scene.frame_set(frame)
+        shown=DR.shown_shape(bpy.context,ob)*.001
+        with patch.object(DR,'garment',return_value=ob):
+            self.assertEqual(bpy.ops.ac9_cloth_sim.delete_cache(),{'FINISHED'})
+        kept=np.empty(len(ob.data.vertices)*3,np.float32);ob.data.vertices.foreach_get('co',kept)
+        self.assertFalse([m for m in ob.modifiers if m.type=='MESH_CACHE'])
+        return shown,kept.reshape(-1,3),DR.job_last_frame(self.source['dir'])
+    def test_delete_frames_keeps_the_shape_on_screen(self):
+        # its tooltip, its question and the manual say so; it kept the last frame whichever was shown (2026-12-22)
+        shown,kept,result=self.delete_frames_at(1)
+        np.testing.assert_allclose(shown,self.arrays[3]*.001,atol=1e-5)
+        np.testing.assert_allclose(kept,shown,atol=1e-5);np.testing.assert_allclose(result,shown,atol=1e-5)
+        self.assertEqual(self.other[DR.FROM_FRAME_PROP],1)          # the next Phase Sim goes on from that frame
+    def test_delete_frames_on_the_last_frame(self):
+        shown,kept,result=self.delete_frames_at(2)
+        np.testing.assert_allclose(shown,self.arrays[3]*.001+[0,0,.02],atol=1e-5)
+        np.testing.assert_allclose(kept,shown,atol=1e-5);np.testing.assert_allclose(result,shown,atol=1e-5)
+    def test_frames_dropped_after_a_run_keep_its_last_shape(self):
+        ob=self.played()
+        scene=bpy.context.scene;self.addCleanup(scene.frame_set,scene.frame_current);scene.frame_set(1)
+        DR.drop_frames(bpy.context,ob)
+        kept=np.empty(len(ob.data.vertices)*3,np.float32);ob.data.vertices.foreach_get('co',kept)
+        np.testing.assert_allclose(kept.reshape(-1,3),self.arrays[3]*.001+[0,0,.02],atol=1e-5)
+    def test_delete_frames_with_its_file_lost_keeps_the_last_shape(self):
+        # no cache file: the mesh on screen is not a frame, the last shape still in the job is kept
+        ob=self.played();os.remove(Path(self.source['dir'])/'drape.pc2')
+        DR.drop_frames(bpy.context,ob,shown=True)
+        kept=np.empty(len(ob.data.vertices)*3,np.float32);ob.data.vertices.foreach_get('co',kept)
+        np.testing.assert_allclose(kept.reshape(-1,3),self.arrays[3]*.001+[0,0,.02],atol=1e-5)
     def test_handled_child_refusal_cancels_without_committing(self):
         with DR.preparation(bpy.context) as owner:
             self.consume(owner.prepare(20.,shapes_only=True));owner.cancel()

@@ -37,7 +37,7 @@ def install(g):
         def test_dynamic_tooltip_exits(self):
             from ac9_cloth_sim.tests.dynamic_tooltip_cases import cases
             samples = list(cases(bpy, g['ROOT']))
-            self.assertEqual(len({cls for cls, _data, _props in samples}), 13)
+            self.assertEqual(len({cls for cls, _data, _props in samples}), 32)   # + studio rotation's disabled reason (2026-12-26)
             view = bpy.context.preferences.view
             before = (view.language, view.use_translate_interface, view.use_translate_tooltips)
             misses = set(I.MISSES)
@@ -66,7 +66,7 @@ def install(g):
                 view.language, view.use_translate_interface, view.use_translate_tooltips = before
                 I.MISSES.clear()
                 I.MISSES.update(misses)
-            count(self, total, '実登録13description・72入力の全列挙/真偽×日英×iface/tip独立4設定')
+            count(self, total, '実登録14description・72入力の全列挙/真偽×日英×iface/tip独立4設定')
 
         def test_glossary_bindings(self):
             from ac9_cloth_sim.tests.glossary_bindings import violations

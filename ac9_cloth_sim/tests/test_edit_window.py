@@ -20,6 +20,8 @@ class Boundaries(unittest.TestCase):
         context=NS(window=object(),area=object(),region=NS(x=0,y=0))
         ns=dict(bpy=NS(context=context),gpu=gpu,time=time,tx=lambda s:s,
                 blf=NS(dimensions=lambda font,s:(len(s),1),size=lambda *a:None),Text=Text,canvas=lambda a,r:(0,0,400,500))
+        from ac9_cloth_sim.i18n import wrap
+        ns['wrap'] = wrap
         exec(compile(ast.Module(body=NODES,type_ignores=[]),'edit_window.py','exec'),ns)
         w=ns['Window'].__new__(ns['Window'])
         w.window=context.window;w.area=context.area;w.region=context.region
@@ -55,7 +57,8 @@ class Boundaries(unittest.TestCase):
     def test_scrolled_number_and_edit_clip_stop_at_body_edge(self):
         for editing in (False,True):
             w,c,_=self.model();w.body=(10,30,100,55)
-            f=NS(key=('distance',-1),prop=NS(type='FLOAT'),label='Width',display=lambda c:'10.0 mm')
+            f=NS(key=('distance',-1),name='distance',owner=w.op,
+                 prop=NS(type='FLOAT'),label='Width',display=lambda c:'10.0 mm')
             w.rows=[dict(kind='FIELD',field=f,rect=(10,80,100,20),enabled=True)]
             if editing:w.edit=Text('10.0 mm');w.edit_key=f.key;w.text_offset=0
             calls=[];w.text=lambda x,y,value,color,clip:calls.append((value,clip))
@@ -63,6 +66,23 @@ class Boundaries(unittest.TestCase):
             values=[clip for value,clip in calls if value in ('Width','10.0 mm')]
             self.assertTrue(values)
             for a,b,width,height in values:self.assertLessEqual(b+height,85)
+
+    def test_count_buttons_step_by_one_and_value_click_starts_typing(self):
+        w,c,_=self.model()
+        value=[2]
+        w.op.parameter_steppers={'count'}
+        f=NS(key=('count',-1),name='count',owner=w.op,prop=NS(type='INT',hard_min=1,hard_max=200),
+             get=lambda:value[0],set=lambda n:value.__setitem__(0,n))
+        row=dict(kind='FIELD',field=f,rect=(10,40,100,20),enabled=True)
+        w.rows=[row]
+        for (delta, _, (x,y,width,height)), expected in zip(reversed(w.stepper_buttons(row)), (3,2)):
+            result=w.event(c,self.event('LEFTMOUSE',x+width/2,y+height/2))
+            self.assertEqual((result,value[0]),('EDIT',expected))
+        typed=[]
+        w.begin=lambda context, field:typed.append(field.key)
+        self.assertEqual(w.event(c,self.event('LEFTMOUSE',65,50)),'EDIT')
+        self.assertEqual(typed,[('count',-1)])
+        self.assertIsNone(w.drag)
 
     def test_radio_uses_its_theme_text_instead_of_regular_label_text(self):
         w,c,_=self.model();f=NS(get=lambda:'WIDTH',key=('method',-1))
@@ -85,6 +105,38 @@ class Boundaries(unittest.TestCase):
         self.assertEqual(w.rows[0]['rect'][1],w.rows[1]['rect'][1])
         self.assertEqual(w.rows[0]['h'],w.rows[1]['h'])
         self.assertGreater(w.rows[0]['h'],w.line)
+
+    def test_long_preview_and_input_errors_stay_out_of_the_controls(self):
+        w,c,_=self.model();del w.geometry
+        c.preferences=NS(system=NS(ui_scale=1),ui_styles=[NS(widget=NS(points=11))])
+        w.error='';w.position=None;w.scroll=w.note_scroll=0
+        field=NS(key=('distance',-1),prop=NS(type='FLOAT'),label='Width')
+        w.items=[('FIELD',NS(active=lambda:True),field,None)]
+        w.notes=[('Enter a width','INFO')]
+        w.geometry(c)
+        controls=(w.rows[0]['rect'],w.apply,w.cancel,w.bounds)
+        w.notes=[('The preview will not apply. '*100,'ERROR')]
+        w.error='Invalid value'
+        w.geometry(c)
+        self.assertEqual((w.rows[0]['rect'],w.apply,w.cancel,w.bounds),controls)
+        self.assertEqual(w.note_rows[0][:2],('Invalid value','ERROR'))
+        x,y,_,_=w.note_body
+        self.assertEqual(w.event(c,self.event('WHEELDOWNMOUSE',x+4,y+4)),'EDIT')
+        w.geometry(c)
+        self.assertGreater(w.note_scroll,0)
+        self.assertEqual((w.rows[0]['rect'],w.apply,w.cancel,w.bounds),controls)
+
+    def test_short_view_keeps_a_readable_reason(self):
+        w,c,_=self.model();del w.geometry
+        w.geometry.__func__.__globals__['canvas'] = lambda area, region: (0,0,400,140)
+        c.preferences=NS(system=NS(ui_scale=1),ui_styles=[NS(widget=NS(points=11))])
+        w.error='';w.position=None;w.scroll=w.note_scroll=0
+        layout=NS(active=lambda:True)
+        w.items=[('FIELD',layout,NS(key=(str(i),-1),prop=NS(type='FLOAT'),label='Width'),None) for i in range(5)]
+        w.notes=[('Cannot apply here','ERROR')]
+        w.geometry(c)
+        self.assertGreaterEqual(w.note_body[3],24)
+        self.assertGreaterEqual(w.body[3],w.line)
 
     def test_drawing_restores_blend_and_depth_in_success_and_failure(self):
         for fail in [False,True]:

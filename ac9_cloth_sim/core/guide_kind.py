@@ -10,6 +10,13 @@ bones they chose) carries its attributes in its own dict:
     'mirror': key of its partner guide       (absent: none)
     'source': 'cursor' | 'bones'             (the six: 'detect')
     'bones':  {'armature': name, 'names': [bone, ...]}   (source 'bones': measured again from them on Detect)
+    'part':   which part of a body it is, of PARTS       (absent: 'other')
+    'part_no': its number among the guides of that part and side   (absent: 1)
+    'name':   its name as shown                          (absent: its key without _L / _R)
+
+part, part_no and side say which guide of any body it is, so an item preset finds the same one on another pattern
+(ident, find; user 2026-12-24, docs/design/DESIGN_guide_part_2026-12-24.md). 'kind' does not follow the part: the
+dressing reads kind (sleeves), and part is read by nothing but the names shown and the presets.
 
 Nothing else tells a guide's kind or side from its name: a person may call a guide "arm2" or "Wing_L", and a check
 like name.startswith('arm') would take it for an arm (tests/test_guide_kind.py counts such checks outside this file).
@@ -23,7 +30,10 @@ _AUTO_MIRROR = {'arm_L': 'arm_R', 'arm_R': 'arm_L', 'leg_L': 'leg_R', 'leg_R': '
 # seam path's choice "where the piece is placed", operators.py)
 RESERVED = frozenset(AUTO) | {'flat', 'PLACED', ''}
 SHAPE_KEYS = ('o', 'R', 'r', 'h0', 'h1', 'points', 'full', 'shape', 'ry', 'lid')   # what a guide's shape is; the rest says what it is
-ATTR_KEYS = ('kind', 'side', 'mirror', 'source', 'bones', 'anchors')
+ATTR_KEYS = ('kind', 'side', 'mirror', 'source', 'bones', 'anchors', 'trim', 'part', 'part_no', 'name')
+PARTS = ('torso', 'neck', 'head', 'arm', 'leg', 'tail', 'wing', 'other')
+# 'trim': False on both guides of a pair when "Trim Guides at Center" is off (user 2026-12-18); absent is on, so the six
+# still carry no attributes until a person turns it off, and Rebuild Auto Guides turns it on again
 
 
 def is_auto(name):
@@ -49,6 +59,136 @@ def source(name, g=None):
     if name in _AUTO_KIND:
         return 'detect'
     return (g or {}).get('source') or 'cursor'
+
+
+def base_name(name, g=None):
+    """A pair's shared name in a key: Sleeve for Sleeve_L / Sleeve_R; the key itself for the rest."""
+    if side(name, g) in ('L', 'R') and name[-2:] in ('_L', '_R'):
+        return name[:-2]
+    return name
+
+
+def shown_name(name, g=None):
+    """The guide's name as the person gave it: both of a pair, and the numbered ones of one name, share it."""
+    return (g or {}).get('name') or base_name(name, g)
+
+
+def part(name, g=None):
+    """One of PARTS: the six's from their key, a person's guide's as chosen ('other' until then)."""
+    if name in _AUTO_KIND:
+        return _AUTO_KIND[name]
+    p = (g or {}).get('part')
+    return p if p in PARTS else 'other'
+
+
+def part_no(name, g=None):
+    if name in _AUTO_KIND:
+        return 1
+    try:
+        return max(1, int((g or {}).get('part_no') or 1))
+    except (TypeError, ValueError):
+        return 1
+
+
+def ident(name, g=None):
+    """(part, name, number, side): which guide of a body it is. The name only for the part 'other', '' for the rest."""
+    p = part(name, g)
+    return p, shown_name(name, g) if p == 'other' else '', part_no(name, g), side(name, g)
+
+
+def find(guides, ident_):
+    """The key of the guide that is ident_ (a list too, as read from a file), or None."""
+    want = tuple(ident_)
+    return next((k for k, g in (guides or {}).items() if ident(k, g) == want), None)
+
+
+def next_no(guides, part_, shown, sides, skip=()):
+    """The smallest number free on every one of sides, among the guides of part_ (of 'other': those named shown)."""
+    group = (part_, shown if part_ == 'other' else '')
+    used = set()
+    for k, g in (guides or {}).items():
+        p, n, no, sd = ident(k, g)
+        if k not in skip and (p, n) == group and sd in sides:
+            used.add(no)
+    no = 1
+    while no in used:
+        no += 1
+    return no
+
+
+def key_of(shown, no, side_, guides=()):
+    """A key not yet in guides that reads as the guide: Spine, Spine_2, Wing_2_L; Wing.001_L when Wing_L is another's
+    (the side stays last, as bones are named)."""
+    base, end = shown + (f"_{no}" if no > 1 else ""), f"_{side_}" if side_ else ""
+    key, i = base + end, 0
+    while key in guides:
+        i += 1
+        key = f"{base}.{i:03d}{end}"
+    return key
+
+
+def labeled(g, key, shown, part_, no):
+    """g with its name, part and number written (only what its key and the defaults do not say)."""
+    g = {k: v for k, v in g.items() if k not in ('name', 'part', 'part_no')}
+    if part_ != 'other':
+        g['part'] = part_
+    if no != 1:
+        g['part_no'] = int(no)
+    if base_name(key, g) != shown:
+        g['name'] = shown
+    return g
+
+
+def relabel(guides, new):
+    """guides (in place) with new = {key: (shown name, part, number)} written, and their keys made to read so. Returns
+    {old key: new key} of those whose key changed; the partners' names follow."""
+    # a key that says it already is kept (an older file's Guide.001 too)
+    moves = {k: k for k, (shown, _p, no) in new.items() if (shown, no) == (shown_name(k, guides[k]), part_no(k, guides[k]))}
+    taken = (set(guides) - set(new)) | set(moves)
+    for k, (shown, _p, no) in new.items():
+        if k not in moves:
+            moves[k] = key_of(shown, no, side(k, guides[k]), taken)
+            taken.add(moves[k])
+    rows = [(moves.get(k, k), labeled(g, moves[k], *new[k]) if k in new else g) for k, g in guides.items()]
+    guides.clear()
+    for k, g in rows:
+        guides[k] = dict(g, mirror=moves[g['mirror']]) if g.get('mirror') in moves else g
+    return {a: b for a, b in moves.items() if a != b}
+
+
+def renumber(guides, name, no):
+    """{key: number} that gives guide `name` (and its partner) number no, the guides that have it taking name's in
+    exchange (user 2026-12-24); None when one of the six has it (they stay number 1)."""
+    was = part_no(name, guides[name])
+    if no == was:
+        return {}
+    group = ident(name, guides[name])[:2]
+    row = {k: ident(k, g) for k, g in guides.items()}
+
+    def pair(k):
+        return {k} | ({partner(guides, k)} - {None})
+
+    sets = {no: pair(name), was: set()}         # number -> the guides that take it
+    grown = True
+    while grown:
+        grown = False
+        for to, frm in ((no, was), (was, no)):
+            # on the sides where number `to` arrives, a guide that has it leaves for the other number
+            sides = {row[k][3] for k in sets[to]}
+            for k, r in row.items():
+                if r[:2] == group and r[2] == to and r[3] in sides and k not in sets[frm]:
+                    sets[frm] |= pair(k)
+                    grown = True
+    out = {k: n for n, ks in sets.items() for k in ks}
+    return None if any(is_auto(k) for k in out) else out
+
+
+def without_same(guides, others):
+    """guides without those that are the same guide of a body as one of others (ident), their partners too."""
+    have = {ident(k, g) for k, g in others.items()}
+    out = {k for k, g in guides.items() if k not in others and ident(k, g) in have}
+    out |= {partner(guides, k) for k in out}
+    return {k: g for k, g in guides.items() if k not in out}
 
 
 def partner(guides, name):
@@ -156,45 +296,113 @@ SPLIT_TILT_DEG = 30.0     # split_plane: each axis within this of vertical (an a
 SPLIT_MIRROR_TOL = 0.15   # split_plane: the partner's mirror image within this share of the radius (place and radius)
 
 
-def split_plane(guides, name, cx=0.0):
-    """(cx, side) when the pieces round guide `name` keep to their side of the center plane x = cx, else None
-    (user 2026-12-16, DECISIONS cloth-sim-mirror-guide-split-2026-12-16): the guide has a left / right partner (the
-    auto legs and arms, or a person's guide with its Mirror set -- never one that only looks alike), both axes stand
-    within SPLIT_TILT_DEG of vertical, and the partner is the guide's mirror image about the plane within
-    SPLIT_MIRROR_TOL of the radius. side: +1 the guide is on +x of the plane, -1 on -x. Whether the two overlap is
-    not asked here: the caller cuts only the vertices laid across the plane, so where nothing crosses nothing moves
-    (the radius a piece is wrapped at is not the guide's r: 92-109 mm on a 77.5 mm leg guide, 2026-12-16)."""
+def trim_on(g):
+    """"Trim Guides at Center" as guide g holds it: on unless set off (absent is on)."""
+    return (g or {}).get('trim', True) is not False
+
+
+def _axis_mid(x):
+    """(the axis' middle, its direction pointing up) of guide x, mm."""
+    import numpy as np
+    ez = np.asarray(x.get('R', np.eye(3)), float)[2]
+    ez = ez / max(np.linalg.norm(ez), 1e-12)
+    mid = np.asarray(x['o'], float) + 0.5 * (float(x.get('h0', 0.0)) + float(x.get('h1', 0.0))) * ez
+    return mid, ez if ez[2] >= 0 else -ez
+
+
+def guide_side(g, cx=0.0):
+    """+1 / -1: the side of the plane x = cx guide g's axis middle is on (0 on it)."""
+    import numpy as np
+    return float(np.sign(_axis_mid(g)[0][0] - cx))
+
+
+def split_status(guides, name, cx=0.0):
+    """Whether "Trim Guides at Center" works on guide `name` and why not (user 2026-12-16 / 12-18, DECISIONS
+    cloth-sim-mirror-guide-split-2026-12-16, docs/design/DESIGN_ui_rules_2026-12-17.md: the switch's row and its info
+    mark read this). A dict:
+      'state': 'on' (it works) | 'no_pair' | 'box' (the switch greyed: it cannot work, the next step is said)
+               | 'off' (the person turned it off) | 'tilt' | 'side' | 'place' | 'radius' | 'turn' (on, not working)
+      'plane': (cx, side) when 'on', else None
+      'value', 'limit': the measure that failed and its limit (deg or mm), when one did
+      'overlap': 'on' only -- the guides' own cylinders overlap (a hint: what is cut is the vertices laid across the
+                 plane, and the radius a piece is wrapped at is not the guide's r)
+    The same answer from either guide of the pair (Fable 2026-12-16): every measure is symmetric in the two."""
     import numpy as np
     gs = guides or {}
     g, p = gs.get(name), gs.get(partner(gs, name) or '')
+    out = {'state': 'no_pair', 'plane': None, 'value': None, 'limit': None, 'overlap': False}
     if not g or not p or 'r' not in g or 'r' not in p:
-        return None
-
-    def axis(x):
-        ez = np.asarray(x.get('R', np.eye(3)), float)[2]
-        ez = ez / max(np.linalg.norm(ez), 1e-12)
-        mid = np.asarray(x['o'], float) + 0.5 * (float(x.get('h0', 0.0)) + float(x.get('h1', 0.0))) * ez
-        return mid, ez if ez[2] >= 0 else -ez
-    (ma, ea), (mb, eb) = axis(g), axis(p)
-    for ez in (ea, eb):
-        if np.degrees(np.arccos(min(1.0, ez[2]))) > SPLIT_TILT_DEG:
-            return None
-    # the same answer from either guide of the pair (Fable 2026-12-16): the tolerance on the smaller radius, the side
-    # and the mirror judged on the axis' middle and its direction (a tilted guide's o may sit across from its middle)
-    ra, rb = float(g['r']), float(p['r'])
-    tol = SPLIT_MIRROR_TOL * min(ra, rb)
+        return out
+    if g.get('shape') == 'box' or p.get('shape') == 'box':       # core/guide_shape.BOX (no import: numpy only here)
+        return dict(out, state='box')
+    if not (trim_on(g) and trim_on(p)):
+        return dict(out, state='off')
+    (ma, ea), (mb, eb) = _axis_mid(g), _axis_mid(p)
+    tilt = max(float(np.degrees(np.arccos(min(1.0, e[2])))) for e in (ea, eb))
+    if tilt > SPLIT_TILT_DEG:
+        return dict(out, state='tilt', value=tilt, limit=SPLIT_TILT_DEG)
     side = float(np.sign(ma[0] - cx))
     if side == 0 or np.sign(mb[0] - cx) != -side:
-        return None
+        return dict(out, state='side')
+    ra, rb = float(g['r']), float(p['r'])
+    tol = SPLIT_MIRROR_TOL * min(ra, rb)
     flip = np.array([-1.0, 1.0, 1.0])
-    mirror_mid = np.array([2.0 * cx - mb[0], mb[1], mb[2]])
-    if (np.linalg.norm(ma - mirror_mid) > tol or abs(ra - rb) > tol
-            or np.linalg.norm(ea - eb * flip) > np.sin(np.radians(SPLIT_TILT_DEG))):
-        return None
-    return float(cx), side
+    off = float(np.linalg.norm(ma - np.array([2.0 * cx - mb[0], mb[1], mb[2]])))
+    if off > tol:
+        return dict(out, state='place', value=off, limit=tol)
+    if abs(ra - rb) > tol:
+        return dict(out, state='radius', value=abs(ra - rb), limit=tol)
+    chord = float(np.linalg.norm(ea - eb * flip))
+    lim = float(np.sin(np.radians(SPLIT_TILT_DEG)))
+    if chord > lim:
+        def deg(c):
+            return float(np.degrees(2.0 * np.arcsin(min(1.0, c / 2.0))))
+        return dict(out, state='turn', value=deg(chord), limit=deg(lim))
+    overlap = float(np.hypot(*(ma - mb)[:2])) < ra + rb
+    return dict(out, state='on', plane=(float(cx), side), overlap=overlap)
 
 
-SIDE_GAP = 3.0            # own_side: mm a cut piece keeps on its side of the center plane (as 2026-09-28 to 12-15)
+def split_plane(guides, name, cx=0.0):
+    """(cx, side) when the pieces round guide `name` keep to their side of the center plane x = cx, else None
+    (user 2026-12-16, DECISIONS cloth-sim-mirror-guide-split-2026-12-16): the guide has a left / right partner (the
+    auto legs and arms, or a person's guide with its Mirror set -- never one that only looks alike), both are
+    cylinders with "Trim Guides at Center" on (user 2026-12-18), both axes stand within SPLIT_TILT_DEG of vertical,
+    and the partner is the guide's mirror image about the plane within SPLIT_MIRROR_TOL of the radius. side: +1 the
+    guide is on +x of the plane, -1 on -x. Whether the two overlap is not asked here: the caller cuts only the
+    vertices laid across the plane, so where nothing crosses nothing moves (the radius a piece is wrapped at is not
+    the guide's r: 92-109 mm on a 77.5 mm leg guide, 2026-12-16). split_status says why not."""
+    return split_status(guides, name, cx)['plane']
+
+
+def trim_frame(guides, name, cx=0.0):
+    """The center plane's frame where guide `name` and its partner are trimmed, as 4 line segments (mm), or [] when
+    the switch does not work on them or their cylinders do not overlap (user 2026-12-16: drawn only while one of the
+    pair is picked in Edit Guides). Tall as the height both guides span, deep as the wider one."""
+    import numpy as np
+    st = split_status(guides, name, cx)
+    if st['state'] != 'on' or not st['overlap']:
+        return []
+    gs = guides or {}
+    zs, ys, r = [], [], 0.0
+    for k in (name, partner(gs, name)):
+        x = gs[k]
+        mid, ez = _axis_mid(x)
+        o = np.asarray(x['o'], float)
+        ez0 = np.asarray(x.get('R', np.eye(3)), float)[2]
+        ez0 = ez0 / max(np.linalg.norm(ez0), 1e-12)
+        ends = [o + float(x.get('h0', 0.0)) * ez0, o + float(x.get('h1', 0.0)) * ez0]
+        zs.append((min(e[2] for e in ends), max(e[2] for e in ends)))
+        ys.append(mid[1])
+        r = max(r, float(x['r']))
+    z0, z1 = max(a for a, _ in zs), min(b for _, b in zs)
+    if z1 <= z0:
+        return []
+    y = float(np.mean(ys))
+    c = [np.array([cx, y - r, z0]), np.array([cx, y + r, z0]), np.array([cx, y + r, z1]), np.array([cx, y - r, z1])]
+    return [(c[i], c[(i + 1) % 4]) for i in range(4)]
+
+
+SIDE_GAP = 3.0           # own_side: mm a cut piece keeps on its side of the center plane (as 2026-09-28 to 12-15)
 
 
 def mostly_on_side(X, plane):

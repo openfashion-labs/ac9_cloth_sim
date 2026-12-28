@@ -1,6 +1,6 @@
 ---
 title: AC9 Cloth Retopo へ渡す
-sidebar_position: 15
+sidebar_position: 18
 ---
 
 # AC9 Cloth Retopo へ渡す
@@ -12,6 +12,8 @@ sidebar_position: 15
 - 前提: 着せた結果があること。
 - 操作: 画面に出ているフレームを使うので、普通はタイムラインを最後のフレームにしてから、「**セットアップ**」パネルの最下段の「**AC9 Cloth Retopo へ渡す**」を押します。
 - 期待結果: 画面に頂点数と、縫い目がどれだけ開いていたか（閉じる前）が出ます。同じ名前の Guide があれば作り直します。
+
+![「セットアップ」の一番下の「AC9 Cloth Retopo へ渡す」](../img/d_to_retopo.png)
 
 ## 渡した後にすること
 

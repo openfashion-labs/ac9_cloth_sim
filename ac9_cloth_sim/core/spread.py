@@ -76,6 +76,55 @@ def _marks(spec, name):
     return np.array(out).reshape(-1, 2)
 
 
+def _split_at_slash(spec, pc, line_id, P, region, moving_arc):
+    """A line with a seam, elastic or a held line on it (refs.line_sides) that crosses the slash P gets two points at
+    each crossing, one each side, so that one stays and one moves: the opening is a bridge between them and every
+    stretch on the line keeps its cloth (as a seam across the opening on the outline does; Fable review 12/18). A
+    line with vertices of its own (a curve made in the editor) is left as it is."""
+    from . import refs
+    for jt in pc.get('internals', []):
+        if jt['id'] == line_id or jt.get('kind') == 'baseline' or jt.get('nodes') is not None or jt.get('ctrl'):
+            continue
+        if (next(refs.line_sides(spec, pc['name'], jt['id']), None) is None
+                and next(refs.line_notches(spec, pc['name'], jt['id']), None) is None):
+            continue
+        Q = np.asarray(jt['pts'], float)
+        if len(Q) < 2:
+            continue
+        inside = DT._inside(region, Q) | (D._dist_to_polyline(Q, moving_arc) < 0.001)
+        if inside.all() or not inside.any():
+            continue
+        out = [Q[0]]
+        for i in range(len(Q) - 1):
+            if inside[i] != inside[i + 1]:
+                x = _crossing(Q[i], Q[i + 1], P)
+                if x is not None:            # a hair off the slash each way, so each lies plainly on its side
+                    for y in (Q[i], Q[i + 1]):
+                        v = y - x
+                        out.append(x + v * min(1.0, 0.01 / max(float(np.linalg.norm(v)), 1e-9)))
+            out.append(Q[i + 1])
+        if len(out) != len(Q):
+            from . import point_connection as PC
+            jt['pts'] = D._r(np.asarray(out))
+            PC.remap(jt, Q, np.asarray(jt['pts'], float))     # marks held by vertex number (detached ends ...)
+
+
+def _crossing(a, b, P):
+    """Where segment a-b crosses the polyline P (the first crossing from a), or None."""
+    best = None
+    for k in range(len(P) - 1):
+        c, d = P[k], P[k + 1]
+        r, s2 = b - a, d - c
+        den = r[0] * s2[1] - r[1] * s2[0]
+        if abs(den) < 1e-12:
+            continue
+        t = ((c[0] - a[0]) * s2[1] - (c[1] - a[1]) * s2[0]) / den
+        u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den
+        if -1e-9 <= t <= 1 + 1e-9 and -1e-9 <= u <= 1 + 1e-9 and (best is None or t < best[0]):
+            best = (t, a + t * r)
+    return None if best is None else best[1]
+
+
 def _spread_one(spec, name, line_id, amount, mode, hinge, side, keep=None):
     if seams_on_line(spec, name, line_id):
         raise ValueError(rpt("the line is sewn: cut along a line that is not part of a seam"))
@@ -134,6 +183,9 @@ def _spread_one(spec, name, line_id, amount, mode, hinge, side, keep=None):
     fwd = max(motions, key=lambda m: opened_area(m[0]))[0]         # opens: the area grows
     # move the part: outline edges (rigid), internal lines (by point; the grain line whole or not at all), anchor
     moved_lines = 0
+    _split_at_slash(spec, pc, line_id, P, region, _arc_pts(pc, moving))
+    held = D.sides_held(spec, [(name, jt['id']) for jt in pc.get('internals', []) if jt['id'] != line_id])
+    held.__enter__()                                # stretches on a line moved in part keep their vertices (3a)
     for jt in pc.get('internals', []):
         if jt['id'] == line_id:
             continue
@@ -156,6 +208,7 @@ def _spread_one(spec, name, line_id, amount, mode, hinge, side, keep=None):
             Q[inside] = fwd(Q[inside])
             jt['pts'] = D._r(Q)
             moved_lines += 1
+    held.__exit__(None, None, None)
     pl = spec.get('placement', {}).get(name)
     if pl and 'anchor' in pl and DT._inside(region, pl['anchor'])[0]:
         pl['anchor'] = D._r(fwd(pl['anchor']))[0]
@@ -193,6 +246,10 @@ def _spread_one(spec, name, line_id, amount, mode, hinge, side, keep=None):
 
 def spread(spec, name, line_id, amount, mode='hinge', hinge='start', side='auto', twins=True):
     """Apply the complete mirrored edit atomically; a later refusal changes nothing."""
+    from . import clones as CL
+    why = CL.refuse(spec, name, rpt("Slash and Spread"))
+    if why:
+        raise ValueError(why)
     planned = copy.deepcopy(spec)
     # a line from the center line to the outline and its mirror image: one cut from outline to outline
     line_id = D.join_axis_halves(planned, name, line_id, twins=twins)

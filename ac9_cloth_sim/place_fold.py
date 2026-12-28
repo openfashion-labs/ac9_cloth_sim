@@ -322,7 +322,7 @@ def _effective(context, spec):
 
 def _cache_scalars(context, ob):
     """The mesh size and the placed object as made (not its shape, read again on each use)."""
-    return (float(context.scene.ac9_cloth_sim.mesh_size), ob.name, len(ob.data.vertices), ob.get(PLV.KEY_PROP),
+    return (float(context.scene.ac9_cloth_sim.sim_mm), ob.name, len(ob.data.vertices), ob.get(PLV.KEY_PROP),
             bool(PLV.has_edits(ob)), bool(ob.get(PLV.LAID_PROP)))
 
 
@@ -410,7 +410,7 @@ def seam_sides(context, spec, sm, piece, *, preparation=None):
     if ob.get(PLV.LAID_PROP):
         return None, tx("{0} was laid on its edge (Band on Edge): Back to Placed Shape first", piece)
     try:
-        res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+        res = D.prepare(context, context.scene.ac9_cloth_sim.sim_mm, shapes_only=True, placed_only=True, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
         return None, str(exc)
@@ -533,7 +533,7 @@ def sides(context, spec, piece, line, prepared=None, *, preparation=None):
     if ob.get(PLV.LAID_PROP):
         return None, tx("{0} was laid on its edge (Band on Edge): Back to Placed Shape first", piece)
     try:
-        res = prepared if prepared is not None else D.prepare(context, context.scene.ac9_cloth_sim.mesh_size,
+        res = prepared if prepared is not None else D.prepare(context, context.scene.ac9_cloth_sim.sim_mm,
                                                              shapes_only=True, placed_only=True, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
@@ -1249,7 +1249,7 @@ def _with_placed(context, spec, piece=None, *, preparation=None):
             from . import placement as PL
             return PL.give_shape(context, spec, [piece], preparation=preparation)[0]
         try:
-            res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+            res = D.prepare(context, context.scene.ac9_cloth_sim.sim_mm, shapes_only=True, placed_only=True, preparation=preparation)
         except ValueError:
             PB.cancel(preparation)
             return spec
@@ -1472,7 +1472,7 @@ def draw_why(layout, context, piece, line):
         return
     col = layout.column(align=True)
     for k, t in enumerate(textwrap.wrap(why, 34)):
-        col.label(text=t, icon='INFO' if k == 0 else 'BLANK1')
+        col.label(translate=False, text=t, icon='INFO' if k == 0 else 'BLANK1')
 
 
 CLASSES = ()

@@ -12,6 +12,22 @@ from ac9_cloth_sim.core import draft as D,spec as S
 
 
 class ParameterPreviews(unittest.TestCase):
+    def test_array_preview_matches_the_final_layout_and_only_marks_removed_members(self):
+        from ac9_cloth_sim.core import arrays as AR
+        sp, _ = self.fixture('array')
+        made, _ = AR.make(sp, 'Panel', (4, 1), ((150, 0), (0, 0)))
+        ST.text(bpy.context).clear()
+        ST.text(bpy.context).write(S.dumps(sp))
+        ST.invalidate()
+        cls = T.AC9_OT_SimArraySettings
+        op = self.probe(cls, creating=False, _before=sp, piece=made[-1], count=3, rows=1,
+                        step=(180, 0), row_step=(0, 0))
+        op._result = MethodType(cls._result, op)
+        expected = op._result(sp)[0]
+        self.check_preview(op, expected)
+        self.assertEqual(op._reference, 'Panel')
+        self.assertEqual(op._removed_preview, [made[-1]])
+
     def test_preview_and_apply_share_boundary_validation_without_mutation(self):
         from ac9_cloth_sim import draft_tool as T
         cls=T.AC9_OT_SimParallelLine

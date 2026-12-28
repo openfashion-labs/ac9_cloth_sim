@@ -92,7 +92,7 @@ class RendezvousTests(unittest.TestCase):
             reap_retired=lambda:None,_gpu_free_mb=lambda:10000,_PRELOAD={},
             _SESSION_FOREGROUND=False,_SESSION_WARM_FAILURE=None,_SESSION_PRELOAD_OBSERVED=None,STANDBY_IDLE_S=900,
             STANDBY_MIN_FREE_MB=1024,time=time,json=__import__('json'),
-            _session_snapshot=lambda ctx:{'scene':1},_prepared_automatic=lambda ctx:None)
+            _session_snapshot=lambda ctx:{'scene':1},_prepared_automatic=lambda ctx:None,SESSION_ACQUIRE_WAIT_S=1.0)
         exec(compile(ast.Module(body=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in names],
                                 type_ignores=[]),'<actual dress acquisition>','exec'),self.scope)
         def end():
@@ -124,6 +124,28 @@ class RendezvousTests(unittest.TestCase):
             self.assertIsNone(get());self.assertEqual(len(spawns),1)
             release.set();session=self.poll(get)
             self.assertIs(session,spawns[0]);self.assertEqual(len(spawns),1)
+    def test_a_running_session_is_handed_to_the_press_at_once(self):
+        # the lease of a session already running is waited for in the press, not at the operator's next timer tick
+        session=NS(lease=None)
+        self.scope['_LIVE_SESSION']=session
+        with patch.object(C,'acquire',return_value=dict(state='reused',session=session,owned=False)) as acquire:
+            self.assertIs(self.scope['_session_get']('python',{},'actual'),session)
+        acquire.assert_called_once()
+    def test_a_slow_lease_is_waited_for_only_so_long(self):
+        session=NS(lease=None);release=threading.Event()
+        self.scope['_LIVE_SESSION']=session
+        def slow(*a):release.wait(3);return dict(state='reused',session=session,owned=False)
+        with patch.object(C,'acquire',side_effect=slow):
+            t=time.monotonic();self.assertIsNone(self.scope['_session_get']('python',{},'actual'))
+            self.assertLess(time.monotonic()-t,2.0);release.set()
+    def test_no_wait_while_the_last_job_holds_the_lease(self):
+        # the lease is not free in 0.1 s while a job runs: the press does not stop the window each timer tick
+        session=NS(lease=NS(poll=lambda:None))
+        self.scope['_LIVE_SESSION']=session;release=threading.Event()
+        def held(*a):release.wait(2);return dict(state='reused',session=session,owned=False)
+        with patch.object(C,'acquire',side_effect=held):
+            t=time.monotonic();self.assertIsNone(self.scope['_session_get']('python',{},'actual'))
+            self.assertLess(time.monotonic()-t,0.5);release.set()
     def test_cancelled_acquisition_fences_other_spawn_routes_until_disposal(self):
         entered=threading.Event();release=threading.Event();resource=Resource()
         def factory():entered.set();release.wait(2);return dict(session=resource,owned=True)

@@ -76,6 +76,8 @@ def documented_default(lang, prop):
     if word is None:
         return 'no default'
     w = word.group(1)
+    if re.fullmatch(r'[+-]?\d+(?:\.\d+)?', w):
+        return float(w) if '.' in w else int(w)
     return DEFAULT_WORDS.get(w, w.upper())
 
 

@@ -13,7 +13,7 @@ Ctrl+wheel tilts it forward / back (Shift: by 1 deg).
 """
 from . import messages as MSG
 import math
-from .i18n import CTX, rpt, tx
+from .i18n import CTX, rpt, tip, tx
 from . import units as U
 
 import bpy
@@ -308,6 +308,12 @@ class AC9_OT_MeasureDelete(bpy.types.Operator):
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
+    def description(cls, context, props):
+        if sel(context).startswith('item:'):
+            return tip("Put the selected measured line back where Measure Body places it")
+        return tip("Delete the selected tape or pattern length")
+
+    @classmethod
     def poll(cls, context):
         if selected(context) is None:
             cls.poll_message_set(tx("Select a measurement first"))
@@ -516,7 +522,7 @@ def draw_tool_tab(layout, context):
     col.use_property_split = True
     col.use_property_decorate = False
     if kind == 'item':
-        col.label(text=tx(MT.LABEL.get(name, name)), icon='DRIVER_DISTANCE')
+        col.label(text=MT.label_of(name), translate=False, icon='DRIVER_DISTANCE')
         col.label(text=tx("{0} (Measure Body)", tx(KINDS.get(rec['kind'], rec['kind']))))
         col.label(text_ctxt=CTX, text=MT._len(rec['value']))
         if ME.HELP.get(name):
@@ -568,7 +574,7 @@ def draw_list(layout, context):
     spec, outlines = store.get(context)
     cur = sel(context)
     col = layout.column(align=True)
-    rows = [(f"item:{k}", MT.LABEL.get(k, k), it['value'], 'DRIVER_DISTANCE') for k, it in data.get('items', {}).items()]
+    rows = [(f"item:{k}", tx(MT.LABEL[k]) if k in MT.LABEL else k, it['value'], 'DRIVER_DISTANCE') for k, it in data.get('items', {}).items()]
     rows += [(f"tape:{t['name']}", t['name'], tape_value(t),
               'MESH_CIRCLE' if t['kind'] == 'around' else ('IPO_LINEAR' if t['kind'] == 'straight' else 'CURVE_PATH'))
              for t in data.get('tapes', [])]

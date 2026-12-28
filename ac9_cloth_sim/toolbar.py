@@ -483,6 +483,9 @@ def pick_garment_piece(context, g, name, extend=False):
 def hint(context, event, tool, kind):
     """Show (or clear) the note by the cursor for `tool` over `kind`. Returns True when the tool works there."""
     ok = kind in WORKS[tool][2]
+    if tool == 'DRAW_PIECE' and kind == 'NONE':
+        from . import draft_tool as DT
+        ok = DT.first_piece_view(context)
     text = None if ok else tx("{0} works on {1}, not on {2}", tx(NAMES[tool]), tx(WORKS[tool][1]), tx(KIND_TEXT[kind]))
     from . import work_mode
     if kind == 'NONE' or work_mode.quiet_notes(context):
@@ -980,8 +983,6 @@ class AC9_OT_SimToolClick(bpy.types.Operator):
                 flash(context, event, "Edit Measure: measure the body first (Measure Body)")
                 return {'CANCELLED'}
         elif t in ('DRAW_PIECE', 'DRAW_LINE'):
-            if store.get(context)[0] is None and t == 'DRAW_PIECE':
-                bpy.ops.ac9_cloth_sim.new_pattern()
             r = _call("ac9_cloth_sim." + t.lower(), event)
         elif t in ('RECT', 'ELLIPSE', 'IRECT', 'IELLIPSE'):
             from . import shape_tool as ST
@@ -1447,9 +1448,9 @@ class AC9_WT_Place(bpy.types.WorkSpaceTool):
     bl_context_mode = 'OBJECT'
     bl_idname = "ac9_cloth_sim.place_tool"
     bl_label = "3D Placement"
-    bl_description = ("Click a piece to select it (Shift: more; on nothing: deselect). Drag from a guide, a surface, the "
-                      "dressed garment or the ground (only while no avatar is shown) to place the selected pieces "
-                      "there, release to keep; drag a placed "
+    bl_description = ("Click a piece to select it (Shift: more; on nothing: deselect), then click where it goes: a "
+                      "guide, a surface, the dressed garment or the ground (only while no avatar is shown). Press and "
+                      "drag there to adjust the place, release to keep; drag a placed "
                       "piece to slide it round its guide. Pieces on the dressed garment are not placed again: Back to "
                       "Adjusted Shape first")
     bl_icon = _IC.tool_icon(bl_idname)

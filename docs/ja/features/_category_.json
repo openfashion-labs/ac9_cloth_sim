@@ -1,5 +1,41 @@
 {
-  "label": "目的別の使い方",
+  "label": "流れと画面",
   "position": 6,
-  "collapsed": false
+  "collapsed": false,
+  "customProps": {
+    "groups": [
+      {
+        "label": "流れと画面",
+        "from": "features/flow"
+      },
+      {
+        "label": "型紙",
+        "from": "features/setup"
+      },
+      {
+        "label": "ボディと 3D 配置",
+        "from": "features/body-and-guides"
+      },
+      {
+        "label": "シミュレーション",
+        "from": "features/run"
+      },
+      {
+        "label": "仕上げ",
+        "from": "features/appearance"
+      },
+      {
+        "label": "アイテムとプリセット",
+        "from": "features/items"
+      }
+    ],
+    "reference": {
+      "label": "リファレンス",
+      "pages": [
+        "saving",
+        "preferences",
+        "glossary"
+      ]
+    }
+  }
 }

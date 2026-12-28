@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430">
+<rect width="1200" height="430" fill="white"/>
+<rect x="20" y="20" width="1160" height="390" rx="10" fill="#F7FAFB" stroke="#293A45" stroke-width="3"/>
+<text x="45" y="64" font-family="Meiryo,sans-serif" font-size="30" fill="#293A45">型紙</text>
+<text x="130" y="64" font-family="Meiryo,sans-serif" font-size="21" fill="#71808A">シーンに 1 つ</text>
+<rect x="45" y="90" width="645" height="295" rx="8" fill="#EAF2F6" stroke="#246B91" stroke-width="3"/>
+<text x="67" y="132" font-family="Meiryo,sans-serif" font-size="25" fill="#246B91">AC9 アイテム：トップス</text>
+<polygon transform="translate(98,165) scale(1.1)" points="0,20 25,0 40,14 60,14 75,0 100,20 90,55 90,130 10,130 10,55" fill="white" stroke="#293A45" stroke-width="2.5"/>
+<text x="152" y="352" text-anchor="middle" font-family="Meiryo,sans-serif" font-size="22" fill="#293A45">前身頃</text>
+<polygon transform="translate(312,165) scale(1.1)" points="0,20 25,0 40,6 60,6 75,0 100,20 90,55 90,130 10,130 10,55" fill="white" stroke="#293A45" stroke-width="2.5"/>
+<text x="368" y="352" text-anchor="middle" font-family="Meiryo,sans-serif" font-size="22" fill="#293A45">後ろ身頃</text>
+<polygon transform="translate(528,165) scale(1.1)" points="0,45 25,8 50,0 75,8 100,45 88,110 12,110" fill="white" stroke="#293A45" stroke-width="2.5"/>
+<text x="582" y="352" text-anchor="middle" font-family="Meiryo,sans-serif" font-size="22" fill="#293A45">袖</text>
+<rect x="715" y="90" width="440" height="295" rx="8" fill="#EAF2F6" stroke="#246B91" stroke-width="3"/>
+<text x="737" y="132" font-family="Meiryo,sans-serif" font-size="25" fill="#246B91">AC9 アイテム：パンツ</text>
+<polygon transform="translate(770,165) scale(1.1)" points="10,0 85,0 100,45 85,130 20,130" fill="white" stroke="#293A45" stroke-width="2.5"/>
+<text x="825" y="352" text-anchor="middle" font-family="Meiryo,sans-serif" font-size="22" fill="#293A45">前パンツ</text>
+<polygon transform="translate(990,165) scale(1.1)" points="15,0 90,0 80,130 15,130 0,45" fill="white" stroke="#293A45" stroke-width="2.5"/>
+<text x="1045" y="352" text-anchor="middle" font-family="Meiryo,sans-serif" font-size="22" fill="#293A45">後ろパンツ</text>
+</svg>

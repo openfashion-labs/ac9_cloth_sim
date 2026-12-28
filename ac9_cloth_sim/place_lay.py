@@ -27,7 +27,6 @@ import bpy
 import numpy as np
 
 from . import placed_view as PLV
-from . import units as U
 from . import store
 from .i18n import tx
 
@@ -52,6 +51,8 @@ def _run(context, arrays):
     py = D.newton_python(context)
     if py is None:
         raise MSG.error(RuntimeError, "No solver Python: set it in the add-on's preferences")
+    reason = runtime.engine_conflict(py)
+    if reason:raise MSG.error(RuntimeError, reason)
     env = dict(os.environ)
     if os.path.normcase(py) == os.path.normcase(sys.executable):
         env['PYTHONPATH'] = os.pathsep.join((D.solver_path() or []) + [x for x in [env.get('PYTHONPATH')] if x])
@@ -67,10 +68,9 @@ def _run(context, arrays):
 
 
 def band_why(spec, piece):
-    """Why `piece` is not a band to lay (None when it is): Simulate's lay's shape conditions (core/lay.py 2 and the
-    length against the width of 3) without its width limit, the user picking the piece. A panel laid on one edge
-    collapsed (the user's 455 x 311 mm rectangle sewn to three pieces, 10/22: 1243 triangles of no area, the solver
-    stopped on them)."""
+    """Why `piece` cannot be laid on its edge (None when it can): Simulate's lay's condition 2 (core/lay.py), sewn along
+    one side. Its length against its width is not asked (user 2026-11-02: no rule by a piece's proportions); a panel
+    that would collapse (455 x 311 mm sewn to three pieces: 1243 triangles of no area) is refused by _squashed."""
     from .core import lay as CL
     from .core import roles as RO
     try:
@@ -80,10 +80,7 @@ def band_why(spec, piece):
     if f is None or not f['sewn']:
         return tx("{0} is not sewn to another piece", piece)
     long_x = f['w'] >= f['h']
-    short, long_ = min(f['w'], f['h']), max(f['w'], f['h'])
-    if long_ < 4.0 * short:
-        return tx("{0} is not a narrow band ({1} x {2}): Band on Edge lays bands (a rib); "
-                  "Part to Seam carries a part", piece, U.fmt(bpy.context, long_), U.fmt(bpy.context, short))
+    short = min(f['w'], f['h'])
     sides = [P for y_ in f['sewn'] for P in f['sides'].get(y_, [])]
     c = 1 if long_x else 0
     if sides and (max(float(np.max(np.asarray(P)[:, c])) for P in sides)
@@ -209,7 +206,7 @@ class AC9_OT_SimLayOnEdge(bpy.types.Operator):
         from . import dress as D
         from . import placement as PL
         if D.AC9_OT_SimDress.running():
-            cls.poll_message_set(tx("Not while a simulation runs"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         # why it is grey, on the button's tooltip (user 2026-10-22: could not tell why it could not be pressed)
         sel = PL.selected_pieces(context)
@@ -225,7 +222,7 @@ class AC9_OT_SimLayOnEdge(bpy.types.Operator):
             return False
         # not placed: placed by the pieces it is sewn to when they are (user 2026-10-22)
         if not any(n in spec['placement'] or PS.sewn_to_placed(spec, n) for n in sel):
-            cls.poll_message_set(tx("The selected piece is not placed: Place it first"))
+            cls.poll_message_set(tx("Works on a piece placed in 3D: place it first"))
             return False
         return True
 

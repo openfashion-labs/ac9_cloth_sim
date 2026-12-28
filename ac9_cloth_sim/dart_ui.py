@@ -115,7 +115,10 @@ class AC9_OT_SimAddDart(bpy.types.Operator):
         if not why:
             try:cut=self._make(store.get(context)[0])[4]
             except (ValueError,StopIteration):cut=None
-            if cut:col.label(text_ctxt=CTX,text=rpt('Too long for the piece: {0} mm',round(cut)),icon='INFO')
+            if cut:
+                details = getattr(layout, 'details', None)
+                notes = details() if details is not None else col
+                notes.label(text_ctxt=CTX,text=rpt('Too long for the piece: {0} mm',round(cut)),icon='INFO')
 
     def _make(self, spec):
         """(the copy with the dart, pieces changed, darts made, marks moved, the length used when it was cut down
@@ -167,8 +170,16 @@ class AC9_OT_SimAddDart(bpy.types.Operator):
         self.report({'INFO'}, MSG.message("Dart {0} on {1}", out[self.piece], self.piece)
                     + (MSG.message(" ({0} mark(s) moved off its mouth)", moved) if moved else "")
                     + (MSG.message("; length cut to {0} mm to fit the piece", round(cut)) if cut else "")
+                    + _untrued(sp, out, self.true_mouth)
                     + (MSG.message("; {0}", msg) if msg else ""))
         return {'FINISHED'}
+
+
+def _untrued(spec, out, asked):
+    """The end of a report line: the pieces whose dart's mouth was to be trued and could not be, or ''."""
+    left = DT.untrued(spec, out) if asked else []
+    return MSG.message("; {0}", MSG.message("The dart's mouth on {0} was not trued: adjust its corners by hand",
+                                            MSG.join(', ', left))) if left else ""
 
 
 class AC9_OT_SimMoveDart(bpy.types.Operator):
@@ -362,7 +373,7 @@ class AC9_OT_SimMoveDart(bpy.types.Operator):
         _select_seam(context, out[self.piece])
         how = "slid along its line" if side == 'shift' else MSG.message("{0} side turned", side) + (
             MSG.message(", {0} internal line(s) with it", turned) if turned else "")
-        self.report({'INFO'}, MSG.message("Dart moved ({0})", how) + (MSG.message("; {0}", msg) if msg else ""))
+        self.report({'INFO'}, MSG.message("Dart moved ({0})", how) + _untrued(sp, out, self.true_mouth) + (MSG.message("; {0}", msg) if msg else ""))
         return {'FINISHED'}
 
 

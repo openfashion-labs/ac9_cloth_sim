@@ -272,7 +272,7 @@ SEW_RAMP_FRAMES = 60              # Ordinary sewing from the current shape (user
 # relax_frames must raise it too, tests/test_live_sew_first.py checks it). The scene switch "Freeze Garment While
 # Sewing" turns it off (dress.py): both sides then pull. Weighing the sewn pieces 10x instead still let the garment
 # rise and wrinkle on still test garments.
-LIVE_SEW_FIRST = {'gap_max_mm': 3.0, 'zero_v': True, 'relax_frames': 24, 'quiet_mm': 0.05, 'hyst_after': 600,
+LIVE_SEW_FIRST = {'gap_max_mm': 3.0, 'start_gap_mm': 5.0, 'zero_v': True, 'relax_frames': 24, 'quiet_mm': 0.05, 'hyst_after': 600,
                   'max_frames': 600, 'hold': True, 'hold_stall': 60}
 # The stitches slow to a stop as they arrive instead of all meeting at full speed (solver stitch_ramp_shape): only
 # where the sewing runs with gravity from the current shape -- Live and Continue's gravity stage. The no-gravity
@@ -284,15 +284,23 @@ SEW_RAMP_SHAPE = 'ease_out'
 # frames, then the ordinary Live. A Live going on from a sewn garment runs without it (sewing_only). On a test coat
 # whose sleeves crossed each other and the bodice at the start: 714 crossing edges -> 25-51 at frame 300 (391-423
 # without), 300 frames 21.7-22.9 s against 22.8-23.0 s (no measurable cost); freed all the way it ends at 57-110 (the freed cloth makes new crossings at the seams).
-LIVE_UNTANGLE = {'rings': 2, 'seams': True, 'idle': 3, 'flat': 3, 'max_frames': 30, 'sewing_only': True}
+LIVE_UNTANGLE = {'rings': 2, 'seams': True, 'idle': 3, 'flat': 3, 'max_frames': 30, 'sewing_only': True, 'gap_mm': 5.0}
+# "Sewn at the start" (start_gap_mm / gap_mm 5, 2026-12-21; the closing line gap_max_mm stays 3): a garment carried to
+# another particle distance starts with its widest stitch 3.1-3.3 mm apart; under 3 it went back to sewing (no gravity,
+# zero velocity) and the recovery, and both made crossings in the first 10 frames (12 -> 6 mm: 175-232 crossing edges
+# against 5 with 5 mm, experiments/claude_start_resume_2026-12-20, Fable DESIGN_fable_draft_product P1). A garment
+# placed apart (5 mm and more) starts as before.
 LIVE_DEEP_PUSH = {'cap_mm': 5, 'with_free': True}
 
 
-def live_params(spec, names, gravity, active_pieces=None):
+
+def live_params(spec, names, gravity, active_pieces=None, last=None):
     """What a Live stage takes while it runs (user 2026-10-23, solver live_params): the spec's values the person can
     change then -- the folds' angles (fold lines' and, user 2026-11-22, seams'), the seams switched off, the pieces held (Freeze), the whole-piece elastics --
     and gravity on / off. The add-on writes it to the job's params.json whenever it changes; the solver eases each
-    change in. Changed in the spec, so they stay as the pieces' settings after the run."""
+    change in. Changed in the spec, so they stay as the pieces' settings after the run. last: the values sent
+    before; an End Taper the pattern cannot take then keeps the one sent with its folds' angles (the solver refuses a
+    taper of another angle and stops), and everything else goes on (it stopped the gravity, Freeze and the folds too). Without it such a taper raises ValueError."""
     from . import elastic as EL
     held = [p['name'] for p in spec['pieces'] if p['name'] in names
             and (p.get('frozen') or S.piece_state(p) == 'freeze')]
@@ -312,7 +320,14 @@ def live_params(spec, names, gravity, active_pieces=None):
     set_ = {f.get('seam'): f.get('turn') for f in spec.get('folds', []) if f.get('seam') is not None}
     result['seam_turn'] = {str(sm['id']): t for sm, _deg, t in sf if set_.get(sm['id']) == t}
     from .fold_reference import terminal_field
-    result['fold_terminal']=terminal_field(spec,active_pieces if active_pieces is not None else names)
+    try:
+        result['fold_terminal']=terminal_field(spec,active_pieces if active_pieces is not None else names)
+    except ValueError:
+        if last is None:
+            raise
+        result['fold_terminal']=json.loads(json.dumps(last.get('fold_terminal')))
+        for key,line in ((result['fold_terminal'] or {}).get('lines') or {}).items():
+            result['fold'][key]=line['deg']
     return result
 
 
@@ -335,11 +350,11 @@ def continue_stages(spec, names, pattern_path, crop, new=(), live=False):
     # a seam switched on since, or a piece added since (an accessory, the front closure: the usual way of sewing them
     # on by hand after the body has settled) starts apart: close it over the ordinary sewing ramp
     if live:
-        return 'live', [("live (until stopped)",
-                         dict(base, frames=LIVE_FRAMES, live=True, active_pieces=names, frozen_pieces=fz,
-                              stitch_ramp_frames=SEW_RAMP_FRAMES, stitch_ramp_shape=SEW_RAMP_SHAPE, live_every=2,
-                              sew_first=dict(LIVE_SEW_FIRST), untangle_free=dict(LIVE_UNTANGLE),
-                              deep_push=dict(LIVE_DEEP_PUSH)))]
+        cfg = dict(base, frames=LIVE_FRAMES, live=True, active_pieces=names, frozen_pieces=fz,
+                   stitch_ramp_frames=SEW_RAMP_FRAMES, stitch_ramp_shape=SEW_RAMP_SHAPE, live_every=2,
+                   sew_first=dict(LIVE_SEW_FIRST), untangle_free=dict(LIVE_UNTANGLE),
+                   deep_push=dict(LIVE_DEEP_PUSH))
+        return 'live', [("live (until stopped)", cfg)]
     # Pieces added since are sewn on without gravity first, as a first Dress sews (user 2026-11-04): under gravity a
     # whole garment added over another (a jacket over a shirt, its shoulders 160-205 mm apart on the placement
     # cylinder) fell 14 mm while the ramp was weak and was then reeled in through the inner garment (21 cloth edges

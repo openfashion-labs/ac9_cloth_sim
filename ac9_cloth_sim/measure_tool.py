@@ -437,7 +437,7 @@ class AC9_OT_MeasureBody(bpy.types.Operator):
             cls.poll_message_set(tx("Choose the body first (Body)"))
             return False
         if ob.type != 'MESH':
-            cls.poll_message_set(tx("The body is not a mesh"))
+            cls.poll_message_set(tx("The body is not a mesh: choose a mesh (Body)"))
             return False
         return True
 
@@ -649,7 +649,7 @@ class AC9_OT_MeasureMoveLevel(bpy.types.Operator):
             self.data.setdefault('offsets', {})[k] = round(off, 1)
             res, _ = measure_body(context, self.ob, self.data, self.cache, only=self._only(k))
             v = res.get(k)
-            context.area.header_text_set(tx("{0}: {1}, moved {2}   release: keep   Esc / right-click: put back", tx(LABEL.get(k, k)), _len(v['value'] if v else None), units.fmt(context, off, signed=True, body=True)))
+            context.area.header_text_set(tx("{0}: {1}, moved {2}   release: keep   Esc / right-click: put back", label_of(k), _len(v['value'] if v else None), units.fmt(context, off, signed=True, body=True)))
             return {'RUNNING_MODAL'}
         if event.type == 'LEFTMOUSE' and event.value == 'PRESS':
             hot = _ui['hot'] or ''
@@ -1315,18 +1315,24 @@ class AC9_PT_SimMeasure(bpy.types.Panel):
         ob = props.body
         data = read(ob)
         items = data.get('items')
-        if not items:
-            if ob is None:                  # with a body picked the button right above says it
-                layout.label(text_ctxt=CTX, text="Pick the body, then Measure Body", icon='INFO')
-            return
-        # the measuring tools (the toolbar's Edit Measure group, user 2026-10-21)
+        if not items and ob is None:        # with a body picked the button right above says it
+            layout.label(text_ctxt=CTX, text="Pick the body, then Measure Body", icon='INFO')
+        # the measuring tools (the toolbar's Edit Measure group, user 2026-10-21): always there, grayed with the
+        # frame's info mark until the body is measured (rows by kind, docs/design/DESIGN_ui_rules_2026-12-17.md §1)
         box = layout.box()
         col = box.column(align=True)
         for pair in ((("move_level_tool", "Edit Measure"), ("measure_tool", "Around")),
                      (("tape_along_tool", "Along"), ("tape_straight_tool", "Straight"))):
             row = col.row(align=True)
+            sub = row.row(align=True)                   # grayed; the mark outside it, not grayed (user 2026-12-22)
+            sub.enabled = bool(items)
             for tid, text in pair:
-                TB.tool_button(row, context, "ac9_cloth_sim." + tid, text, 'NONE')
+                TB.tool_button(sub, context, "ac9_cloth_sim." + tid, text, 'NONE')
+            if not items and tid == "measure_tool":     # the first row's right end: why the frame is grayed
+                from . import tool_tab as TT_
+                TT_.info_mark(row, 'measure')
+        if not items:
+            return
         spec, _ = store.get(context)
         go = garment_object(context)
         gdat = read(go) if go is not None else {}
@@ -1339,7 +1345,7 @@ class AC9_PT_SimMeasure(bpy.types.Panel):
             head.label(text=tx(t))
         for k, it in items.items():
             a, r = _cols(col)
-            a.operator("ac9_cloth_sim.measure_highlight", text=tx(LABEL.get(k, k)), emboss=False,
+            a.operator("ac9_cloth_sim.measure_highlight", text=label_of(k), translate=False, emboss=False,
                        depress=mp.sel == 'item:' + k).key = k
             r.label(text_ctxt=CTX, text=_cm(it['value']))
             g = gi.get(k)
@@ -1387,7 +1393,7 @@ class AC9_PT_SimMeasureGarment(bpy.types.Panel):
             if not g['covered']:
                 continue
             a, r = _cols(col)
-            a.operator("ac9_cloth_sim.measure_set_target", text=tx(LABEL.get(k, k)), emboss=False).key = k
+            a.operator("ac9_cloth_sim.measure_set_target", text=label_of(k), translate=False, emboss=False).key = k
             tg = _target(spec, k)
             r.label(text_ctxt=CTX, text=_cm(g['value']))
             r.label(text=_cm(tg))
@@ -1395,7 +1401,7 @@ class AC9_PT_SimMeasureGarment(bpy.types.Panel):
         rows = _pattern_rows(spec, outlines)
         for row_, st, al, _, _ in rows:
             a, r = _cols(col)
-            a.operator("ac9_cloth_sim.measure_set_target", text=row_['name'], emboss=False).key = row_['name']
+            a.operator("ac9_cloth_sim.measure_set_target", text=row_['name'], translate=False, emboss=False).key = row_['name']
             v = al if al is not None else st
             tg = _target(spec, row_['name'])
             r.label(text=_cm(v))
@@ -1409,7 +1415,7 @@ class AC9_PT_SimMeasureGarment(bpy.types.Panel):
             sub = layout.column(align=True)
             for row_, st, al, _, _ in rows:
                 r = sub.row(align=True)
-                r.label(text_ctxt=CTX, text=row_['name'])
+                r.label(text=row_['name'], translate=False)
                 r.label(text_ctxt=CTX, text=tx("{0} straight", _cm(st)) if al is None else tx("{0} / {1}", _cm(st), _cm(al)))
                 r.operator("ac9_cloth_sim.measure_pattern_remove", text="", icon='X', emboss=False).name = row_['name']
             layout.label(text_ctxt=CTX, text="Length: straight / along the outline")
@@ -1483,7 +1489,7 @@ def _build(context):
             it = data.get('items', {}).get(k)
             if it is not None and len(W):
                 p = W[np.argmin(W[:, 1])] if g['closed'] else W[-1]
-                out['labels'].append((p, f"{tx(LABEL.get(k, k))}: {_cm(it['value'])}", 'WORLD', ob.name))
+                out['labels'].append((p, f"{label_of(k)}: {_cm(it['value'])}", 'WORLD', ob.name))
         tps = {t['name']: t for t in data.get('tapes', [])}
         for name, g in (geo.get('tapes', {}) if mp.show else {}).items():
             t = tps.get(name, {})
@@ -1649,3 +1655,9 @@ def unregister():
     del bpy.types.Scene.ac9_cloth_sim_measure
     for c in reversed(CLASSES):
         bpy.utils.unregister_class(c)
+
+
+def label_of(key):
+    """A measurement's name on screen; a key without a label is a name a person gave: as it is."""
+    return tx(LABEL[key]) if key in LABEL else key
+

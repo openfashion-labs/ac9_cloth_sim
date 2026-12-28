@@ -66,13 +66,96 @@ def remember(context, directory):
                           blend=bpy.data.filepath)
 
 
+def written_dir(context, suffix):
+    """A new folder for a result written on the main thread without a run (an edit carried to 3D): under the
+    recovery root (the Simulation Working Directory, else the system temp folder: fast, and kept after Blender
+    closes), never beside the .blend. Beside a .blend on a slow disk, one makedirs there held the screen 3.5-17 s
+    while the archive copied the last run to the same disk (a USB hard disk, 2026-12-20). The copy beside the .blend
+    is made afterwards on the archive's thread (finish_written)."""
+    root = _recovery_root(context)
+    W.PW.io_path(root).mkdir(parents=True, exist_ok=True)
+    d = root / (time.strftime('%Y%m%d_%H%M%S') + f'_{time.time_ns() % 10**9:09d}' + suffix)
+    W.PW.io_path(d).mkdir()                                  # refuses an existing folder
+    return str(d)
+
+
+def finish_written(context, obj, directory):
+    """A result folder written whole on the main thread (written_dir): sealed as a finished run is (finish), obj
+    pointed at it, and its copy beside the saved .blend queued on the archive's thread, as a run's result is."""
+    import uuid
+    source = str(Path(directory).resolve())
+    token = uuid.uuid4().hex
+    target = (str(Path(bpy.data.filepath).parent / 'AC9_ClothSim_jobs' / Path(source).name)
+              if bpy.data.filepath else None)
+    lease = dict(job=source, writer_released=True, gui_complete=True, token=token)
+    W._write(Path(source) / W.PLAN, dict(version=1, generation=token, working=source, recovery=source,
+                                         target=target, blend=bpy.data.filepath))
+    generation = W.seal_finished(source, lease)
+    # its own receipt, as archive_finished leaves on a run's recovery copy: what resume() checks (saved_generation)
+    # to copy it beside the .blend again when the .blend was saved before that copy was made
+    # the inventory seal_finished has just written (nothing written since but the seal, which it leaves out): not
+    # hashed a second time on the screen's wait
+    import json
+    try:
+        files = json.loads(W.PW.io_path(Path(source) / W.SEAL).read_text(encoding='utf8'))['files']
+    except (OSError, ValueError, KeyError):
+        files = W._inventory(source)
+    W._write(Path(source) / W.RECEIPT, dict(version=1, token=uuid.uuid4().hex, source=source, target=source,
+                                            generation=generation, source_files=files, saved_files=files))
+    obj['ac9_job'] = source                  # resolved: collect matches it as a string to adopt the copy
+    obj['ac9_job_recovery'] = source
+    obj['ac9_job_generation'] = generation
+    if target:
+        _submit(source, target, obj, generation)
+    mark('archive_written_queued', job=source, target=target)
+    return source
+
+
+def local_copy(obj):
+    """The kept copy (the recovery folder) of the result obj reads, or None: the same result as its copy beside the
+    .blend, to read from on the main thread. Beside a .blend on a USB hard disk that had gone to sleep, closing a file
+    just read there held the screen for 9.3 s (2026-12-25). Whole and of the result's generation, else None; the
+    folder beside the .blend is not touched."""
+    import json
+    current, kept, generation = (obj.get(k) for k in ('ac9_job', 'ac9_job_recovery', 'ac9_job_generation'))
+    if not all(isinstance(v, str) and v for v in (current, kept, generation)):
+        return None
+    kept = _absolute_reference(obj, kept)
+    if os.path.basename(os.path.normpath(kept)) != os.path.basename(os.path.normpath(current)):
+        return None                                  # the garment shows another result than the kept one
+    folder = Path(kept)
+    try:
+        if any(not W.PW.io_path(folder / name).is_file() for name in W.REQUIRED):
+            return None                              # deleted, or being deleted (old_runs.sweep: the arrays first)
+        seal = json.loads(W.PW.io_path(folder / W.SEAL).read_text(encoding='utf8'))
+    except (OSError, ValueError):
+        return None
+    return kept if isinstance(seal, dict) and seal.get('token') == generation else None
+
+
 def recovery_path(directory):
     return _TARGETS.get(str(Path(directory).resolve()), {}).get('recovery')
 
 
+# folders another process reads now (Build Ahead's preparation reads the result it goes on from): kept by the
+# clean-up until released. The copy beside the .blend ends while a preparation runs, and the clean-up deleted the
+# recovery copy it was reading 40 ms later (Fable review 2026-12-20)
+_READERS = {}
+
+
+def hold_reader(owner, path):
+    if path:
+        _READERS[id(owner)] = str(path)
+
+
+def release_reader(owner):
+    _READERS.pop(id(owner), None)
+
+
 def busy_paths():
-    """The folders a Live result's copy is being made from or to now (never deleted by the clean-up)."""
-    out = set()
+    """The folders a Live result's copy is being made from or to now, or another process reads (never deleted by
+    the clean-up)."""
+    out = set(_READERS.values())
     for plan in _TARGETS.values():
         out |= {p for p in (plan.get('working'), plan.get('recovery'), plan.get('target')) if p}
     for (recovery, _generation), target in _DEFERRED_EXPORTS.items():

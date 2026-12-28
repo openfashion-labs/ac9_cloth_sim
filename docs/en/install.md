@@ -25,7 +25,7 @@ sidebar_position: 2
 
 After installing the main add-on, open AC9 Cloth Sim under Preferences > Add-ons and press **Install Runtime**. This installs the compatible physics engine from the main add-on's repository.
 
-While the installed engine is being checked, you can close Preferences and begin creating patterns and placing pieces. With simulation fast startup enabled, initial compute preparation follows the check. A blue initial-preparation message and elapsed time appear in the pattern and 3D views, and Simulate is unavailable until preparation finishes. The blue message then disappears and the usual Simulate controls become available again.
+While the installed engine is being checked, you can close Preferences and begin creating patterns and placing pieces. With **Fast Simulation Start** enabled, initial compute preparation follows the check. A blue initial-preparation message and elapsed time appear in the pattern and 3D views, and Simulate is unavailable until preparation finishes. The blue message then disappears and the usual Simulate controls become available again.
 
 ### Install manually from a ZIP
 
@@ -35,42 +35,42 @@ While the installed engine is being checked, you can close Preferences and begin
 4. Choose **Install from Disk…** from the **∨** menu at the top right, select the ZIP, and install it.
 5. Check that **AC9 Cloth Sim** is enabled.
 
+The all-in-one ZIP already includes the physics engine (Newton and Warp), and Blender installs it together with the add-on. This installation has no **Install Runtime** button and needs no further step. Leave **Newton Python** empty.
+
 ### After installation and updates
 
 - Press **N** in the 3D viewport and check for the **AC9 Cloth Sim** sidebar tab.
 - After updating, **quit Blender and start it again**; old modules may otherwise remain loaded. Restart if F3 Reload Scripts stalls too.
+- If you installed from the installation links, **New version available** appears at the top of the **AC9 Cloth Sim** tab when there is a newer version. **Update** opens the extensions list in Preferences. To check each time Blender starts, press **Check for Updates Automatically**, shown in the same place.
 - For Japanese, select Japanese under Preferences → Interface → Translation → Language. Some labels remain in English.
-- The first simulation takes time to prepare the GPU; the wait depends on the computer.
+- The first simulation takes time to prepare the GPU; the wait depends on your PC's specs.
+
+<a id="requirements-for-the-calculation"></a><a id="calculation-requirements"></a>
 
 ## System requirements and GPU verification
 
 - Windows 64-bit, Blender 5.2 (any 5.2.x), about 1 GB free disk space. Mac is not supported.
 - Blender 5.2.3 or later is recommended. In 5.2.0–5.2.2, a Blender bug can make "Update All" in Blender's Extensions remove the Runtime's physics engine files. AC9 Cloth Sim then restores them by itself and tells you when it is done (this takes a moment).
 - GPU programs have been checked to build for NVIDIA GeForce RTX 20, 30, 40 and 50 series. Actual hardware testing used RTX 50 series.
-- Non-RTX NVIDIA GPUs such as GTX 10 and 16 series, and non-NVIDIA GPUs, are outside the supported scope. Non-RTX operation is untested.
-- Use current drivers. An old driver triggers an update notice at simulation start; update through NVIDIA App or NVIDIA's official site.
+- Non-RTX NVIDIA GPUs such as GTX 10 and 16 series, and non-NVIDIA GPUs, are outside the scope of the regular package. Non-RTX operation is untested.
+- Linux and AMD GPUs are being tested with separate test ZIPs. The regular package does not work on them. If you can help test, see [Help test Linux and AMD GPUs](https://github.com/openfashion-labs/ac9_cloth_sim/issues/TBD).
+- Use current drivers. An old driver triggers an update notice at simulation start; update through NVIDIA App or NVIDIA's official site. If an unsupported-GPU message appears, follow it.
 - Check the GPU name in Task Manager → Performance → GPU.
 - This is alpha software; saved .blend files may not open in a later version.
+- Normally leave **Newton Python** empty in the add-on preferences. It is for developers who use a Python environment of their own.
 
-<a id="requirements-for-the-calculation"></a>
+## Repair and update Runtime {#runtime}
 
-## Calculation requirements
-
-**Normally leave Newton Python empty.** The Extensions installation uses the additional Runtime; the all-in-one ZIP uses its bundled components. Supplying a custom development Python environment is a separate operation.
-
-The target systems are Windows and NVIDIA GeForce RTX 20, 30, 40 and 50 series GPUs. Check the GPU in Windows Task Manager under **Performance > GPU**. Follow any driver-update or unsupported-GPU message shown during installation or startup.
-
-## Install, repair and update Runtime {#runtime}
+To install it for the first time, see [Install the physics engine](#runtime-install).
 
 | Situation | Action |
 |---|---|
-| Only the main add-on is installed through Extensions | Press Install Runtime in the add-on preferences to add the matching components |
 | Repair is requested | Restart Blender, then use Repair Runtime in the add-on preferences to restore missing files from installed components |
 | Repair fails | Keep the message and reinstall Runtime using the distribution's instructions. Do not manually delete shared Python-component folders |
 | Update the main add-on | Check for updates in Blender's extension manager for an Extensions installation; reinstall the new all-in-one ZIP for manual installation. Restart afterwards |
 | Update Runtime | Check the matching version in the distribution instructions. A main add-on update that uses the same Runtime does not require downloading it again |
 
-Initial preparation can take time. While status messages under AC9 Run are progressing, wait rather than repeatedly pressing Start. See the [settings reference](preferences.md) for Fast Simulation Start and working storage.
+Initial preparation can take time. While status messages under AC9 Run are progressing, wait rather than repeatedly pressing **Simulate**. See the [settings reference](preferences.md) for Fast Simulation Start and working storage.
 
 ### Stop using or uninstall the add-on {#uninstall}
 

@@ -39,6 +39,8 @@ class Carry(unittest.TestCase):
 
 TABLE = f"""# t
 
+全 3 行・{TV.LAST}が{U} 2
+
 | 印 | 名前 | 意味 | {TV.FIRST} | {TV.LAST} |
 |---|---|---|---|---|
 |  | `a` | {U} の説明 | {B} | {U} |
@@ -66,6 +68,7 @@ class Stamp(unittest.TestCase):
         text = open(self.path, encoding='utf-8').read()
         self.assertEqual(TV.versions_in(self.path), {B: 1, '0.7.0': 3, '0.6.0': 2})
         self.assertIn(f'{U} の説明', text)                 # a meaning holding the word is left alone
+        self.assertIn(f'全 3 行・{TV.LAST}が{U} 0\n', text)   # the summary line's count follows
         self.assertIn('x \\| y', text)                     # an escaped bar stays escaped
         self.assertIn(f'| x | {U} |', text)                 # another table without the columns is left alone
 

@@ -101,6 +101,37 @@ def guide_hit(gd, o, d, inside=False):
     return ('FACE', f)
 
 
+def passes_through(g, o, d, persp=True):
+    """True when a sight line (world mm: from o along d; not persp: endless both ways) goes through the inside of
+    guide g, its ends taken as closed: what a click on the shape itself is (guide_edit.pick), not where a piece is
+    laid (ray_face, guide_hit)."""
+    R = np.asarray(g['R'], float)
+    p = R @ (np.asarray(o, float) - np.asarray(g['o'], float))
+    v = R @ (np.asarray(d, float) / np.linalg.norm(d))
+    t0, t1 = (0.0 if persp else -np.inf), np.inf
+    a, b = half(g)
+    slabs = [(2, float(g['h0']), float(g['h1']))] + ([(0, -a, a), (1, -b, b)] if is_box(g) else [])
+    for k, lo, hi in slabs:
+        lo, hi = min(lo, hi), max(lo, hi)
+        if abs(v[k]) < 1e-12:
+            if not lo <= p[k] <= hi:
+                return False
+            continue
+        x, y = sorted(((lo - p[k]) / v[k], (hi - p[k]) / v[k]))
+        t0, t1 = max(t0, x), min(t1, y)
+    if not is_box(g):
+        A, B, C = float(v[:2] @ v[:2]), float(p[:2] @ v[:2]), float(p[:2] @ p[:2]) - a * a
+        if A < 1e-12:                       # along the axis
+            if C > 0:
+                return False
+        else:
+            D = B * B - A * C
+            if D < 0:
+                return False
+            t0, t1 = max(t0, (-B - np.sqrt(D)) / A), min(t1, (-B + np.sqrt(D)) / A)
+    return bool(t0 <= t1)
+
+
 def visible_range(g, eye, persp):
     """The angles of a cylinder's wall seen from outside, from eye (world mm; an orthographic view: its backward
     axis): (phi, w) in degrees -- the wall from phi - w to phi + w faces the eye -- or 'ALL' (seen along the axis in an

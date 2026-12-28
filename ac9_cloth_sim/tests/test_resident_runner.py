@@ -44,6 +44,8 @@ class StructureKey(unittest.TestCase):
         self.assertEqual(base, self.key(seam_bend={'pairs': 'all', 'ke': 5e-4, 'rest_deg': 0}))
         self.assertEqual(base, self.key(fabric_pieces={'P': {'D': 6e-5, 'rho': 0.2}}, mi={'D': 7e-7, 'ref_mm': 6.0}))
         self.assertEqual(base, self.key(grab_file='elsewhere.json'))              # where a job's files are
+        pins = self.key(pin_move_file='job1/pin_move.json', pin_state_file='job1/pin_state.json')
+        self.assertEqual(pins, self.key(pin_move_file='job2/pin_move.json', pin_state_file='job2/pin_state.json'))
 
     def test_structure_builds_fresh(self):
         base = self.key()
@@ -53,6 +55,7 @@ class StructureKey(unittest.TestCase):
         self.assertNotEqual(base, self.key(fabric_pieces={'Q': {'D': 5e-5, 'rho': 0.17}}))
         self.assertNotEqual(base, self.key(mi={'D': 0.0, 'ref_mm': 6.0}))            # the block on / off
         self.assertNotEqual(base, self.key(seam_bend={'pairs': 'all', 'ke': 3e-4, 'rest_deg': 10}))
+        self.assertNotEqual(base, self.key(pin_move_file='job1/pin_move.json'))   # given or not: the pin walk is built
 
     def test_literal_method_names_do_not_probe_cwd_and_unknown_files_still_invalidate(self):
         from unittest.mock import patch
@@ -77,7 +80,7 @@ class Statements(unittest.TestCase):
     def _builder(self, kept_key):
         from unittest.mock import Mock
         R=object.__new__(RR.Resident);R.g={'model':'kept'} if kept_key else None;R.key=kept_key;R.last=None;R.snap={}
-        R.runtime=None;R.codes=[];R.loop_i=0;R.vram=lambda:{};R.i_heavy={2,5}
+        R.runtime=None;R.codes=[];R.loop_i=0;R.vram=lambda:{};R.i_heavy={2,5};R.i_loop_tail=9;R.ready=None;R.stopped=None
         R._begin=Mock(side_effect=AssertionError('a build never begins'))
         def fresh(init,mark,upto=None):
             R.upto=upto
@@ -91,7 +94,11 @@ class Statements(unittest.TestCase):
         with patch.object(RR,'structure_key',return_value=K('new')):info=R.run('idx','body',{},{},build_only=True)
         self.assertEqual((info['mode'],R.key,R.g),('build',K('new'),{'model':K('new')}))
         R._fresh.assert_called_once()
-        # a build stops after the last heavy statement: a begin runs every later one again
+        # a ready build runs every statement up to the loop's last few (DESIGN_ready_build); off, it stops after
+        # the last heavy statement and a begin runs every later one again
+        self.assertEqual(R.upto,9)
+        with patch.dict(os.environ,{'AC9_RESIDENT_READY':'0'}),patch.object(RR,'structure_key',return_value=K('newer')):
+            R.run('idx','body',{},{},build_only=True)
         self.assertEqual(R.upto,6)
 
     def test_a_press_builds_up_to_the_loop(self):
@@ -218,6 +225,214 @@ class NotKept(unittest.TestCase):
                   dict(plain, cfg={'seam_paths': [[1, 2]]}), dict(plain, cfg={'sym_color': True, 'mirror_map': 'm.npz'}),
                   dict(plain, cfg={'ghost_pieces': ['P']})):
             self.assertEqual(len([w for _, t, w in RR.NOT_KEPT if t(g)]), 1, g)
+
+
+class Continue(unittest.TestCase):
+    """A Live stopped and pressed again with nothing edited goes on; anything else is begun as before."""
+    def setUp(self):
+        from types import SimpleNamespace as NS
+        self.tmp = tempfile.TemporaryDirectory(); self.d = Path(self.tmp.name)
+        self.X = np.array([[0, 0, 0], [10, 0, 0], [0, 10, 0], [5, 5, 5]], np.float64)     # mm; point 3 not simulated
+        q = (self.X[:3] / 1000.0).astype(np.float32)
+        s0 = NS(particle_q=NS(numpy=lambda: q.copy()))
+        self.cfg = dict(live=True, native_three=True, edge_ke=1e-4, tri_ke=280.0, fabric_pieces={'P': {'D': 5e-5}})
+        R = object.__new__(RR.Resident)
+        R.g = dict(s0=s0, X_full=self.X.copy(), sel=np.arange(3), N_G=3, NATIVE_THREE=True, WELD=None, BIND=None,
+                   cfg=dict(self.cfg))
+        R.stopped = dict(values=RR._values(self.cfg))
+        self.R = R
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def idx(self, X, Xclo=None):
+        p = self.d / ('i%d.npz' % len(list(self.d.iterdir())))
+        np.savez(p, Xinit=X, Xclo=X if Xclo is None else Xclo); return str(p)
+
+    def test_the_stopped_shape_goes_on(self):
+        self.assertIsNone(self.R._continue_check(self.idx(self.X), dict(self.cfg)))
+
+    def test_a_moved_point_begins(self):
+        X = self.X.copy(); X[1, 0] += 0.01                                    # 0.01 mm on a simulated point
+        self.assertIn('start shape', self.R._continue_check(self.idx(X), dict(self.cfg)))
+        X = self.X.copy(); X[3, 2] += 0.01                                    # and on one held still
+        self.assertIn('start shape', self.R._continue_check(self.idx(X), dict(self.cfg)))
+
+    def test_changed_fabric_numbers_begin(self):
+        self.assertEqual(self.R._continue_check(self.idx(self.X), dict(self.cfg, edge_ke=2e-4)), 'fabric numbers changed')
+        c = dict(self.cfg, fabric_pieces={'P': {'D': 6e-5}})
+        self.assertEqual(self.R._continue_check(self.idx(self.X), c), 'fabric numbers changed')
+
+    def test_a_run_that_did_not_end_at_a_stop_begins(self):
+        self.R.stopped = None
+        self.assertIn('Stop', self.R._continue_check(self.idx(self.X), dict(self.cfg)))
+
+    def test_another_hinge_shape_begins(self):
+        self.assertIn('Xclo', self.R._continue_check(self.idx(self.X, Xclo=self.X + 1), dict(self.cfg)))
+
+    def test_switch_off(self):
+        from unittest.mock import patch
+        with patch.dict(os.environ, {'AC9_RESIDENT_CONTINUE': '0'}):
+            self.assertIn('off', self.R._continue_check(self.idx(self.X), dict(self.cfg)))
+
+    def test_a_continue_keeps_the_settings_the_run_built(self):
+        """newton_vbd changes cfg while it builds (stitch_cap_N from the sewing frames, untangle_free dropped): a
+        continue keeps those and takes only the job's own keys (Fable REVIEW_fable_ready_build2 B)."""
+        from unittest.mock import patch
+        class Frames:
+            def __init__(self, first, keep): self.recent = {}
+        built = dict(self.cfg, stitch_cap_N=5.4, grab_file=str(self.d / 'old.json'), live_keep='sew')
+        g = self.R.g; g['cfg'] = dict(built)
+        g.update(TIMING={}, out=str(self.d), log={}, f=7, _LastFrames=Frames)
+        self.R.codes = []; self.R.i_loop_tail = self.R.loop_i = 0
+        job = dict(self.cfg, grab_file=str(self.d / 'new.json'), live_keep='all', native_runtime_token=None)
+        job.pop('native_runtime_token')
+        stage = self.d / 'stage'; stage.mkdir()
+        with patch.object(sys, 'argv', ['x', 'i', 'a', str(self.d / 'c.json'), str(stage)]):
+            self.R._continue('i', 'a', job, {})
+        self.assertEqual(g['cfg'], dict(built, grab_file=str(self.d / 'new.json'), live_keep='all'))
+        self.assertIs(g['log']['cfg'], g['cfg'])
+
+
+
+class ReadyInputs(unittest.TestCase):
+    """A ready build is started from only when every input is the build's (Fable REVIEW_fable_ready_build must 1)."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); d = Path(self.tmp.name)
+        F = np.array([[0, 1, 2]], np.int32)
+        self.idx = str(_npz(d / 'a.idx.npz', F=F, Xinit=np.zeros((3, 3)), Xclo=np.zeros((3, 3))))
+        self.idx_same = str(_npz(d / 'a2.idx.npz', F=F, Xinit=np.zeros((3, 3)), Xclo=np.zeros((3, 3))))
+        self.idx_moved = str(_npz(d / 'b.idx.npz', F=F, Xinit=np.zeros((3, 3)) + 1e-9, Xclo=np.zeros((3, 3))))
+        self.idx_extra = str(_npz(d / 'c.idx.npz', F=F, Xinit=np.zeros((3, 3)), Xclo=np.ones((3, 3))))
+        self.avatar = str(_npz(d / 'av.npz', V=np.zeros((3, 3))))
+        self.avatar2 = str(_npz(d / 'av2.npz', V=np.ones((3, 3))))
+        self.cfg = dict(edge_ke=1e-4, live=True, live_keep='sew', grab_file=str(d / 'g1.json'), pin_move_file=str(d / 'p1.json'),
+                        fabric_pieces={'P': {'D': 5e-5}})
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def diff(self, idx=None, avatar=None, **change):
+        c = dict(self.cfg); c.update(change)
+        return RR.ready_differs(RR.ready_inputs(self.idx, self.avatar, self.cfg),
+                                RR.ready_inputs(idx or self.idx, avatar or self.avatar, c))
+
+    def test_the_same_inputs_in_other_places_match(self):
+        self.assertEqual(self.diff(idx=self.idx_same, grab_file='elsewhere/g2.json', pin_move_file='elsewhere/p2.json',
+                                   native_runtime_dir='r', native_runtime_token='t'), [])
+
+    def test_every_other_input_differs(self):
+        self.assertEqual(self.diff(idx=self.idx_moved), ['idx:Xinit'])
+        self.assertEqual(self.diff(idx=self.idx_extra), ['idx:Xclo'])
+        self.assertEqual(self.diff(avatar=self.avatar2), ['avatar:V'])
+        self.assertEqual(self.diff(edge_ke=2e-4), ['cfg:edge_ke'])
+        self.assertEqual(self.diff(live_keep='all'), ['cfg:live_keep'])
+        self.assertEqual(self.diff(live=False), ['cfg:live'])
+        self.assertEqual(self.diff(fabric_pieces={'P': {'D': 6e-5}}), ['cfg:fabric_pieces'])
+        self.assertEqual(self.diff(pin_move_file=None), ['cfg:given:pin_move_file'])
+        self.assertEqual(self.diff(checkpoint_in='x'), ['cfg:given:checkpoint_in'])
+        self.assertEqual(self.diff(start_check=False), ['cfg:start_check'])
+
+    def test_the_built_settings_stay_but_the_jobs_own_keys(self):
+        kept = dict(edge_ke=1e-4, stitch_cap_N=5.4, grab_file='old/g.json', native_runtime_dir='old')
+        cfg = dict(edge_ke=1e-4, grab_file='new/g.json', native_runtime_token='t')
+        RR.Resident._job_cfg(kept, cfg, RR.PATH_KEYS | RR.PRESENCE_KEYS | RR.READY_RUNTIME_KEYS)
+        self.assertEqual(kept, dict(edge_ke=1e-4, stitch_cap_N=5.4, grab_file='new/g.json', native_runtime_token='t'))
+
+    def test_a_build_folder_left_is_found(self):
+        place = os.path.normcase(os.path.abspath('some/build/folder'))
+        g = dict(a=1, LIVEP={'path': os.path.join('some/build/folder', 'params.json')}, log={'x': ['ok']},
+                 obj=types.SimpleNamespace(output=os.path.abspath('some/build/folder/fast_live')))
+        found = RR._strings_with(g, place)
+        self.assertIn('obj.output', found)
+        g['obj'].output = 'elsewhere'
+        self.assertEqual(RR._strings_with(dict(log={'x': ['ok']}, obj=g['obj']), place), [])
+
+
+
+class ReadyPress(unittest.TestCase):
+    """Which press starts from the ready build: one press only, the inputs the build's, else begun as before."""
+    def runner(self):
+        from unittest.mock import Mock
+        R = object.__new__(RR.Resident); R.g = {'model': 'kept', 'cfg': {}}; R.key = K('same'); R.last = None; R.snap = {}
+        R.runtime = None; R.codes = []; R.loop_i = 0; R.vram = lambda: {}; R.i_heavy = {2}; R.i_loop_tail = 1
+        R.stopped = None; R.why = None
+        R.ready = dict(inputs='built', out='o', files={}, roots=[])
+        R._ready = Mock(return_value=dict(setup_s=0.0, keepable=True, why_not=None, mode='ready'))
+        R._begin = Mock(return_value=dict(setup_s=0.5, keepable=True, why_not=None))
+        R._fresh = Mock(side_effect=AssertionError('no fresh'))
+        return R
+
+    def press(self, R, inputs='built', cfg=None):
+        from unittest.mock import patch
+        with patch.object(RR, 'structure_key', return_value=K('same')), patch.object(RR, 'ready_inputs', return_value=inputs), \
+             patch.object(RR, 'ready_differs', side_effect=lambda a, b: [] if a == b else ['cfg:edge_ke']):
+            return R.run('idx', 'body', cfg or {}, {})
+
+    def test_the_builds_inputs_start_ready_once(self):
+        R = self.runner()
+        self.assertEqual(self.press(R)['mode'], 'ready')
+        self.assertIsNone(R.ready)
+        R._begin.assert_not_called()
+        info = self.press(R)                          # the next press: no ready state, begun
+        self.assertEqual(info['mode'], 'begin'); R._begin.assert_called_once()
+
+    def test_other_inputs_are_begun(self):
+        R = self.runner()
+        info = self.press(R, inputs='other')
+        self.assertEqual((info['mode'], info['ready_rejected']), ('begin', 'inputs: cfg:edge_ke'))
+        R._ready.assert_not_called(); self.assertIsNone(R.ready)
+
+    def test_a_checkpoint_is_begun(self):
+        R = self.runner()
+        info = self.press(R, cfg={'checkpoint_in': 'x'})
+        self.assertEqual((info['mode'], info['ready_rejected']), ('begin', 'checkpoint_in'))
+
+    def test_a_ready_that_cannot_be_used_is_begun(self):
+        R = self.runner(); R._ready.return_value = None; R.ready_why = 'build folder left in: x'
+        def no_ready(*a, **k):
+            R.ready_why = 'build folder left in: x'; return None
+        R._ready.side_effect = no_ready
+        info = self.press(R)
+        self.assertEqual((info['mode'], info['ready_rejected']), ('begin', 'fallback: build folder left in: x'))
+        self.assertIsNone(R.ready)
+
+
+class ReadyFailures(unittest.TestCase):
+    """Fable REVIEW_fable_ready_build2 must 2 and 3: a failed swap is begun, a cancel is passed on."""
+    class CanceledJob(Exception):
+        pass
+
+    def runner(self):
+        R = object.__new__(RR.Resident); R.g = {'log': {}}; R.ready = dict(out='o', files={}, roots=[])
+        return R
+
+    def test_a_swap_that_raises_is_begun(self):
+        from unittest.mock import patch
+        R = self.runner()
+        with patch.object(sys, 'argv', ['x', 'i', 'a', 'c.json', 'stage']), \
+             patch.object(RR.Resident, '_ready_swap', side_effect=ValueError('bad json')):
+            self.assertIsNone(R._ready('i', 'a', {}, {}, None))
+        self.assertIn('bad json', R.ready_why)
+
+    def test_a_cancel_in_the_swap_is_passed_on(self):
+        from unittest.mock import patch
+        R = self.runner()
+        with patch.object(sys, 'argv', ['x', 'i', 'a', 'c.json', 'stage']), \
+             patch.object(RR.Resident, '_ready_swap', side_effect=self.CanceledJob()):
+            with self.assertRaises(self.CanceledJob):
+                R._ready('i', 'a', {}, {}, None)
+
+    def test_a_cancel_in_a_builds_begin_is_passed_on(self):
+        from unittest.mock import Mock, patch
+        R = object.__new__(RR.Resident); R.g = {'model': 'kept'}; R.key = K('same'); R.last = None; R.snap = {}
+        R.runtime = None; R.codes = []; R.loop_i = 0; R.vram = lambda: {}; R.i_heavy = {2}; R.i_loop_tail = 1
+        R.ready = None; R.stopped = None
+        R._begin = Mock(side_effect=self.CanceledJob()); R._fresh = Mock(side_effect=AssertionError('no fresh'))
+        with patch.object(RR, 'structure_key', return_value=K('same')), patch.object(RR, 'ready_inputs', return_value='x'):
+            with self.assertRaises(self.CanceledJob):
+                R.run('idx', 'body', {}, {}, build_only=True)
+        R._fresh.assert_not_called(); self.assertIsNone(R.g)
 
 
 if __name__ == '__main__':

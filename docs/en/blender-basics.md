@@ -47,7 +47,7 @@ The button switches to the AC9 Cloth Sim workspace. **The rest of this guide use
 |---|---|
 | **1: 3D Viewport** on the left | View the body and garment; place pieces around the body |
 | **2: Pattern view** in the middle | Draw and edit the flat pattern. This view cannot rotate |
-| **3: Toolbar** at the left of the pattern view | Choose pattern-editing tools here. The left 3D view also has a toolbar for 3D Placement. **T** toggles the toolbar in that view |
+| **3: Toolbar** at the left of the pattern view | Choose pattern-editing tools here. The left 3D view also has a toolbar for 3D Placement. **T** shows or hides a view's toolbar |
 | **4: Sidebar** at the right of the pattern view | Open AC9 Cloth Sim panels. **N** shows or hides the sidebar |
 | **5: Properties editor**, the separate area on the far right | Its Tool tab shows the simulation controls and selected-item attributes |
 
@@ -103,7 +103,7 @@ In "Edit" > "Preferences" > "Input", turn on these two options.
 
 **Pattern pieces do not move with Blender's G / R / S.** The pieces are locked. To move a whole piece, use the **Whole Pieces** tool, and to fix corners or edges, use the **Edit Pieces** tool.
 
-Right-click has two meanings. In the middle of an operation it cancels, and when you aren't doing anything it shows a menu of what can be used on the item under the cursor (while you hold an AC9 tool).
+Right-click has two meanings. In the middle of an operation it cancels, and when you aren't doing anything it shows a menu of what can be used on the item under the cursor (while an AC9 tool is active).
 
 ## Object Mode and Edit Mode
 
@@ -115,14 +115,14 @@ Blender has "modes". You switch them at the upper left of the 3D Viewport, and y
 Notes:
 
 - **Even if you fix a pattern in Edit Mode, it doesn't go into the pattern data.** The pattern is a display that is rebuilt from the pattern data (the information of one garment). Fix it with AC9's tools.
-- AC9's tools are only in the Object Mode tool column. **When you enter Edit Mode, the AC9 tools disappear.** If the tools vanish, return to Object Mode with **Tab**.
+- AC9's tools are only in the Object Mode Toolbar. **When you enter Edit Mode, the AC9 tools disappear.** If the tools vanish, return to Object Mode with **Tab**.
 - You use Edit Mode only when fixing the shape of the dressed garment yourself (after **Fix This Frame**, if you were playing frames).
 
 ## Hiding and showing
 
 - **H** hides the selected item, and **Alt+H** shows everything. A hidden item has not been deleted.
 - To exclude a pattern piece from simulation, set its state to **Off**. Hiding it with **H** only changes visibility. See “Active, Freeze and Off” in [Visibility and states](features/pieces.md).
-- If you turn off the button of two overlapping circles at the upper right of the 3D Viewport (Overlays), the lines and colors that AC9 Cloth Sim draws on screen also disappear.
+- On the AC9 Work Screen, switch lines and marks with **Overlays** at the left end of each view's header. This is separate from Blender's own overlapping-circles button in other workspaces.
 
 ## Frames and the Timeline
 
@@ -130,12 +130,21 @@ Turn on **Keep Simulate Frames** to play recorded frames on the timeline. By def
 
 - **Space** plays and stops.
 - **←** / **→** move one frame at a time, and **Shift+←** / **Shift+→** jump to the first and last frame.
-- **Some operations depend on which frame is shown.** The second and later **Simulate** continues from the frame shown on screen. When you send to Cloth Retopo or measure the garment, the frame shown on screen is used too. Before pressing, check that you are on the last frame.
+- **Some operations depend on which frame is shown.** From the second run on, **Simulate** continues from the frame shown on screen. When you send to Cloth Retopo or measure the garment, the frame shown on screen is used too. Before pressing, check that you are on the last frame.
 - To show the Timeline (the strip of frames), choose "Timeline" from the editor type menu at the upper left of the area.
 
 ## Saving files
 
 Press Ctrl+S to save. See [Saving, frames and backups](saving.md) for storage, moving and backup details.
+
+## The file browser
+
+Buttons such as **Import BOM** open Blender's file browser.
+
+- The field at the top shows the folder path. Paste a folder path there and press **Enter** to go to that folder. You can also start from the drives and common places in the left column.
+- Double-click a folder to enter it. The ↑ (parent folder) button at the left of the top field goes back.
+- Only files you can choose are listed (.xml for a BOM). Click the file once and press the blue button at the lower right (it has the name of the button you pressed, such as **Import BOM**). Double-clicking the file does the same.
+- To back out, press **Cancel** or **Esc**.
 
 ## Installing the add-on and language
 

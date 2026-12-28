@@ -14,17 +14,29 @@ def _space(context):
     return space if space is not None and getattr(space, 'type', None) == 'VIEW_3D' else None
 
 
-def _in_scene(context, obj):
+def _members(context):
+    """The scene's objects as a set, for one question about many owners. scene.objects.get walks the whole scene for
+    each name. Never kept after the call that made it: an unlink, an undo or another scene must show at once."""
+    scene = getattr(context, 'scene', None)
+    try:
+        return None if scene is None else set(scene.objects)
+    except (AttributeError, ReferenceError, TypeError):
+        return None
+
+
+def _in_scene(context, obj, members=None):
     if obj is None:
         return False
     try:
+        if members is not None:
+            return obj in members
         scene = getattr(context, 'scene', None)
         return scene is None or scene.objects.get(obj.name) == obj
     except (AttributeError, ReferenceError):
         return False
 
 
-def object_allowed(context, obj, include_state_hidden=False):
+def object_allowed(context, obj, include_state_hidden=False, *, _scene=None):
     """Whether an existing owner belongs to this viewport.
 
     Normal picking honors ordinary hide flags as well as viewport membership.
@@ -36,7 +48,7 @@ def object_allowed(context, obj, include_state_hidden=False):
         obj = obj.original if obj is not None else None
     except (AttributeError, ReferenceError):
         return False
-    if not _in_scene(context, obj):
+    if not _in_scene(context, obj, _scene):
         return False
     space = _space(context)
     try:
@@ -61,12 +73,19 @@ def object_allowed(context, obj, include_state_hidden=False):
         return False
 
 
+def allowed_names(context, owners):
+    """object_allowed for each owner of {name: object}: the names this viewport may pick."""
+    scene = _members(context)
+    return frozenset(name for name, obj in owners.items() if object_allowed(context, obj, _scene=scene))
+
+
 def pattern_names(context, spec=None):
     """Visible flat-piece owners; a user's H/collection hide remains effective."""
     names = None if spec is None else {pc['name'] for pc in spec.get('pieces', ())}
+    scene = _members(context)
     return frozenset(name for name, obj in PV.piece_objects().items()
                      if (names is None or name in names)
-                     and object_decoration_allowed(context, obj))
+                     and object_decoration_allowed(context, obj, _scene=scene))
 
 
 def _collection_path_visible(context, obj):
@@ -82,15 +101,15 @@ def _collection_path_visible(context, obj):
     return visit(layer.layer_collection, True)
 
 
-def object_decoration_allowed(context, obj):
+def object_decoration_allowed(context, obj, *, _scene=None):
     """Keep DS-hidden rims, but honor user object and collection visibility."""
-    if not _in_scene(context, obj):
+    if not _in_scene(context, obj, _scene):
         return False
     if not obj.get('ac9_display_hidden') or obj.get('ac9_display_was_hidden', False):
-        return object_allowed(context, obj)
+        return object_allowed(context, obj, _scene=_scene)
     if obj.hide_viewport or not _collection_path_visible(context, obj):
         return False
-    return object_allowed(context, obj, include_state_hidden=True)
+    return object_allowed(context, obj, include_state_hidden=True, _scene=_scene)
 
 
 def world_names(context, spec, display=None):
@@ -103,6 +122,7 @@ def world_names(context, spec, display=None):
     result = garment_owner.garment(spec, context)
     display = DS.snapshot(spec, result) if display is None else display
     placed = PLV.objects(spec)
+    members = _members(context)
     result_visible = object_decoration_allowed(context, result)
     body = getattr(getattr(scene, 'ac9_cloth_sim', None), 'body', None)
     proxy_visible = (object_decoration_allowed(context, body) if body is not None else
@@ -112,7 +132,7 @@ def world_names(context, spec, display=None):
     return frozenset(name for name, state in display.items()
                      if not state.get('hidden') and
                         (state['source'] == 'result' and result_visible or
-                         state['source'] == 'placed' and object_decoration_allowed(context, placed.get(name)) or
+                         state['source'] == 'placed' and object_decoration_allowed(context, placed.get(name), _scene=members) or
                          state['source'] == 'proxy' and proxy_visible))
 
 
@@ -120,13 +140,16 @@ def allows_pattern(context):
     """Whether flat-pattern decorations belong here, even if pieces were deleted."""
     if _space(context) is None:
         return True
-    owners = [obj for obj in PV.piece_objects().values() if _in_scene(context, obj)]
     layout = PV.layout_empty(context)
+    if _in_scene(context, layout) and object_decoration_allowed(context, layout):
+        return True
+    members = _members(context)
+    owners = [obj for obj in PV.piece_objects().values() if _in_scene(context, obj, members)]
     if _in_scene(context, layout):
         owners.append(layout)
     # Before a pattern has been created there is no membership evidence. Keep
     # legacy drawing behavior rather than guessing that this is a world view.
-    return not owners or any(object_decoration_allowed(context, obj) for obj in owners)
+    return not owners or any(object_decoration_allowed(context, obj, _scene=members) for obj in owners)
 
 
 def allows_world(context, spec=None):
@@ -150,5 +173,6 @@ def allows_world(context, spec=None):
         if _in_scene(context, result):
             owners.append(result)
     from . import placed_view as PLV
-    owners.extend(obj for obj in set(PLV.objects(spec).values()) if _in_scene(context, obj))
-    return not owners or any(object_decoration_allowed(context, obj) for obj in owners)
+    members = _members(context)
+    owners.extend(obj for obj in set(PLV.objects(spec).values()) if _in_scene(context, obj, members))
+    return not owners or any(object_decoration_allowed(context, obj, _scene=members) for obj in owners)

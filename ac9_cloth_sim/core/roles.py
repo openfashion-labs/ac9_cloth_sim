@@ -113,10 +113,10 @@ def _with_family(spec, piece):
     counterpart = next((b if a == piece else a for a,b in S.pair_relations(spec) if piece in (a,b)), None)
     if counterpart:
         return names + [counterpart]
-    fam = (pc.get('bom') or {}).get('family') or pc.get('family')
+    fam = pc.get('family') or (pc.get('bom') or {}).get('family')     # its own first, as S.twins reads it
     if fam:
         names += [p['name'] for p in spec['pieces'] if p['name'] != piece and p.get('enabled', True) and not p.get('pair_detached')
-                  and ((p.get('bom') or {}).get('family') or p.get('family')) == fam]
+                  and (p.get('family') or (p.get('bom') or {}).get('family')) == fam]
     return names
 
 
@@ -718,17 +718,34 @@ def declared_closures(spec, names):
     return out
 
 
-def closures(spec, names):
-    """The declared closures (spec['closures'], the torso pieces' Closes onto) if any is set; else the front closure
-    the roles give: two plackets sewn to each other."""
-    if spec.get('closures') is not None or closes_onto_pairs(spec, names):
-        return declared_closures(spec, names)
+def _guessed_closure(spec, names):
     pcs = S.piece_index(spec)
     pk = [n for n in names if role_of(pcs.get(n, {})) == 'placket']
     if len(pk) == 2 and any({sm['a']['piece'], sm['b']['piece']} == set(pk) for sm in spec.get('seams', [])
                             if sm.get('enabled', True)):
         return [pk]
     return []
+
+
+def closures(spec, names):
+    """The declared closures (spec['closures'], the torso pieces' Closes onto) if any is set; else the front closure
+    the roles give: two plackets sewn to each other. A pattern of several AC9 Items (core/item.py, spec['sources'])
+    asks each item apart: one item's declared closure does not take the guess away from another (Fable 2026-12-17)."""
+    if 'sources' in spec:
+        from . import bom_to_spec as BS
+        out = []
+        said = {g['id'] for g in spec.get('garments', []) if g.get('closures_declared')}
+        for gid, group in BS.garment_pieces(spec).items():
+            mine = [n for n in names if n in set(group)]
+            declared = declared_closures(spec, mine)
+            # an item whose pattern declared its closures (even none: closures []) reads the declaration alone
+            for c in declared if (declared or gid in said) else _guessed_closure(spec, mine):
+                if sorted(c) not in [sorted(x) for x in out]:
+                    out.append(c)
+        return out
+    if spec.get('closures') is not None or closes_onto_pairs(spec, names):
+        return declared_closures(spec, names)
+    return _guessed_closure(spec, names)
 
 
 def stand(spec, names, neck):

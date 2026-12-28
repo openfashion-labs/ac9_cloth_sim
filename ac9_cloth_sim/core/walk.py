@@ -24,10 +24,37 @@ def notch_s(ol, n):
     return ol.s_of(n['edge'], float(n['t']))
 
 
-def side_notches(spec, side, outlines=None):
-    """[(arc from the side's 'from' end, notch)] of the notches inside the side, in order. Internal lines: []."""
-    if 'line' in side:
+def line_side_notches(spec, side):
+    """[(arc from the side's 'from' end, notch)] of the notches on the internal line a side runs along (0.8.0,
+    core/line_notch.py) inside the side, in order: arcs measured along the line as its seam samples are
+    (line_track), so a notch pairs with its partner as on the outline."""
+    from . import line_notch as LN
+    from .line_track import side_span
+    pc = S.piece_index(spec)[side['piece']]
+    it = next((x for x in pc.get('internals') or [] if x['id'] == side['line']), None)
+    if it is None or not LN.notches(it):
         return []
+    tr = LN.track(it)
+    a, _b, d = side_span(side, tr.L)
+    span = abs(d)
+    out = []
+    for n in LN.notches(it):
+        s = float(n['u']) * tr.L
+        if it.get('closed'):
+            u = (s - a) % tr.L if d >= 0 else (a - s) % tr.L
+        else:
+            u = s - a if d >= 0 else a - s
+        if END_MM < u < span - END_MM:
+            out.append((float(u), n))
+    out.sort(key=lambda x: x[0])
+    return out
+
+
+def side_notches(spec, side, outlines=None):
+    """[(arc from the side's 'from' end, notch)] of the notches inside the side, in order. An internal line's side:
+    the line's notches (line_side_notches)."""
+    if 'line' in side:
+        return line_side_notches(spec, side)
     pc = S.piece_index(spec)[side['piece']]
     nts = pc.get('notches') or []
     if not nts:
@@ -45,6 +72,16 @@ def side_notches(spec, side, outlines=None):
             out.append((float(u), n))
     out.sort(key=lambda x: x[0])
     return out
+
+
+def _side_arc_length(spec, side, ol):
+    """A side's length as its notches' arcs measure it: the outline's span, or along the internal line."""
+    if 'line' not in side:
+        return abs(ol[side['piece']].span(side))
+    from . import line_notch as LN
+    from .line_track import side_span
+    it = next(x for x in S.piece_index(spec)[side['piece']]['internals'] if x['id'] == side['line'])
+    return abs(side_span(side, LN.track(it).L)[2])
 
 
 def _pair(fa, fb):
@@ -78,13 +115,14 @@ def _pair(fa, fb):
 
 def seam_breaks(spec, seam, outlines=None):
     """[(arc on A, arc on B)] from the sides' 'from' ends at each pair of notches, in order: where the seam is sewn
-    notch to notch (segment sewing; user 2026-10-13, BOARD b-D1a). [] when the seam has no pair (no notches,
-    an internal-line side): it is sewn in proportion over its whole length, as before."""
+    notch to notch (segment sewing; user 2026-10-13, BOARD b-D1a). [] when the seam has no pair (no notches): it is
+    sewn in proportion over its whole length, as before. An internal line's side counts its notches too (0.8.0), its
+    arcs along the line (line_side_notches)."""
     ol = outlines or {p['name']: S.Outline(p) for p in spec['pieces']}
     A, B = side_notches(spec, seam['a'], ol), side_notches(spec, seam['b'], ol)
     if not A or not B:
         return []
-    La, Lb = abs(ol[seam['a']['piece']].span(seam['a'])), abs(ol[seam['b']['piece']].span(seam['b']))
+    La, Lb = (_side_arc_length(spec, seam[k], ol) for k in ('a', 'b'))
     idx = _pair([u / max(La, 1e-9) for u, _ in A], [u / max(Lb, 1e-9) for u, _ in B])
     return [(A[i][0], B[j][0]) for i, j in idx]
 

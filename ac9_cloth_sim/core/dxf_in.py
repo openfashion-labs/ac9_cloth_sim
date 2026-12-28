@@ -319,7 +319,30 @@ def _piece(shapes, name, rep):
         Bc = np.vstack([ol.B, ol.B[:1]])
         out = []
         nmarks = _ac9_marks(shapes, '4')
+        from . import line_notch as LN
+        lines = {it['id']: it for it in pc.get('internals') or []}
+        used = set()
+
+        def mark_at(q):
+            # the first mark at q not read yet: two notches at one point (where two lines cross) each take their own
+            for i, (p, m) in enumerate(nmarks):
+                if i not in used and np.linalg.norm(p - q) <= TOL:
+                    used.add(i)
+                    return m.split()
+            return None
+
+        def free(ids):
+            return next(f"N{k}" for k in range(len(ids) + 1, 10 ** 6) if f"N{k}" not in ids)
         for q in nts:
+            mk = mark_at(q)
+            if mk and len(mk) > 2 and mk[2] in lines:    # a notch on an internal line (its id written after the kind)
+                it = lines[mk[2]]
+                u, d = LN.nearest_u(it, q)
+                if d <= 5 * TOL:
+                    ids = {o['id'] for o in out} | LN.all_ids(pc)
+                    it.setdefault('notches', []).append({'id': mk[0] if mk[0] not in ids else free(ids),
+                                                         'u': LN.tidy(it, u), 'kind': mk[1]})
+                    continue
             seg_a, seg_d = Bc[:-1], np.diff(Bc, axis=0)
             ll = (seg_d * seg_d).sum(1)
             t = np.clip(((q - seg_a) * seg_d).sum(1) / np.maximum(ll, 1e-12), 0, 1)
@@ -328,8 +351,8 @@ def _piece(shapes, name, rep):
             if d[j] > 5 * TOL:
                 continue
             eid, tt = ol.edge_t(ol.cum[j] + t[j] * np.sqrt(ll[j]))
-            mk = next((m.split() for p, m in nmarks if np.linalg.norm(p - q) <= TOL), None)
-            nid = mk[0] if mk and mk[0] not in {o['id'] for o in out} else f"N{len(out) + 1}"
+            taken = {o['id'] for o in out} | LN.all_ids(pc)
+            nid = mk[0] if mk and mk[0] not in taken else free(taken)
             out.append({'id': nid, 'edge': eid, 't': round(float(tt), 6),
                         'kind': mk[1] if mk and len(mk) > 1 else 'slit'})
         if out:
@@ -425,7 +448,7 @@ def read(path):
         rep['pieces'] += 1
         rep['corners'] += len(pc['edges'])
         rep['internals'] += len(pc.get('internals', []))
-        rep['notches'] += len(pc.get('notches', []))
+        rep['notches'] += len(pc.get('notches', [])) + sum(len(it.get('notches') or []) for it in pc.get('internals') or [])
     if not spec['pieces']:
         raise ValueError(rpt("no piece outline found (a closed polyline on layer 1 or 84)"))
     return spec, rep

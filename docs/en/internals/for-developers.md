@@ -40,7 +40,7 @@ A map for automating with scripts or changing the add-on. The source is GPL-3.0-
   step. The places that write it directly, for a reason, are listed with the reason in
   `tests/test_selection_writers.py`.
 - **A name shown on screen is read from one table.** The same string is not written twice (for example, piece states
-  come from `STATE_NAMES` in `core/spec.py`). Renaming one changes its tests and the docs in the same change.
+  come from `STATE_NAMES` in `core/spec.py`). When you rename one, update its tests and the docs in the same change.
 - **Names kept in a .blend** (object names, property names, JSON keys): when changing one, make sure older files still
   open.
 

@@ -170,6 +170,61 @@ class ToolEditing(unittest.TestCase):
         self.assertEqual(DT._span_sel,[('P',self.lid,1)])
         self.assertEqual(DT._psel,[])
 
+    def test_x_removes_the_line_points_a_box_picked_not_a_clicked_span(self):
+        """Stage 3b (one kind of line): a box picks corners and line points alike for X; a span clicked alone keeps
+        telling to remove the whole line (Fable 12/18)."""
+        mask=lambda P: np.logical_and(np.asarray(P)[:,0]>=75,np.asarray(P)[:,0]<=85)
+        with patch.object(DT,'_in_rect',return_value=mask),patch.object(DT.store,'get',return_value=(self.sp,None)):
+            DT.box_points(bpy.context,(0,0,100,100))
+            _c,pts=DT.picked_points()
+            self.assertEqual(sorted(k for _n,_l,k in pts),[1,2])
+            sp=copy.deepcopy(self.sp)
+            _ch,n,left=DT.remove_points(sp,[],pts)
+            self.assertEqual((n,left),(2,0))
+            self.assertEqual(len(IL.shape(D.internal(D.piece(sp,'P'),self.lid))[0]),2)
+            DT.select_span(bpy.context,self.sp,'P',self.lid,1)            # clicked: no points to remove
+            self.assertEqual(DT.picked_points()[1],[])
+
+    def test_a_second_x_after_a_boxed_removal_removes_nothing(self):
+        """Fable 12/18 (3b): after X the spans' numbers name other points; the span pick goes with the points."""
+        mask=lambda P: np.logical_and(np.asarray(P)[:,0]>=75,np.asarray(P)[:,0]<=85)
+        op=type('Op',(),{'report':lambda self,*a:None})()
+        def commit(context,sp,ch,old_spec=None):
+            self.sp=sp
+        with patch.object(DT,'_in_rect',return_value=mask),patch.object(DT,'commit',side_effect=commit),\
+             patch.object(DT.store,'get',side_effect=lambda c:(self.sp,None)):
+            DT.box_points(bpy.context,(0,0,100,100))
+            self.assertEqual(DT._remove_picked(op,bpy.context),{'FINISHED'})
+            n=len(IL.shape(D.internal(D.piece(self.sp,'P'),self.lid))[0])
+            self.assertEqual(n,2)
+            self.assertEqual(DT.picked_points(),([],[]))
+            self.assertFalse(DT._span_sel or DT._boxed)
+            self.assertIsNone(DT._remove_picked(op,bpy.context))
+            self.assertEqual(len(IL.shape(D.internal(D.piece(self.sp,'P'),self.lid))[0]),n)
+
+    def test_line_menus_follow_the_line_tools_table(self):
+        """Stage 3d (one kind of line): the right-click rows on a line follow core/tool_policy.LINE_TOOLS: a closed
+        line's own rows in every tool (Edit Pieces too, before stage 3 Whole Pieces only), none on an open line."""
+        from ac9_cloth_sim.core import tool_policy as TP
+        closed_ops = {(r['op'], r['action']) for r in TP.LINE_TOOLS if r['needs'] == 'closed'}
+
+        def ops(rows):
+            return {(r[1], 'sew' if (r[3] or {}).get('sew') else r[2]) for r in rows if r}
+        shape = D.add_internal(self.sp, 'P', [[120, 120], [180, 120], [180, 180], [120, 180]], kind='shape',
+                               closed=True, mirror=False)
+        for tool, hit in (('EDIT_PATTERN', ('iline', 'P', shape, 0)), ('TRANSFORM_PATTERN', ('iline', 'P', shape)),
+                          (None, ('iline', 'P', shape))):
+            self.assertLessEqual(closed_ops, ops(DT.menu_items(self.sp, hit, tool)), tool)
+        for tool, hit in (('EDIT_PATTERN', ('iline', 'P', self.lid, 1)), ('TRANSFORM_PATTERN', ('iline', 'P', self.lid))):
+            self.assertFalse(closed_ops & ops(DT.menu_items(self.sp, hit, tool)), tool)
+        line_ops = {(r['op'], r['action']) for r in TP.LINE_TOOLS if r['needs'] == 'line'}
+        edge = ('edge', 'P', self.pc['edges'][0]['id'])
+        self.assertLessEqual({x for x in line_ops if any(r['outline'] for r in TP.LINE_TOOLS
+                                                         if (r['op'], r['action']) == x)},
+                             ops(DT.menu_items(self.sp, edge, 'EDIT_PATTERN')))
+        on_line = {x for x in line_ops if any(r['internal'] for r in TP.LINE_TOOLS if (r['op'], r['action']) == x)}
+        self.assertLessEqual(on_line, ops(DT.menu_items(self.sp, ('iline', 'P', self.lid, 1), 'EDIT_PATTERN')))
+
     def test_grs_confirmation_has_no_drag_only_property(self):
         from types import SimpleNamespace as NS
         for cls,attrs in [(DT.AC9_OT_SimPatternTransform,dict(amount=(0,[1,1],np.array([10,0])),rigid=None)),

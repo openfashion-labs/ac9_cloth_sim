@@ -100,7 +100,7 @@ class AC9_OT_pin_new(bpy.types.Operator):
         if PP._spec(context) is None:
             return False
         if busy():
-            cls.poll_message_set(tx("Stop the Simulate first"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         return True
 
@@ -130,7 +130,7 @@ class AC9_OT_pin_remove(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         if busy():
-            cls.poll_message_set(tx("Stop the Simulate first"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         return bool(PP.shown_pins(context))
 
@@ -178,7 +178,7 @@ class AC9_OT_pin_clear_paint(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         if busy():
-            cls.poll_message_set(tx("Stop the Simulate first"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         return bool(PP.shown_pins(context))
 
@@ -270,7 +270,7 @@ def _pieces(p, spec):
 
 
 def draw_brush(layout, context):
-    """While painting: the brush's Paint / Erase, its radius and strength (the tool's settings, here for now)."""
+    """While painting: the brush's Paint / Erase, its radius and strength (in AC9 Pin)."""
     owner, _ = PP._brush_owner(context, 'weight')
     if owner is None:
         return
@@ -286,7 +286,8 @@ def draw_brush(layout, context):
 
 def draw_list(layout, context, spec):
     """Lists > Pins: a row per pin (its color, its name: a press chooses it, its pieces' count or "empty" or a
-    warning), New, the paint buttons and Remove All Pins; while painting, the pin painted and the brush."""
+    warning), New and Remove All Pins. What acts on the chosen pin (painting, the brush, Done) is in AC9 Pin of the
+    Tool tab only (user 2026-12-24)."""
     from . import ui as U
     pins = PP.shown_pins(context)
     cur = PP.active_id(context) if pins else ''
@@ -315,20 +316,10 @@ def draw_list(layout, context, spec):
     row = layout.row(align=True)
     row.enabled = not L
     row.operator("ac9_cloth_sim.pin_new", text="New", icon='ADD')
-    row = layout.row(align=True)
-    if painting:
-        from . import focus
-        focus.draw_finish(row, context, 'pins')   # red, as Edit Guides' Done (focus.py)
-    else:
-        row.enabled = not L
-        row.operator("ac9_cloth_sim.pin_paint", text="Paint in 3D", text_ctxt=CTX).where = '3D'
-        row.operator("ac9_cloth_sim.pin_paint", text="Paint on Pattern", text_ctxt=CTX).where = 'PATTERN'
+    layout.separator(factor=0.5)
     row = layout.row(align=True)
     row.enabled = not L
     row.operator("ac9_cloth_sim.pin_clear", text="Remove All Pins", text_ctxt=CTX)
-    if painting:
-        layout.separator()
-        draw_brush(layout, context)
 
 
 def _shown():
@@ -341,9 +332,10 @@ def _shown():
 from .tool_tab import _ToolTab, _base_poll          # noqa: E402
 
 
-class AC9_PT_ToolPin(_ToolTab, bpy.types.Panel):
+class _PinPanel(_ToolTab):
     """The pin chosen in Lists > Pins: its name, the pieces it is on, its actions."""
     bl_label = "AC9 Pin"
+    while_painting = False
 
     @classmethod
     def poll(cls, context):
@@ -351,7 +343,8 @@ class AC9_PT_ToolPin(_ToolTab, bpy.types.Panel):
             return False
         from . import tool_tab as TT
         from . import store
-        return TT.resolve(context, store.get(context)[0]) == 'PIN'
+        return (PP.painted_object(context) is not None) is cls.while_painting \
+            and TT.resolve(context, store.get(context)[0]) == 'PIN'
 
     def draw(self, context):
         from . import store
@@ -361,6 +354,8 @@ class AC9_PT_ToolPin(_ToolTab, bpy.types.Panel):
         p = PP.pin_by_id(PP.shown_pins(context), PP.active_id(context))
         if p is None:
             return
+        if self.while_painting:
+            layout.label(text="AC9 Pin", text_ctxt=CTX)
         row = layout.row(align=True)
         sw = row.row()
         sw.ui_units_x = 0.9
@@ -370,8 +365,7 @@ class AC9_PT_ToolPin(_ToolTab, bpy.types.Panel):
         info.active = False
         ok, gone = _pieces(p, spec)
         if ok:
-            for ln in U.wrap(tx("Pieces ({0}): {1}", len(ok), ', '.join(ok)), 40)[:4]:
-                info.label(text=ln, translate=False)
+            U.draw_text(info, context, tx("Pieces ({0}): {1}", len(ok), ', '.join(ok)), limit=4)
         else:
             info.label(text=tx("Not painted yet"))
         if not p.get('on', True):
@@ -391,6 +385,7 @@ class AC9_PT_ToolPin(_ToolTab, bpy.types.Panel):
         if painting:
             from . import focus
             focus.draw_finish(col, context, 'pins')
+            draw_brush(col, context)
         else:
             op = g.operator("ac9_cloth_sim.pin_paint", text="Paint in 3D", text_ctxt=CTX)
             op.where, op.pin = '3D', p['id']
@@ -401,8 +396,59 @@ class AC9_PT_ToolPin(_ToolTab, bpy.types.Panel):
         g.operator("ac9_cloth_sim.pin_remove", text="Remove Pin", text_ctxt=CTX, icon='X').pin = p['id']
 
 
+class AC9_PT_ToolPin(_PinPanel, bpy.types.Panel):
+    pass
+
+
+class AC9_PT_ToolPinPaint(_PinPanel, bpy.types.Panel):
+    """The same panel while painting: Blender then puts its brush panels in this tab, so it goes above them
+    (Finish Painting and the brush would be off the screen). Only a panel without a header goes there: bl_order did
+    not move it (Blender 5.2, seen on the screen 2026-12-24); its name is the first line instead."""
+    bl_options = {'HIDE_HEADER'}
+    while_painting = True
+
+
+# Blender's own panels hidden while a pin is painted (user 2026-12-25): the size and the strength are in our panel, and
+# the canvas's Symmetry is not the pattern's. Any other Weight Paint keeps them. Options and Workspace have no poll to
+# answer (Blender reads whether a panel has one when it is registered), so they stay
+BRUSH_PANELS = ('VIEW3D_PT_tools_brush_select', 'VIEW3D_PT_tools_brush_settings', 'VIEW3D_PT_tools_weightpaint_symmetry')
+_ORIG_POLL = '_ac9_pin_orig_poll'          # on each of them: (its poll, whether it was its own), kept once over F3
+
+
+def _brush_panel_poll(cls, context):
+    try:
+        if PP.painted_object(context) is not None:
+            return False
+    except Exception:                                    # any failure: Blender's own answer
+        pass
+    return getattr(cls, _ORIG_POLL)[0].__func__(cls, context)
+
+
+def _brush_panels():
+    from bl_ui import space_view3d_toolbar as TB
+    return [c for c in (getattr(TB, n, None) for n in BRUSH_PANELS) if c is not None and hasattr(c, 'poll')]
+
+
+def _wrap_brush_panels():
+    for c in _brush_panels():
+        if _ORIG_POLL not in c.__dict__:                 # an F3 without unregister must not wrap the wrapper
+            setattr(c, _ORIG_POLL, (c.poll, 'poll' in c.__dict__))
+        c.poll = classmethod(_brush_panel_poll)
+
+
+def _unwrap_brush_panels():
+    for c in _brush_panels():
+        if _ORIG_POLL in c.__dict__:
+            orig, own = c.__dict__[_ORIG_POLL]
+            if own:
+                c.poll = classmethod(orig.__func__)
+            else:
+                del c.poll
+            delattr(c, _ORIG_POLL)
+
+
 CLASSES = (AC9_OT_pin_select, AC9_OT_pin_new, AC9_OT_pin_remove, AC9_OT_pin_clear_paint, AC9_OT_pin_toggle,
-           AC9_PT_ToolPin)
+           AC9_PT_ToolPin, AC9_PT_ToolPinPaint)
 
 
 def register():
@@ -411,9 +457,11 @@ def register():
     setattr(bpy.types.Scene, NAME_PROP, bpy.props.StringProperty(
         name="Name", get=_get_name, set=_set_name,
         description="The pin's name, shown in the list and the run's log"))
+    _wrap_brush_panels()
 
 
 def unregister():
+    _unwrap_brush_panels()
     if hasattr(bpy.types.Scene, NAME_PROP):
         delattr(bpy.types.Scene, NAME_PROP)
     for c in reversed(CLASSES):

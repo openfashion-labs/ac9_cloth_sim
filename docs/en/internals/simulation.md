@@ -38,11 +38,11 @@ library.
 | The simulation log | text `AC9_ClothSim_Log` | — |
 
 - Run before saving the .blend and the frames go to a temporary folder and cannot be played back later. Save first.
-- Hand only the .blend to another PC and the last shape, kept in the .blend, is still seen and can be gone on from.
+- If you take only the .blend to another PC, the last shape is still there (it is in the .blend) and you can continue from it.
   Only the frames cannot be played.
 
 ## Layered garments
 
-A dressed garment is in the simulation of another garment as an obstacle that does not move; that is why garments
+A dressed garment is in the simulation of another garment as a collision object that does not move; that is why garments
 are dressed from the inside out. Dressing another garment drops the previous garment's frames and keeps only its last
 shape.

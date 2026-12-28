@@ -200,3 +200,17 @@ def _covered_domain(points, rings, tolerance, connected):
         if not inside(mid):
             return False
     return True
+
+
+def rim_edges(T):
+    """The edges of triangles T used by one triangle only (k x 2, each row low-high, rows in order): what
+    np.unique(sorted edges, axis=0) with a count of 1 gives, by one int64 key per edge (5x faster: the row-wise unique
+    was 0.2 s of a press's first draw on a 49k-point garment, 2026-12-20)."""
+    T = np.asarray(T, np.int64)
+    if not len(T):
+        return np.zeros((0, 2), np.int64)
+    E = np.sort(np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1)
+    m = int(E.max()) + 1
+    key, counts = np.unique(E[:, 0] * m + E[:, 1], return_counts=True)
+    key = key[counts == 1]
+    return np.stack([key // m, key % m], 1)

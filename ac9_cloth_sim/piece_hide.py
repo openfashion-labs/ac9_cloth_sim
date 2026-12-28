@@ -186,6 +186,14 @@ class AC9_OT_HidePiece(bpy.types.Operator):
 
     piece: bpy.props.StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
     others: bpy.props.BoolProperty(options={'HIDDEN', 'SKIP_SAVE'})
+    whole_item: bpy.props.BoolProperty(options={'HIDDEN', 'SKIP_SAVE'})      # the eye of an AC9 Item's row
+    item: bpy.props.StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
+
+    @classmethod
+    def description(cls, context, props):
+        if props.whole_item:
+            return tip("Hide every piece of this AC9 Item in the 3D view only, or show them all again when all are hidden (still simulated, still collides, seams still pull)")
+        return tip(cls.__doc__)
 
     @classmethod
     def poll(cls, context):
@@ -193,6 +201,11 @@ class AC9_OT_HidePiece(bpy.types.Operator):
 
     def execute(self, context):
         spec = _spec(context)
+        if spec is not None and self.whole_item:
+            from .core import item as I
+            mine = set(dict(I.listed(spec)).get(self.item, ())) & hideable(spec)
+            set_hidden(context, spec, mine, hide=not mine <= names(context.scene, spec))
+            return {'FINISHED'}
         if spec is None or self.piece not in {p['name'] for p in spec['pieces']}:
             return {'CANCELLED'}
         if self.others:

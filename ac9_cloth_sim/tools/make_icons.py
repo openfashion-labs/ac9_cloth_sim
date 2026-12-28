@@ -280,6 +280,34 @@ def add_button():
     return i
 
 
+SHIRT = [(128, 206), (154, 214), (172, 236), (246, 190), (216, 132), (188, 148), (188, 20), (128, 20)]
+# the right half, neck to hem: the left is its mirror
+
+
+def state_on(col=W):
+    """A piece's Active: a filled T-shirt, the pair of Off's outline (user 2026-12-24: Blender's play mark read as a
+    button that starts something, and as the arrow of Select Pieces beside it)."""
+    i = Icon()
+    for m in (lambda p: p, lambda p: (256 - p[0], p[1])):
+        n, s, t, u, v, w, x, h = (m(p) for p in SHIRT)
+        i.fill([(128, h[1]), x, w, s, n], col)              # the body and the shoulder over it
+        i.fill([s, w, v, u, t], col)                        # the sleeve
+    return i
+
+
+def state_off(col=W, alpha=158):
+    """A piece's Off: the same T-shirt's outline, faint (user 2026-12-25). Dashes, before it, looked crooked or heavier
+    in one place at this size wherever their gaps fell. alpha 255: the row whose piece is Off."""
+    i = Icon()
+    i.poly(SHIRT + [(256 - x, y) for x, y in SHIRT[-2:0:-1]], col[:3] + (alpha,), 15)
+    return i
+
+
+# drawn in a layout only, in the text's two colors (Blender's own icons follow the theme, a picture does not)
+LAYOUT_ICONS = {'state_on': state_on, 'state_on_dark': lambda: state_on((40, 40, 40, 255)),
+                'state_off': state_off, 'state_off_dark': lambda: state_off((40, 40, 40, 255)),
+                'state_off_on': lambda: state_off(W, 255),
+                'state_off_on_dark': lambda: state_off((40, 40, 40, 255), 255)}
 ICONS = {f.__name__: f for f in (draw_piece, rect_piece, ellipse_piece, internal_line, internal_rect, internal_ellipse,
                                  edit_seams, add_seam, add_seam_mn, tape_around, tape_along, tape_straight,
                                  edit_measure, place_3d, pair, edit_buttons, add_button)}
@@ -320,6 +348,8 @@ def main():
     try:
         for name, icon in made.items():
             png(icon.tris, os.path.join(OUT, f"ac9.{name}.png"))
+        for name, f in LAYOUT_ICONS.items():
+            png(f().tris, os.path.join(OUT, f"ac9.{name}.png"))
         src = sys.argv[sys.argv.index('--datafiles') + 1] if '--datafiles' in sys.argv else DEFAULT_DATAFILES
         for name in BLENDER_ICONS:
             png(read_dat(os.path.join(src, name + ".dat")), os.path.join(OUT, name + ".png"))

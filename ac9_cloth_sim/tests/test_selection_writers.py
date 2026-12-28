@@ -23,6 +23,8 @@ ALLOWED = {
                                  "Weight Paint",
     ('drape_fbx.py', 'read_meshes'): "an FBX imported only for its meshes and removed: the selection the import "
                                      "changed put back exactly as it was",
+    ('guide_edit.py', 'unpick'): "Edit Guides: the guides' own objects (not pieces) after a click on nothing; the pieces "
+                                 "picked stay picked",
     ('operators.py', '_replace_bom'): "a failed BOM replace: the selection put back exactly as it was before",
     ('operators.py', 'execute'): "collision object list: a collision object (not a piece); the pieces are dropped "
                                  "through selection.deselect_all",

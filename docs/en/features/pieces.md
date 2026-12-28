@@ -1,6 +1,6 @@
 ---
 title: Piece Visibility and States
-sidebar_position: 12
+sidebar_position: 13
 ---
 
 # Piece Visibility and States
@@ -9,27 +9,32 @@ Use visibility to make editing easier, and state to choose participation in simu
 
 ## Hide and show
 
-Select pieces and press H to hide; Alt+H shows them again. **Hiding is not the same as Off.** Use the states below to exclude pieces from simulation.
+Select pieces and press H to hide; Alt+H shows them again. You can also use the eye button in Lists > Items, or Hide under Display in AC9 Piece. **Hiding is not the same as Off.** Use the states below to exclude pieces from simulation.
 
-## Active, Freeze and Off
+## Choose how a piece is simulated with Active, Freeze and Off {#states}
 
-Each piece has three states (in the **Pieces** tab of **Lists**, or in **State** of **AC9 Piece** when you've selected a piece).
+Each piece has three states (in the **Items** tab of **Lists**, or in **State** of **AC9 Piece** when you've selected a piece).
 
-![the Pieces tab of Lists](../img/d_lists_pieces.png)
+![the Items tab of Lists](../img/d_lists_pieces.png)
 
 | State | Icon | Moves | Other cloth collides with it | Seams |
 |---|---|---|---|---|
-| **Active** | Play | Yes | Yes | Yes |
+| **Active** | Filled T-shirt | Yes | Yes | Yes |
 | **Freeze** | Snowflake | No (stays where it is) | Yes | Yes |
-| **Off** | Cross (×) | Not part of the mesh | — | No (the seams go away with it) |
+| **Off** | Faint T-shirt outline | Not part of the mesh | — | No (the seams go away with it) |
 
-- **Freeze** holds the piece still in every step, including the sewing steps.
+![The 3D and pattern views with the front frozen and both sleeves off](../img/d_piece_states.png)
+
+Here the front is on **Freeze** (1) and both sleeves are **Off** (2). A frozen piece is light blue; an Off piece stays faint on the pattern and is not shown in 3D.
+
+- **Freeze** holds the piece still in every phase, including the sewing phases.
 - The state buttons switch a left and right pair together (a mirrored pair, and a pair you made with **Pair**). To change just one side, Ctrl+click. A piece brought back from **Off** is lined up with the mirrored shape of the side that stayed.
-- **Invert Selection** in the **State** row reselects the other pieces of this garment (the steps for "garment groups").
-- Pieces set to **Off** show only as a count in the list. To bring them back, select the gray piece with **Edit Pieces** and set it to **Active**.
-- The garment row in the **Pieces** tab: the filled circle marks the current garment, `10 on 2 fz 1 off` is the count per state, and the three icons on the right switch them all at once. A piece row is the name (press it to select) and three state buttons. A red row is a piece whose object alone was deleted with Blender's X, and you can bring it back with **Restore N Deleted Object(s)**.
-
-
+- **Invert Selection** in the **State** row selects the pieces that were not selected instead.
+- Pieces set to **Off** stay in their place in the list. To bring one back, press the **Active** icon on its row.
+- **All Pieces** at the top of the **Items** tab: the count per state.
+- An item's row sets the state of all its pieces at once. For the row's controls, see [The list of items](items.md#list).
+- The selected pieces' state, hiding and export work as usual.
+- A piece row is the name (press it to select) and three state buttons. A red row is a piece whose object alone was deleted with Blender's X, and you can bring it back with **Restore N Deleted Object(s)**.
 
 ## Example: sew the body first
 
@@ -42,7 +47,7 @@ This complete workflow is still awaiting hands-on verification. It does not repl
 
 Check where reactivated pieces return and which partners change. Use Freeze to hold a sewn area while other cloth contacts it; use Off to exclude it from calculation and contact.
 
-Turning top and bottom pieces off and on within one garment is different from switching between separate garments. See [Layer separate garments](#layering) at the end of this page.
+To switch between garments, see [Simulate only one item](items.md#one-item).
 
 
 
@@ -63,8 +68,8 @@ Layer does not apply near seams joining different layers, where ordinary contact
 
 ## Layer separate garments {#layering}
 
-The complete layering workflow and resulting garment quality have not been tested. Distinguish using another garment's simulated shape from registering a mesh as collision in the earlier section.
+The cloth of different items collides, but the complete layering workflow and resulting garment quality have not been tested. Distinguish using another garment's simulated shape from registering a mesh as collision in the earlier section.
 
 **Running another garment drops the earlier garment's intermediate frames and retains only its last shape.** Check [backups](../saving.md#backup) first if you need those records.
 
-The intended order is to switch Garment from the inner to the outer garment and simulate the outer one. Only the current garment moves. Other garments with results act as stationary collision objects in their last shape; their Off pieces are excluded. The Result field reports `Frames: dropped (shape kept)` when intermediate records are dropped.
+Within one pattern, set the inner garment's pieces to Freeze and simulate the outer garment. For a file from an older version with a separate pattern per garment, simulate with the outer garment's pattern; only that pattern's garment moves. Other garments with results act as stationary collision objects in their last shape; their Off pieces are excluded. The Result field reports `Frames: dropped (shape kept)` when intermediate records are dropped.

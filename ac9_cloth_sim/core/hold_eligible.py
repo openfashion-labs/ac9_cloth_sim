@@ -21,9 +21,7 @@ def pattern_unchanged(old, new):
     if old is None or new is None:
         return False
     try:
-        mapping = MF.correspondence(old, new)
-        view = MF.map_piece(new, mapping) if mapping is not None else new
-        return MF.legacy_translation(old, view) is not None
+        return MF.unchanged(old, new)[1] is not None
     except (MF.MaterialReferenceError, ValueError, KeyError, TypeError):
         return False
 

@@ -5,28 +5,7 @@ sidebar_position: 2.5
 
 # Before you start
 
-After installation, check these few preparations and continue to [Your first garment](first-garment.md). You do not need to learn every setting first. Asking an AI is optional: skip it now and return when you need help.
-
-## Ask an AI about using the add-on {#ask-ai}
-
-1. Copy **LLM/README.md** from the **installed add-on**. Use the documentation that came with the same version.
-2. Attach it to your AI. For button-by-button instructions, also attach `procedures.md` from the same folder.
-3. Include the add-on version, what you want to do, and the current screen state.
-
-<details>
-<summary>Where to find the files and what to check before sharing</summary>
-
-The documentation is installed with the main add-on. You do not need to keep the downloaded ZIP or its extracted folder. For example, the default Windows user extension repository for Blender 5.2 may contain it here:
-
-```text
-%APPDATA%\Blender Foundation\Blender\5.2\extensions\user_default\ac9_cloth_sim\LLM
-```
-
-Paste the folder path into File Explorer's address bar. Copy the documents to your own working folder; do not move or edit the installed files. This is an example: Blender versions, repository names and custom locations differ. If missing, check the repository path in Blender's **Preferences > Get Extensions**, and look inside the main `ac9_cloth_sim` add-on, not Runtime.
-
-For example, ask: “Using this version's guide, how should I save my work if I only need the final garment shape?” This does not imply an AI service is built in, data is sent automatically, or your AI is authorized to operate Blender. Check its instructions against your version's screen.
-
-</details>
+After installation, check these few preparations and continue to [Your first garment](first-garment.md). You do not need to learn every setting first.
 
 ## Save a separate copy {#save-first}
 
@@ -44,6 +23,31 @@ If you are new to the screen controls, read [Blender basics](blender-basics.md) 
 
 For the purpose of each setting and when to change it, use the optional [Add-on settings reference](preferences.md).
 
+## Ask an AI about using the add-on (optional) {#ask-ai}
+
+You can give this add-on's documentation to the AI you use and ask it how to do things. Skip this for now if you like, and return when you need help.
+
+1. In Blender, open **Edit > Preferences > Add-ons > AC9 Cloth Sim** and press **Open AI Notes Folder** at the top. The installed add-on's `LLM` folder opens.
+
+   ![AC9 Cloth Sim in Preferences. Open AI Notes Folder is at the top right](img/d_preferences.png)
+
+2. Copy **README.md** from it to your own working folder and attach it to your AI. For button-by-button instructions, also attach `procedures.md` from the same folder. Do not move or edit the installed files, and use the documentation that came with the same version.
+3. Include the add-on version, what you want to do, and the current screen state.
+
+<details>
+<summary>Opening the folder by hand, and what to check before sharing</summary>
+
+The documentation is installed with the main add-on. You do not need to keep the downloaded ZIP or its extracted folder. To open it without the button: for example, the default Windows user extension repository for Blender 5.2 may contain it here:
+
+```text
+%APPDATA%\Blender Foundation\Blender\5.2\extensions\user_default\ac9_cloth_sim\LLM
+```
+
+Paste the folder path into File Explorer's address bar. Copy the documents to your own working folder; do not move or edit the installed files. This is an example: Blender versions, repository names and custom locations differ. If missing, check the repository path in Blender's **Preferences > Get Extensions**, and look inside the main `ac9_cloth_sim` add-on, not Runtime.
+
+For example, ask: “Using this version's guide, how should I save my work if I only need the final garment shape?” This does not imply an AI service is built in, data is sent automatically, or your AI is authorized to operate Blender. Check its instructions against your version's screen.
+
+</details>
 
 ## More about saving and settings
 

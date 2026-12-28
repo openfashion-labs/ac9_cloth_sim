@@ -49,14 +49,45 @@ class ThreadedBuildTests(unittest.TestCase):
         none, ca = np.zeros((0, 2)), np.zeros((0, 2), np.int64)
         made, cnt, hit = PB._interior_cached(Vb, none, ca, [], 6.)
         self.assertFalse(hit)
-        self.assertTrue(np.array_equal(made, PB._interior(Vb, none, ca, [], 6.)[0]))   # made where it is, as before
+        direct = PB._interior(Vb, none, ca, [], 6.)[0]
+        self.assertLess(np.abs(made - direct).max(), 1e-9)                    # made where it is, as before
         again, _, hit = PB._interior_cached(Vb, none, ca, [], 6.)
         self.assertTrue(hit)
-        self.assertLess(np.abs(again - made).max(), 1e-9)
+        # the very same bytes, made or read: the press reads it from the cache where Build Ahead's preparation made it
+        # (or the other way round), and the solver's structure key compares bytes (2026-12-20)
+        self.assertTrue(np.array_equal(again, made))
         moved, cnt2, hit = PB._interior_cached(Vb + [412.7, -88.1], none, ca, [], 6.)   # a copy beside it
         self.assertTrue(hit)
         self.assertEqual(cnt2, cnt)
         self.assertLess(np.abs(moved - (made + [412.7, -88.1])).max(), 1e-9)
+
+    def test_a_build_through_an_empty_cache_equals_one_through_a_full_one(self):
+        # the press builds through the add-on's cache (the pieces kept), Build Ahead's preparation through an empty one
+        # of its own: the same bytes, or the model built ahead has another structure key and is never used
+        full, _ = PB.build(spec(), 6.)
+        full, _ = PB.build(spec(), 6.)                      # every piece read from the cache
+        PB._INTERIOR.clear()
+        self.assertSame(full, PB.build(spec(), 6.)[0])      # every piece made
+
+    def test_a_read_only_cache_folder_is_read_and_never_written(self):
+        import tempfile, os
+        with tempfile.TemporaryDirectory() as kept, tempfile.TemporaryDirectory() as own:
+            PB.CACHE_DIR = kept
+            ref, _ = PB.build(spec(), 6.)
+            files = sorted(os.path.relpath(os.path.join(r, f), kept) for r, _, fs in os.walk(kept) for f in fs)
+            self.assertTrue(files)
+            PB._INTERIOR.clear()
+            PB.CACHE_DIR, PB.CACHE_READ_DIRS = own, (kept,)
+            made = []
+            real = PB._interior
+            PB._interior = lambda *a, **kw: made.append(1) or real(*a, **kw)
+            try:
+                self.assertSame(ref, PB.build(spec(), 6.)[0])
+            finally:
+                PB._interior, PB.CACHE_DIR, PB.CACHE_READ_DIRS = real, None, ()
+            self.assertEqual(made, [])                                          # every piece read
+            self.assertEqual(files, sorted(os.path.relpath(os.path.join(r, f), kept)
+                                           for r, _, fs in os.walk(kept) for f in fs))   # nothing written there
 
     def test_two_threads_at_once(self):
         ref = {w: PB.build(spec(w), 6.)[0] for w in (170., 190.)}

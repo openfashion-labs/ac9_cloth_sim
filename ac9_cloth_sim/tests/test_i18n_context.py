@@ -57,6 +57,30 @@ def tearDownModule():
     T.unregister("ac9_test_rival_dictionary")
 
 
+# enums that list names a person gave: nothing is translated in their context, tests/test_user_names.py checks how they
+# are drawn. A new one is written here on purpose.
+NAMES = {'AC9_OT_SimRemoveGuide.guide', 'AC9_OT_SimMoveToItem.garment', 'AC9_OT_SimSeamPathPart.guide',
+         'AC9_OT_SimSeamAttach.tape', 'AC9_OT_SimPieceFabric.fabric', 'AC9_OT_SimPieceInterlining.bond',
+         'AC9ClothSimProps.piece_fabric', 'AC9ClothSimProps.piece_bond', 'AC9ClothSimProps.garment_fabric'}
+
+
+def _own_words(v):
+    """The English words written in a text that is drawn as given (translate=False): not those tx() translates, nor
+    the keys a name is read with."""
+    if isinstance(v, ast.Call):
+        if getattr(v.func, 'id', '') in ('tx', 'fabric_name'):
+            return []
+        if getattr(v.func, 'attr', '') == 'get':
+            return _own_words(v.func.value) + [w for a in v.args[1:] for w in _own_words(a)]
+    if isinstance(v, ast.Subscript):
+        return _own_words(v.value)
+    if isinstance(v, ast.IfExp):
+        return _own_words(v.body) + _own_words(v.orelse)
+    if isinstance(v, ast.Constant):
+        return [v.value] if isinstance(v.value, str) and any(c.isalpha() for c in v.value) else []
+    return [w for n in ast.iter_child_nodes(v) for w in _own_words(n)]
+
+
 def _classes():
     kinds = (bpy.types.Panel, bpy.types.Menu, bpy.types.Operator, bpy.types.PropertyGroup)
     seen = []
@@ -110,6 +134,10 @@ class TestOwnContext(unittest.TestCase):
                     if _ui(label, ctx) != words[label]:
                         wrong_word.append(f"{cls.__name__} {label!r} -> {_ui(label, ctx)}")
             for prop in _own_properties(cls):
+                if f"{cls.__name__}.{prop.identifier}" in NAMES:
+                    if prop.translation_context != I.NAME_CTX:
+                        wrong_ctx.append(f"{cls.__name__}.{prop.identifier}: {prop.translation_context}")
+                    continue
                 if prop.translation_context != I.CTX:
                     wrong_ctx.append(f"{cls.__name__}.{prop.identifier}: {prop.translation_context}")
                 texts = [prop.name] + [item.name for item in getattr(prop, 'enum_items', [])]
@@ -163,6 +191,10 @@ class TestOwnContext(unittest.TestCase):
                 if 'text' not in kws or 'text_ctxt' in kws:
                     continue
                 v = kws['text']
+                if getattr(kws.get('translate'), 'value', True) is False:      # a name, drawn as given
+                    if _own_words(v):
+                        missing.append(f"{path.name}:{node.lineno}")
+                    continue
                 if isinstance(v, ast.Call) and getattr(v.func, 'id', '') in ('tx', 'fabric_name'):
                     continue
                 if isinstance(v, ast.JoinedStr):

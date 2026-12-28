@@ -1,6 +1,6 @@
 ---
 title: Set Folds
-sidebar_position: 8
+sidebar_position: 7
 ---
 
 # Set Folds
@@ -10,9 +10,13 @@ Fold within one piece along an internal line, or between two pieces across a sea
 ## Set an internal-line fold {#internal-fold}
 
 1. [Draw an internal line](pattern.md#draw-pieces-and-lines) and select it with Edit Pieces.
-2. In **AC9 Internal Line** on the Properties editor, enter **Fold Angle**. The range is 0–180°; 0° means no fold.
+2. In **AC9 Internal Line** in the Properties editor, enter **Fold Angle**. The range is 0–180°; 0° means no fold.
 3. Choose **Mountain** or **Valley** under Direction, seen from the front of the cloth. Flipping the piece in 3D also flips the fold.
 4. To fold the Adjusted Shape in advance, choose **Side A** or **Side B** under **Turns**. Check the A/B labels beside the line.
+
+[![The A/B labels, fold settings, and resulting 3D shape shown together](../../ja/img/fold-sides.gif)](../../ja/img/fold-sides.gif)
+
+With Fold Angle at 60° and Direction set to Mountain, this example changes Turns from No Side to Side A, Side B, and back to No Side. The 3D view is on the left; the pattern and settings are on the right. This folds the adjusted shape without running a simulation.
 
 ### Choose the turning side
 
@@ -28,11 +32,19 @@ A is left and B is right when viewed in the line's drawing direction. A mirrored
 
 A line ending inside a piece may not allow a whole side to turn in the adjusted shape, but can still form a simulated crease. Read the reason shown when A/B cannot be assigned.
 
+[![Mountain and Valley folds with Side A at 60 degrees, viewed from the same angle](../img/fold_directions.png)](../img/fold_directions.png)
+
+The top is Mountain and the bottom is Valley, with the same angle, turning side, and view. The fold line and stationary Side B remain in place.
+
 ## Fold across a seam
 
 1. Select a seam with **Edit Seams**.
-2. Set its angle, Mountain/Valley direction, and Turns in **AC9 Seam** on the Properties editor.
+2. Set its angle, Mountain/Valley direction, and Turns in **AC9 Seam** in the Properties editor.
 3. Check which piece rotates and in which direction in the adjusted shape. Direction is relative to the front of the rotating piece.
+
+[![Two pieces on a cylinder guide, with one folded 60 degrees across their seam](../img/seam_fold.png)](../img/seam_fold.png)
+
+This example uses two pieces placed on a cylinder guide. The piece selected under Turns rotates while its partner remains in place. Unlike an internal-line fold, these are separate pieces on the pattern.
 
 Internal lines fold within one piece; seams fold between two. Seams continuing in a straight line use the same angle. Unavailable folds show a reason. See [Seams](seams.md) for selection.
 
@@ -52,11 +64,11 @@ To add a fold that was at 0° when the run started, **stop, set the angle, then 
 
 Folding a placed shape first applies pending pattern edits needed by that target. If only a simulated result is displayed, the angle is a simulation setting; it does not create a new placed shape just to fold it.
 
-## Soften the end of a crease
+## Soften the end of a crease with End Taper {#soften-the-end-of-a-crease}
 
 **Taper is a length, not an angle.** It sets the distance over which the crease softens from an end inside the piece. It does not affect an end reaching the outline.
 
-- A line with both ends on the outline has no Taper field.
+- On a line with both ends on the outline, the Taper field is grayed out.
 - At a current angle of 0°, the field is disabled.
 - A value large relative to the line length weakens the fold along the entire line. Check the displayed unit.
 
@@ -67,7 +79,7 @@ Folding a placed shape first applies pending pattern edits needed by that target
 
 Matching lines on paired pieces or within a symmetrically edited piece receive the same fold. Adding, moving, curving, or deleting an internal line also updates its partner. Unlinking placement does not unlink the pattern.
 
-Side A/B also works for flat placement. A line on one piece's center axis folds once; the two mirrored lines away from the axis each fold. Selecting either uses the same fold order; No Side returns both.
+Side A/B also works for flat placement. A line on one piece's center axis folds once; the two mirrored lines away from the axis each fold. Selecting either uses the same fold order; No Side unfolds both.
 
 ## When the shape does not change or cannot return
 
@@ -75,14 +87,14 @@ Side A/B also works for flat placement. A line on one piece's center axis folds 
 |---|---|
 | The placed shape stays flat after setting an angle | No Side does not turn a whole side. Check it separately from the simulated crease |
 | The angle cannot be set while running | If it was 0° at the start, stop before setting it |
-| Cannot switch Side A/B back to No Side | Later hand edits can prevent a safe restore. The settings and shape remain; read the reason first |
+| Cannot switch Side A/B back to No Side | Edits made after the fold with Blender's modeling tools, for example, can prevent a safe restore. The settings and shape remain; read the reason first |
 | A warning says the mirror's A/B names differ | Use Match Mirror A/B to align names without changing the turning side or retained layer location |
 
 Retyping the angle also aligns the names, but overwrites the partner line's fold settings. Be careful if you want to retain changes made only on that partner.
 
-Later folds, per-vertex edits after folding, or missing pre-fold records can prevent safe reconstruction. The current shape is retained and a reason is shown. An angle that could not be reflected stays pending and is checked before starting. A failed turning-side change restores both settings and shape. Missing partner lines are not automatically added merely by preparing placement or simulation.
+Another fold or vertex edits made with Blender's modeling tools before or after the fold, or missing pre-fold records, can prevent safe reconstruction. The current shape is retained and a reason is shown. An angle that could not be reflected stays pending and is checked before starting. A failed turning-side change restores both settings and shape. Missing partner lines are not automatically added merely by preparing placement or simulation.
 
-## Merge Fold
+## Simulate only one layer of a fold with Merge Fold {#merge-fold}
 
 Shown under **Turns** for a line with a fold angle.
 
@@ -95,4 +107,4 @@ Use this for cases such as a folded, sewn-closed placket or a vent's facing. It 
 
 ## Other internal-line settings
 
-**Elastic** is the shrinking ratio along the line; 100% means no shrinking. The internal-line settings also show its seams, distances to surrounding lines, and numeric input. **Cut Along Line**, which splits a piece into two, and Delete are in the right-click menu. See [Draw and edit patterns](pattern.md) for drawing operations.
+**Elastic** is the shrinking ratio along the line; 100% means no shrinking. The internal-line settings also show its seams, distances to surrounding lines, and numeric input. **Cut Along Line**, which splits a piece into two, and Delete are in the right-click menu. See [Alter a pattern](alter-pattern.md#cut) for Cut Along Line, and [Edit the pattern's shape](edit-shape.md#edit-pieces) for moving a line.

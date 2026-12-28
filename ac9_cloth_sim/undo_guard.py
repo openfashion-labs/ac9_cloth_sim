@@ -28,6 +28,7 @@ _modal = {}          # operator pointer -> the start of the outermost operator w
 _seq = [0]
 _mark = [0, None]    # the last moment memory was known to equal a step: its sequence number, its fingerprint
 _texts = {'key': None, 'value': ()}
+_running = [0]       # how many of this file's wrapped calls are on now, a modal's events too
 _later = [False]     # the operator ending now is undone from a timer (undone_later): it gets no step
 
 
@@ -80,7 +81,18 @@ def _begin():
         _stack.append((_seq[0], fingerprint()) if not _stack else _stack[0])
     except ReferenceError:              # a datablock freed under us: no claim about this operator
         _stack.append(None)
+    _running[0] += 1
     return _stack[0]
+
+
+def _tell(op):
+    """What the pattern's write had to say (store.tell), as the operator's warning."""
+    from . import store
+    if store._notes:
+        try:
+            op.report({'WARNING'}, MSG.join('; ', store.take_notes()))
+        except ReferenceError:          # the operator is gone: the pattern's status has it
+            pass
 
 
 def _seal(start, result, cls):
@@ -125,6 +137,9 @@ def _wrap_execute(fn, cls):
             return result
         finally:
             _stack.pop()
+            _running[0] -= 1
+            if not _running[0]:
+                _tell(self)
             if not _stack:
                 _seal(start, result, cls)
     return execute
@@ -155,6 +170,9 @@ def _wrap_invoke(fn, cls):
             return result
         finally:
             _stack.pop()
+            _running[0] -= 1
+            if not _running[0]:
+                _tell(self)
             if not _stack:
                 _seal(start, result, cls)
     return invoke
@@ -186,11 +204,6 @@ def _pattern_preflight(context, cls):
         return  # painted pins (a test feature) write vertex groups on the garment / placed objects, never the pattern
     if name == 'restore_pieces':
         return  # This operation has its own non-destructive restore_plan before staging any replacement.
-    if name == 'switch_garment':
-        # The way out of the mismatch a plain change of Setup > Garment left (the previous garment's pieces on the
-        # pattern): refused here, a file saved in that state could not be edited again. Its rebuild
-        # (switch_document) still refuses duplicates, invalid, repeated and other-scene objects.
-        return
     from . import pattern_view as PV
     PV.require_integrity(context, allow_missing=name == 'restore_pieces', allow_rebuild=name == 'refresh')
 
@@ -198,6 +211,7 @@ def _pattern_preflight(context, cls):
 def _wrap_modal(fn, cls):
     def modal(self, context, event):
         result = None
+        _running[0] += 1
         try:
             result = fn(self, context, event)
             return result
@@ -209,6 +223,9 @@ def _wrap_modal(fn, cls):
             result = {'CANCELLED'}
             return result
         finally:
+            _running[0] -= 1
+            if not _running[0]:
+                _tell(self)
             if result is None or 'CANCELLED' in result or 'FINISHED' in result:
                 _seal(_modal.pop(self.as_pointer(), None), result, cls)
     return modal

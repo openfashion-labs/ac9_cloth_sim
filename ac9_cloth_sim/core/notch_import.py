@@ -70,9 +70,11 @@ def import_notches(spec, path=None, names=None):
                 continue
             eid, flipped, rmap = flip[gid]
             q = np.asarray(xy, float)
-            if eid in ol.edges:
-                t = BS._to_layout_ratio(rmap, alpha)
-                t = 1.0 - t if flipped else t
+            t = BS._to_layout_ratio(rmap, alpha)
+            t = 1.0 - t if flipped else t
+            at = BS.bom_edge_t(pc, ol, eid, t)          # an edge rebuilt as curves: the span the fraction falls on
+            if at is not None and at[0] in ol.edges:
+                eid, t = at
                 p = ol.at(ol.s_of(eid, t))
                 d = float(np.linalg.norm(p - q))
             else:                                    # the edge was split or joined since: go by position

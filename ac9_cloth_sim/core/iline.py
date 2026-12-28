@@ -223,6 +223,9 @@ def _edit(spec, name, lid, fn, keep=None, flags=None, indices=None):
     pc = D.piece(spec, name)
     it = D.internal(pc, lid)
     targets = _targets(spec, name, lid)
+    from . import refs
+    held = {(nm, l2): refs.node_fractions(D.internal(D.piece(spec, nm), l2))
+            for nm, l2 in [(name, lid)] + [(t[0], t[1]) for t in targets]}
     ms, _ = D.self_mirror_line(pc, lid)
     R = D.self_reflect(pc) if ms == lid else None
     N, C, closed, _ = shape(it)
@@ -250,6 +253,11 @@ def _edit(spec, name, lid, fn, keep=None, flags=None, indices=None):
         _set_smooth_nodes(dst, {n - 1 - k for k in sm} if rev else sm, n)
         from . import fold_hand as FH
         FH.carry(it, dst, M)
+    maps = {(name, lid): mapping}
+    for nm, l2, M, rev in targets:
+        maps[(nm, l2)] = ({len(N0) - 1 - o: len(N) - 1 - w for o, w in mapping.items()} if rev and mapping else mapping)
+    for (nm, l2), before in held.items():       # seams, elastic, held lines on the edited lines keep their place
+        refs.restate_line(spec, nm, l2, before, maps.get((nm, l2)) if len(before[0]) == len(N0) else None)
     changed=[name]+[t[0] for t in targets]
     if connection_before is not None and len(N)==len(N0):
         changed+=BC.propagate(spec,connection_before)

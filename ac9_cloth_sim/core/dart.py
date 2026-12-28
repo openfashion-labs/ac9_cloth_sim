@@ -20,6 +20,15 @@ LEG_MIN = 12.0        # mm: a dart's legs at least two mesh cells (6 mm) long, e
 IN_LINE_DEG = 1.0     # deg: two edges bent less than this at a corner taken off become one straight line
 
 
+def _no_clone(spec, name):
+    """A dart cannot be made, moved or trued on a clone (core/clones.py): its seams are split outside the shared
+    point list (_split_seams_at), so the siblings would not follow."""
+    from . import clones as CL
+    why = CL.refuse(spec, name, rpt("A dart"))
+    if why:
+        raise ValueError(why)
+
+
 def _seam_id(spec):
     used = {sm['id'] for sm in spec.get('seams', [])}
     k = 1
@@ -200,6 +209,7 @@ def add_dart(spec, name, eid, t, width=20.0, length=80.0, twins=True, true=True)
     the mouth go to its nearer end. The twin gets the mirror image, and so does the other half of a piece edited
     symmetrically (user 2026-10-27). true: the mouth trued at once (true_dart: sewn, the outline runs on straight
     across it; user 2026-10-21). Returns ({piece: seam id}, points moved)."""
+    _no_clone(spec, name)
     tw, cmap, _ = D.twin_corner_map(spec, name) if twins else (None, None, None)
     twin_job = None
     if cmap:
@@ -243,11 +253,18 @@ def _self_mirror_dart(spec, name, seam_id):
 
 
 def _true_quiet(spec, name, seam_id, onto=1):
-    """_true_one, or nothing where the mouth cannot be trued (on a corner of the outline, no better shape)."""
+    """_true_one, or nothing where the mouth cannot be trued (on a corner of the outline). Returns whether it could."""
     try:
         _true_one(spec, name, seam_id, onto)
     except (ValueError, StopIteration):
-        pass
+        return False
+    return True
+
+
+def untrued(spec, out):
+    """The pieces of out ({piece: seam id}, as add_dart and move_dart return) whose dart's mouth cannot be trued: said by
+    the tools, which left it as it was without a word."""
+    return [n for n, sd in out.items() if not _true_quiet(D.edit_copy(spec, {n}), n, sd)]
 
 
 def _same_point(ol, a, b, tol=0.5):
@@ -612,6 +629,7 @@ def _arcs(spec, name, dt, eq, tq):
 
 def move_dart(spec, name, seam_id, eq, tq, side='auto', twins=True, mode='pivot', true=True, apex_follows=False):
     """Publish all mirror moves and their material maps together, or leave the spec untouched."""
+    _no_clone(spec, name)
     planned = copy.deepcopy(spec)
     result = _move_dart_mutating(planned, name, seam_id, eq, tq, side, twins, mode, true, apex_follows)
     spec.update(planned)
@@ -801,6 +819,7 @@ def true_dart(spec, name, seam_id, twins=True):
     the mouth without a kink. The two mouth corners move along their legs (both legs keep the same length) to where the
     folded outline runs on straightest. The twin gets the mirror image (folded the other way). Returns
     ({piece: seam id}, report line)."""
+    _no_clone(spec, name)
     normalize(spec, name)
     if twins and D.twin_of(spec, name):
         normalize(spec, D.twin_of(spec, name))

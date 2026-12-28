@@ -22,6 +22,11 @@ def cases(bpy, root):
             rna = getattr(getattr(bpy.ops, group), operator).get_rna_type()
             fields = sorted({n.attr for n in ast.walk(description) if isinstance(n, ast.Attribute)
                              and isinstance(n.value, ast.Name) and n.value.id == 'props'})
+            if node.name == 'AC9_OT_SimContextDo':        # an operator and its action go together: the menus' own rows
+                rows = {r[1:3] for table in (module._MENU_ITEMS, module._MENU_ITEMS_T) for rs in table.values() for r in rs if r}
+                for op, action in sorted(rows):
+                    yield cls, dict(op=op, action=action), SimpleNamespace(op=op, action=action)
+                continue
             choices = []
             for field in fields:
                 prop = rna.properties[field]
@@ -29,8 +34,16 @@ def cases(bpy, root):
                     values = (False, True)
                 elif prop.type == 'ENUM':
                     values = tuple(item.identifier for item in prop.enum_items)
+                elif field == 'target' and node.name == 'AC9_OT_SimPatternEdit':     # what the Tool tab names (JSON)
+                    values = ('', *(f'["{k}", "P"]' for k in ('corner', 'iline', 'inode', 'ihandle', 'iend', 'notch')))
+                elif field == 'garment':                         # an AC9 Item, the row of the pieces alone
+                    values = ('1', module.bom_to_spec.ALONE)
+                elif field in ('piece', 'line', 'source', 'other'):      # the names of what the row points at
+                    values = ('', '1')
                 elif field == 'key' and hasattr(module, 'ME'):
                     values = (*module.ME.HELP, '_unknown_')
+                elif field == 'note' and hasattr(module, 'NOTES'):      # the info mark's notes (tool_tab)
+                    values = (*module.NOTES, '_unknown_')
                 else:
                     raise AssertionError(f'Add an explicit description input domain: {cls.__name__}.{field}')
                 if not values:

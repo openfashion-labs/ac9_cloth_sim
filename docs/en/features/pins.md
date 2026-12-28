@@ -1,6 +1,6 @@
 ---
 title: Hold the garment with pins
-sidebar_position: 12.5
+sidebar_position: 14
 ---
 
 # Hold the garment with pins
@@ -14,13 +14,13 @@ Pins are kept one by one in the **Pins** tab of the **Lists** panel.
 ![The Pins tab of Lists: each pin's color, the count of pieces painted and the checkbox that uses it](../img/d_lists_pins.png)
 
 1. **New** adds an empty pin. If you start painting with no pin at all, one is made for you.
-2. Press **Paint in 3D** or **Paint on Pattern**.
+2. In **AC9 Pin** of the Properties editor's **Tool** tab, press **Paint in 3D** or **Paint on Pattern**.
    - **Paint in 3D**: paint in the 3D view on the pieces as placed or dressed. Pieces hidden in 3D cannot be painted. After a Simulate, if some pieces are selected, only those are painted.
    - **Paint on Pattern**: paint in the pattern view on all the pieces, laid out as the pattern.
-3. Red holds, blue is free. Under the list, the brush switches between **Paint** and **Erase**, and has **Radius** and **Strength**.
-4. Press the red **Finish Painting** button when you are done.
+3. Red holds, blue is free. In **AC9 Pin**, the brush switches between **Paint** and **Erase**, and has **Radius** and **Strength**.
+4. Press the red **Finish Painting** button in **AC9 Pin** when you are done.
 
-![Painting a pin: red holds, the pin being painted at the top center of the 3D view, the red Finish Painting](../img/d_pin_paint.png)
+![Painting a pin: red holds in the 3D view on the left; the red Finish Painting in AC9 Pin on the right](../img/d_pin_paint.png)
 
 - While you paint, the name of the pin being painted shows at the top center of the 3D view.
 - If you press an AC9 action that changes the file while painting, painting is finished first and then the action runs. **Simulate** also finishes painting before it starts. One Ctrl+Z takes you back to painting.
@@ -56,7 +56,7 @@ Pins are saved in the .blend file. A file saved while painting opens in the midd
 
 ## Move a pin while Simulate runs {#move-in-simulate}
 
-While **Simulate** runs, painted pins show as colored areas in the 3D view (Overlays › **Pieces** › **Pins**, on by default). The pin under the mouse is stronger, and the selected pin has a white outline. Resting pins show as gray lines only.
+While **Simulate** runs, painted pins show as colored areas in the 3D view (Overlays › **Pieces** › **Pins**, on by default). The pin under the mouse is shown in a deeper color, and the selected pin has a white outline. Resting pins show as gray lines only.
 
 ![While Simulate runs: the pins' colored areas, the selected pin's white outline and handles](../img/d_pin_live.png)
 
@@ -67,13 +67,13 @@ While **Simulate** runs, painted pins show as colored areas in the 3D view (Over
 - **Drag it**: drag on a pin with the left button. It moves parallel to the screen, and the garment follows. Releasing without moving only selects the pin. A click outside the pins deselects. A right-click or Esc during the drag puts the pin back where it was, and Simulate goes on (as with G / R). On the selected pin, a press moves the pin, not the handle ring that lies over it.
 - **Grab the cloth**: Ctrl+drag grabs the cloth, even on a pin.
 - **Handles**: the selected pin has arrows (move along X / Y / Z), rings (turn about X / Y / Z) and a circle in the middle (move parallel to the screen).
-- **Keys**: G moves, R turns. X / Y / Z keep an axis; the same key again frees it. Click (or Enter / Space) to keep, right-click or Esc to put it back.
+- **Keys**: G moves, R turns. X / Y / Z lock to an axis; the same key again frees it. Click (or Enter / Space) to keep, right-click or Esc to put it back.
 - **Numbers**: in the **Tool** tab's **AC9 Pin**, **Move** and **Turn** take the amount from where Simulate started.
 - **Rest and use again**: the checkbox on the row works while Simulate runs. A pin used again starts from where the cloth hangs now and moves back to its place (for a pin moved during the run, its last target position) step by step, at the same speed as any other move.
 
 ![The Tool tab while Simulate runs: Move and Turn in AC9 Pin](../img/d_tool_pin_live.png)
 
-At the bottom of the image, look under **AC9 Pin** for the displacement in **Move** and the rotation angle in **Turn**.
+**Move** shows the displacement and **Turn** the rotation angle.
 
 Tips:
 
@@ -85,5 +85,5 @@ Tips:
 
 ## What you cannot do {#limits}
 
-- While **Simulate** runs, pins cannot be added, removed, painted or cleared (the buttons are gray with "Stop the Simulate first").
+- While **Simulate** runs, pins cannot be added, removed, painted or cleared (the buttons are gray with "Stop the simulation to use this").
 - There is no field to change how stiff a pin is.

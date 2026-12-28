@@ -124,6 +124,32 @@ class Born(unittest.TestCase):
         _, _, W2 = self._shape(child)
         np.testing.assert_allclose(W2, W, atol=1e-6)    # the copy stays where it was shown
 
+    def test_an_array_copy_with_no_foundation_is_not_placed(self):
+        from ac9_cloth_sim.core import arrays as AR
+        SEL.apply(ctx, ['Front'], 'SET', active='Front', interaction=True)
+        self.assertEqual(bpy.ops.ac9_cloth_sim.array_pieces('EXEC_DEFAULT'), {'FINISHED'})
+        sp = ST.get(ctx)[0]
+        g = AR.group(sp, 'Front')
+        child = g['array']['cells'][1][0]
+        self.assertNotIn(child, sp.get('placement', {}))           # N copies on one spot would overlap (Fable 12/19)
+        self.assertEqual(sorted(c[0] for c in g['array']['cells']), sorted(['Front', child]))
+        d = DR.piece_center(DR.piece(sp, child)) - DR.piece_center(DR.piece(sp, 'Front'))
+        np.testing.assert_allclose(g['array']['step'][0], d, atol=1e-3)
+
+    def test_an_array_of_a_sewn_pocket_is_born_on_its_own_lines(self):
+        from ac9_cloth_sim.core import arrays as AR
+        sp = S.loads(S.dumps(ST.get(ctx)[0]))
+        P = DR.clone_shapes(sp, 'Front', 'Pocket', sew=True)[('Front', 'Pocket')]
+        DT.commit(ctx, sp, [P])
+        SEL.apply(ctx, [P], 'SET', active=P, interaction=True)
+        # The pocket's next line is still on Front.
+        self.assertEqual(bpy.ops.ac9_cloth_sim.array_pieces('EXEC_DEFAULT', step=(60.0, 0.0)), {'FINISHED'})
+        sp = ST.get(ctx)[0]
+        child = AR.group(sp, P)['array']['cells'][1][0]
+        rec = sp.get('placement', {}).get(child, {}).get(BN.KEY)
+        self.assertIsNotNone(rec)                       # born onto its foundation, on a line of its own
+        self.assertEqual(rec['from'], 'Front')
+
     def test_unplaced_original_gives_an_unplaced_copy(self):
         sp = ST.get(ctx)[0]
         sp = S.loads(S.dumps(sp))

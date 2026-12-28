@@ -77,6 +77,7 @@ class GuideAdd(unittest.TestCase):
         # a reserved name is given another
         self.assertEqual(bpy.ops.ac9_cloth_sim.add_guide_cursor('EXEC_DEFAULT', name="torso"), {'FINISHED'})
         self.assertIn('torso.001', self.spec()['guides'])
+        self.assertEqual(GK.ident('torso.001', self.spec()['guides']['torso.001']), ('other', 'torso', 1, ''))
         # no body: the cursor guides are still there to place round, the body's are not; the ground stays open
         self.C.scene.ac9_cloth_sim.body = None
         pg = TB.placement_guides(self.C, self.spec())
@@ -128,6 +129,7 @@ class GuideAdd(unittest.TestCase):
         bpy.ops.ac9_cloth_sim.add_guide_cursor('EXEC_DEFAULT', name="Bag")
         kept = json.loads(self.body[PL.BODY_GUIDES])['guides']
         self.assertNotIn('Bag', kept)
+        bpy.context.scene.ac9_cloth_sim.spec_text = None    # a next pattern (with one there, New adds an AC9 Item)
         self.assertEqual(bpy.ops.ac9_cloth_sim.new_pattern(name="G2"), {'FINISHED'})
         g2 = self.spec()['guides']
         self.assertIn('Sleeve_R', g2)
@@ -327,7 +329,7 @@ class GuideAdd(unittest.TestCase):
 
     def test_add_duplicate_remove_while_editing(self):
         """In Edit Guides (user 2026-12-11: the add buttons are shown only there): a guide added joins the edit as a
-        cylinder, picked, the moves made before it kept; Duplicate copies a pair as a new pair in front; Remove Guide
+        cylinder, picked, the moves made before it kept; Duplicate copies a pair as a new pair beside it; Remove Guide
         with All removes every guide, and Edit Guides opens with none."""
         from ac9_cloth_sim import guide_edit as GE
         C = self.C
@@ -345,11 +347,15 @@ class GuideAdd(unittest.TestCase):
             GE.select(C, 'arm_L')
             self.assertEqual(bpy.ops.ac9_cloth_sim.guide_duplicate(), {'FINISHED'})
             gs = store.get(C)[0]['guides']
-            self.assertEqual(GE.picked(), ['arm.001_L'])
-            self.assertEqual(GK.partner(gs, 'arm.001_L'), 'arm.001_R')
-            self.assertFalse(GK.is_auto('arm.001_L'))
-            self.assertTrue(GK.attached('arm.001_L', gs['arm.001_L']))                  # on the body as the arm
-            self.assertLess(gs['arm.001_R']['o'][1], gs['arm_R']['o'][1] - 50.0)        # in front
+            self.assertEqual(GE.picked(), ['arm_2_L'])
+            self.assertEqual(GK.partner(gs, 'arm_2_L'), 'arm_2_R')
+            self.assertFalse(GK.is_auto('arm_2_L'))
+            self.assertTrue(GK.attached('arm_2_L', gs['arm_2_L']))                      # on the body as the arm
+            self.assertEqual(GK.ident('arm_2_R', gs['arm_2_R']), ('arm', '', 2, 'R'))   # its part, the next number
+            for k in ('L', 'R'):                    # along x or y alone, never in height
+                d = np.asarray(gs[f'arm_2_{k}']['o']) - np.asarray(gs[f'arm_{k}']['o'])
+                self.assertEqual(sum(abs(float(v)) > 1.0 for v in d), 1)
+                self.assertLess(abs(float(d[2])), 1e-6)
             self.assertEqual(bpy.ops.ac9_cloth_sim.remove_guide('EXEC_DEFAULT', every=True), {'FINISHED'})
             self.assertEqual(store.get(C)[0].get('guides') or {}, {})
             self.assertTrue(GE.editing())                                               # Done still to press
@@ -357,6 +363,146 @@ class GuideAdd(unittest.TestCase):
             GE.finish(C)
         self.assertTrue(bpy.ops.ac9_cloth_sim.edit_guides.poll())                       # none: still opens
 
+
+    def test_part_number_unpair_in_the_tool_tab(self):
+        """The Tool tab's fields (user 2026-12-24): the part and the number written on both of a pair, the keys and the
+        cylinders following, a number in use exchanged; Unpair sets the two apart; the six stay as they are."""
+        from ac9_cloth_sim import guide_edit as GE
+        C, sc = self.C, self.C.scene
+        self.assertEqual(bpy.ops.ac9_cloth_sim.edit_guides(), {'FINISHED'})
+        try:
+            C.scene.cursor.location = (0.5, 0.0, 0.6)
+            for _ in range(2):
+                self.assertEqual(bpy.ops.ac9_cloth_sim.add_guide_cursor('EXEC_DEFAULT', name="Fin"), {'FINISHED'})
+            gs = self.spec()['guides']
+            self.assertEqual(GE.picked(), ['Fin_2'])
+            self.assertEqual(GK.ident('Fin_2', gs['Fin_2']), ('other', 'Fin', 2, ''))
+            self.assertEqual((sc.ac9_guide_name, sc.ac9_guide_no, sc.ac9_guide_part), ('Fin', 2, 'other'))
+            r = gs['Fin_2']['r']
+            sp = self.spec()                                        # a piece round one, a seam pulled round it
+            sp = json.loads(json.dumps(sp))
+            sp['placement'] = {'P': {'guide': 'Fin_2', 'theta': 0.0, 'h': 0.0, 'anchor': [0, 0]}}
+            sp['seams'] = [{'id': 's', 'path': {'side': 'auto', 'guide': k}} for k in ('Fin_2', 'Fin')]
+            GE.set_part_no(sp, 'Fin_2', 1)
+            self.assertEqual(sp['placement']['P']['guide'], 'Fin')
+            self.assertEqual([s['path']['guide'] for s in sp['seams']], ['Fin', 'Fin_2'])
+            sc.ac9_guide_radius = 0.033
+            sc.ac9_guide_no = 1                                     # exchanged with the first
+            C.view_layer.update()
+            gs = self.spec()['guides']
+            self.assertEqual(GE.picked(), ['Fin'])
+            self.assertAlmostEqual(gs['Fin']['r'], 33.0, delta=0.01)        # the shape goes with the guide
+            self.assertAlmostEqual(gs['Fin_2']['r'], r, delta=0.01)
+            self.assertEqual({k: ob.name for k, ob in GE.objects().items() if k.startswith('Fin')},
+                             {'Fin': 'Guide_Fin', 'Fin_2': 'Guide_Fin_2'})
+            self.assertEqual(bpy.ops.ac9_cloth_sim.guide_make_pair(), {'FINISHED'})
+            sc.ac9_guide_part = 'leg'                               # both, with the first number free beside the six
+            gs = self.spec()['guides']
+            self.assertEqual(GE.picked(), ['Fin_2_L'])
+            self.assertEqual([GK.ident(k, gs[k]) for k in ('Fin_2_L', 'Fin_2_R')],
+                             [('leg', '', 2, 'L'), ('leg', '', 2, 'R')])
+            self.assertEqual(GK.kind('Fin_2_L', gs['Fin_2_L']), 'custom')   # what the dressing reads is as before
+            sc.ac9_guide_no = 1                                     # a leg found on the Body has it: refused
+            self.assertEqual(sc.ac9_guide_no, 2)
+            self.assertTrue(sc.ac9_guide_trim)
+            sc.ac9_guide_trim = False
+            gs = self.spec()['guides']
+            self.assertEqual((gs['Fin_2_L'].get('trim'), gs['Fin_2_R'].get('trim')), (False, False))
+            self.assertEqual(bpy.ops.ac9_cloth_sim.guide_unpair(), {'FINISHED'})
+            gs = self.spec()['guides']
+            self.assertIsNone(GK.partner(gs, 'Fin_2_L'))
+            self.assertEqual(GK.ident('Fin_2_R', gs['Fin_2_R']), ('leg', '', 2, 'R'))
+            self.assertFalse(bpy.ops.ac9_cloth_sim.guide_unpair.poll())
+            self.assertEqual(bpy.ops.ac9_cloth_sim.guide_remove_picked(), {'FINISHED'})     # one alone
+            self.assertIn('Fin_2_R', self.spec()['guides'])
+            GE.select(C, 'leg_L')
+            said = lambda: {k: GK.ident(k, g) for k, g in self.spec()['guides'].items()}
+            before = said()
+            sc.ac9_guide_name, sc.ac9_guide_part, sc.ac9_guide_no = "Thigh", 'arm', 3
+            self.assertEqual(said(), before)
+            self.assertFalse(bpy.ops.ac9_cloth_sim.guide_make_pair.poll())
+            self.assertFalse(bpy.ops.ac9_cloth_sim.guide_unpair.poll())
+        finally:
+            GE.finish(C)
+        # kept through Rebuild Auto Guides, and through a saved and read spec
+        self.assertEqual(bpy.ops.ac9_cloth_sim.detect_guides(), {'FINISHED'})
+        gs = self.spec()['guides']
+        self.assertEqual(GK.find(gs, ['leg', '', 2, 'R']), 'Fin_2_R')
+
+    def test_align_to_center(self):
+        """Align to Center (user 2026-12-24): a guide moved and tilted by hand is back on the body's center and
+        upright, with its height, depth and size, a lying one too; a pair is refused."""
+        from mathutils import Matrix
+        from ac9_cloth_sim import guide_edit as GE
+        C, run = self.C, bpy.ops.ac9_cloth_sim.guide_center
+        gs0 = json.loads(json.dumps(self.spec()['guides']))
+        cx = PL.PLV.center_x(self.spec())
+        print('body center x (mm)', cx, 'torso', gs0['torso']['o'], 'neck', gs0['neck']['o'])
+        self.assertEqual(bpy.ops.ac9_cloth_sim.edit_guides(), {'FINISHED'})
+        try:
+            for k in ('torso', 'neck'):
+                GE.select(C, k)
+                ob = GE.objects()[k]
+                M = ob.matrix_world.copy()
+                turn = Matrix.Rotation(0.3, 4, 'Y') @ Matrix.Rotation(0.2, 4, 'X')
+                ob.matrix_world = (Matrix.Translation(M.translation + Matrix.Translation((0.05, 0, 0)).translation) @ turn
+                                   @ Matrix.Translation(-M.translation) @ M)
+                C.view_layer.update()
+                self.assertGreater(abs(GE.live()[k]['R'][2][0]), 0.2)
+                self.assertEqual(run(), {'FINISHED'})
+                self.assertEqual(GE.picked(), [k])
+                g, g0 = self.spec()['guides'][k], gs0[k]
+                self.assertAlmostEqual(g['o'][0], cx, delta=0.01)
+                np.testing.assert_allclose(g['o'][1:], g0['o'][1:], atol=0.1)
+                np.testing.assert_allclose(g['R'][2], [0, 0, 1], atol=1e-5)
+                np.testing.assert_allclose(g['R'], g0['R'], atol=0.04)      # tilted two ways: 2 deg about the axis
+                for v in ('r', 'h0', 'h1'):
+                    self.assertAlmostEqual(g[v], g0[v], delta=0.05)
+                self.assertEqual(run(), {'FINISHED'})                       # again: nothing moves
+                np.testing.assert_allclose(self.spec()['guides'][k]['o'], g['o'], atol=0.01)
+            GE.select(C, 'arm_L')
+            self.assertFalse(run.poll())
+            # a garment from before the center was kept: not the moved torso guide's own place
+            sp = json.loads(json.dumps(self.spec()))
+            sp['body'].pop('center')
+            sp['guides']['torso']['o'][0] += 90.0
+            self.assertAlmostEqual(PL.PLV.center_x(sp), cx + 90.0, delta=0.01)
+            self.assertAlmostEqual(GE.body_center_x(C, sp), cx, delta=0.01)
+            self.assertIs(GE.keep_center(C, sp), sp)                # moved already: not kept as the center
+        finally:
+            GE.finish(C)
+        # such a garment, the torso guide moved now: the arms' guides stay (they jumped about it)
+        sp = json.loads(json.dumps(self.spec()))
+        sp['body'].pop('center')
+        store.put(C, sp)
+        x0 = {k: g['o'][0] for k, g in sp['guides'].items()}
+        self.assertEqual(bpy.ops.ac9_cloth_sim.edit_guides(), {'FINISHED'})
+        try:
+            self.assertEqual(self.spec()['body']['center'], sp['guides']['torso']['o'][:2])
+            ob = GE.objects()['torso']
+            ob.matrix_world = Matrix.Translation((0.1, 0, 0)) @ ob.matrix_world
+            C.view_layer.update()
+            GE._state['mat'] = {}                                   # as the 3D view's redraw does: every one looks moved
+            GE._mirror_moved(C.scene)
+            for k, g in GE.live().items():
+                self.assertAlmostEqual(g['o'][0], x0[k] + (100.0 if k == 'torso' else 0.0), delta=0.05, msg=k)
+        finally:
+            GE.finish(C)
+        from ac9_cloth_sim.core import body_axes as BA
+        def one(ez, **kw):
+            return GE.centered(dict({'o': [80.0, 30.0, 900.0], 'R': BA._ring_frame(ez).tolist(), 'r': 40.0, 'h0': 0.0,
+                                     'h1': 300.0}, **kw), 5.0, 0.0)
+        tail = one([0.3, 1.0, 0.2])                                     # lying: stood up as any other
+        np.testing.assert_allclose(tail['R'][2], [0, 0, 1], atol=1e-5)
+        self.assertEqual(tail['o'], [5.0, 30.0, 900.0])
+        np.testing.assert_allclose(one([0.1, 0.2, -1.0])['R'][2], [0, 0, -1], atol=1e-6)    # not turned over
+        np.testing.assert_allclose(one([1.0, 0.0, 0.0])['R'][2], [0, 0, 1], atol=1e-5)
+        full = one([0.3, 0, 1.0], full={'o': [80.0, 30.0, 900.0], 'R': BA._ring_frame([0.3, 0, 1.0]).tolist()})
+        np.testing.assert_allclose(full['full']['R'][2], [0, 0, 1], atol=1e-5)
+        self.assertEqual(full['full']['o'], full['o'])
+        for g in (tail, full):
+            np.testing.assert_allclose(np.asarray(g['R']) @ np.asarray(g['R']).T, np.eye(3), atol=1e-5)
+            self.assertAlmostEqual(np.linalg.det(np.asarray(g['R'])), 1.0, delta=1e-5)
 
     def test_edit_deleted_and_changed_meanwhile(self):
         """Edit Guides (user 2026-12-11): a cylinder deleted in the 3D view (X) takes its guide and its partner with

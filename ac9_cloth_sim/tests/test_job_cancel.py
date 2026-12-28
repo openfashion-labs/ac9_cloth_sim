@@ -84,4 +84,20 @@ class JobCancellation(unittest.TestCase):
         src=(Path(__file__).resolve().parents[1]/'solver'/'newton_vbd.py').read_text(encoding='utf-8')
         self.assertIn('\nmodel = builder.finalize()\n',src)
         self.assertIn("_AC9_BUSY_BEGIN('finalize')",src)
+    def test_phase_file_written_while_a_reader_has_it_open(self):
+        # Windows refuses os.replace onto a file another process has open; the job retries instead of failing
+        import json
+        cancel.activate(self.root);path=self.root/'session_setup.json'
+        real=os.replace;calls={'n':0}
+        def busy(a,b):
+            calls['n']+=1
+            if calls['n']<=3:raise PermissionError(13,'busy')
+            return real(a,b)
+        with patch.object(cancel.os,'replace',side_effect=busy),patch.object(cancel.time,'sleep'):
+            cancel.loop_ready()
+        self.assertEqual(json.loads(path.read_text(encoding='utf8'))['phase'],'loop');self.assertEqual(calls['n'],4)
+        self.assertFalse(path.with_suffix('.tmp').exists())
+        with patch.object(cancel.os,'replace',side_effect=PermissionError(13,'busy')),patch.object(cancel.time,'sleep'):
+            with self.assertRaises(PermissionError):cancel.loop_ready()
+        self.assertFalse(path.with_suffix('.tmp').exists())
 if __name__=='__main__':unittest.main()

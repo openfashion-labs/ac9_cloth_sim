@@ -136,7 +136,7 @@ with ctx.temp_override(area=area,region=region):
         from symmetry_fixture import fixture,assert_valid
         results=[]
         for witness in (False,True):
-            reset();bpy.ops.ac9_cloth_sim.new_pattern()
+            reset();ctx.scene.ac9_cloth_sim.spec_text=None;bpy.ops.ac9_cloth_sim.new_pattern()
             sp,n,l,_=fixture('both_x',closed=True)
             if witness:D.add_polygon(sp,[[1000,-1000],[2010,-1000],[2010,1000],[1000,1000]],'Unrelated')
             assert_valid(sp);DT.commit(ctx,sp,[p['name'] for p in sp['pieces']]);assert PV.integrity(ctx,sp)['ok']

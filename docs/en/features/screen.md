@@ -1,21 +1,17 @@
 ---
 title: Find Your Way Around the Work Screen
-sidebar_position: 1
+sidebar_position: 2
 ---
 
 # Find Your Way Around the Work Screen
-
-Pressing **Work Screen** hides armatures (bones) in its views. Character deformation continues to work, and other workspaces keep their display settings.
-
-**Work Screen** makes the screen anew on every press: anything changed in it (the views' direction and zoom, panel widths, split areas) is put back. If the screen gets into a bad state, press it again. To just go back to it, click the **AC9 Cloth Sim** tab among the workspaces at the top of the window.
 
 Use the left view for the garment in 3D and the center view for flat patterns. First [open the Work Screen](../blender-basics.md#open-work-screen), then locate the areas below.
 
 <a id="where-to-work"></a>
 
-Click an image to inspect it at full size. Use the overview to locate areas and enlarge it to read fine details.
-
 ## Locate the areas in the image
+
+Click an image to inspect it at full size. Use the overview to locate areas and enlarge it to read fine details.
 
 [![Work Screen: 3D view on the left, pattern view in the center, tools at its left, N sidebar at its right, Properties editor at the far right](../img/d_screen_guide.svg)](../img/d_screen_guide.svg)
 
@@ -25,8 +21,8 @@ The overview marks the same five areas (1–5) in both languages. Match each num
 |---|---|---|
 | 1: Left | 3D view | Inspect the body and garment, place pieces and check the simulated shape |
 | 2: Center | Pattern view | Draw flat pieces and edit points, edges, internal lines and sewing |
-| 3: Left edge of the pattern view | Toolbar | Choose pattern tools here. The 3D view also has a toolbar for placement and other 3D tasks. T toggles the toolbar in that view |
-| 4: Right edge of the pattern view | N sidebar | Open Setup, Body, Pattern, Lists and Diagnose. N toggles it |
+| 3: Left edge of the pattern view | Toolbar | Choose pattern tools here. The 3D view also has a toolbar, on its right side, for placement and other 3D tasks. T toggles the toolbar in that view |
+| 4: Right edge of the pattern view | N sidebar | Open Setup, Body, Pattern, Lists, Display Settings, Studio and Diagnose. N toggles it |
 | 5: Far right | Properties editor | Run simulation and edit the selected piece, seam or internal line |
 
 The long strip at the bottom, with frame numbers and playback buttons, is the timeline. Use it to choose a recorded frame when records are available.
@@ -42,7 +38,7 @@ The long strip at the bottom, with frame numbers and playback buttons, is the ti
 | Active tool | Where to look | Example |
 |---|---|---|
 | Add Seam | Pattern view header | One Edge or Two Points |
-| A 3D-only tool such as 3D Placement | 3D view header | Drag-operation hint |
+| A 3D-only tool such as 3D Placement | 3D view header | How to place a piece |
 | Whole Pieces | Pattern settings in the pattern header; 3D gizmo switch in the 3D header | Switch between move arrows and rotation rings |
 
 Tool settings control how the active tool behaves. Blender also uses a separate row called the Tool Header for these settings. AC9's Work Screen combines them into its single header row instead. Do not look for another row below the one in this image.
@@ -52,14 +48,14 @@ Tool settings control how the active tool behaves. Blender also uses a separate 
 **Add Seam: the pattern view header.** Switch between One Edge and Two Points here.
 
 
-[![Tool in use: 3D Placement. Its drag-operation hint in the 3D view's header](../img/d_header_place_detail.svg)](../img/d_header_place_detail.svg)
+[![Tool in use: 3D Placement. Its hint in the 3D view's header](../img/d_header_place_detail.svg)](../img/d_header_place_detail.svg)
 
-**3D Placement: the 3D view header.** The hint explains that dragging places the piece at that location.
+**3D Placement: the 3D view header.** The hint, "Click: pick, then place", says how to place a piece.
 
 
 [![Tool in use: Whole Pieces. Its keys in the pattern view's header, the gizmo switch (move or rotate) in the 3D view's](../img/d_header_whole_detail.svg)](../img/d_header_whole_detail.svg)
 
-**Whole Pieces: G / R / S in the pattern header; move/rotate switches in the 3D header.** The keys move, rotate, or scale the pattern; the arrow and rotation icons switch the 3D gizmo.
+**Whole Pieces: G / R / S in the pattern header; move/rotate switches in the 3D header.** The keys move, rotate, or scale the pattern; Move and Rotate switch the 3D gizmo.
 
 
 <a id="open-the-selected-items-settings"></a>
@@ -74,7 +70,7 @@ AC9 panels appear in its Tool tab. If a different tab is open, select Tool, the 
 
 ## Choose a tool
 
-See [Patterns](pattern.md) for drawing and editing, [Seams](seams.md) for sewing, [Placement](placement.md) for arranging in 3D, and [Measurement](measure.md) for measuring.
+See [Draw](pattern.md), [Edit](edit-shape.md) and [Alter](alter-pattern.md) for patterns, [Seams](seams.md) for sewing, [Placement](placement.md) for arranging in 3D, and [Measurement](measure.md) for measuring.
 
 [![The pattern toolbar](../img/d_toolbar.png)](../img/d_toolbar.png)
 
@@ -83,7 +79,7 @@ See [Patterns](pattern.md) for drawing and editing, [Seams](seams.md) for sewing
 - Blender’s standard selection tools do not select pattern pieces. Use Whole Pieces or Edit Pieces.
 - Right-click cancels an in-progress operation; otherwise it opens the menu for the target under the pointer. Check the target before choosing an action.
 
-## Overlays
+## Show or hide lines and marks with Overlays {#overlays}
 
 ### Overlays in the 3D and pattern views
 
@@ -112,13 +108,15 @@ Each view also has its own eye button: the pattern view's hides what is drawn on
 Outside the Work Screen (the sidebar, a 3D view in another workspace) the list shows every setting, with icons left of each name showing where it draws (left slot: Pattern, right slot: 3D; a setting for both shows two; they are not buttons), and the eye there switches both.
 Values are shared by all views of the same scene.
 
-**Body & Garment Measurements** and **Measuring Tapes** are the same settings as in the Measure sidebar.
+Seams start in a single color. Enable **Color by Seam** to give both sides of each seam the same identifying color. Changing this in either view updates both the pattern and 3D views. The saved choice is retained when the file is reopened.
+
+**Body & Garment Measurements** and **Measuring Tapes** are the same settings as under **Measure** in the N sidebar.
 The former controls body measurement lines/labels and matching garment lines in 3D; the latter controls manual 3D tapes and pattern measurement lines/values.
 The eye buttons preserve individual values when switched off; selection highlighting may remain visible.
 
 **Back Hatching** under Pieces (on by default) lays black and white stripes over the back of the pieces where it is seen in 3D, so you can tell which side faces out whatever the fabric's color. It is not drawn while Diagnosis shows Face Side.
 
-### Show in 3D
+### Hide the garment or the body with Show in 3D {#show-in-3d}
 
 The 3D view's header has four buttons and a v on its right: Garment, Body, Other Objects and Garment Wireframe. Each press shows or hides; pressed in means shown. They are not Overlays, so the Overlays eye does not hide them.
 
@@ -133,4 +131,17 @@ The 3D view's header has four buttons and a v on its right: Garment, Body, Other
 Move Silhouettes is an operation performed on the pattern view.
 
 **Seams** controls only 3D visibility. **Show Seams with Other Tools** controls pattern reference seams independently of the 3D switch. Edit Seams, Add Seam and Add M:N always show working pattern seams and A/B, even when Overlays is off.
-Rows are aligned without child indentation. **Color by Fabric** is disabled while **Piece Colors** is off.
+**Color by Fabric** is disabled while **Piece Colors** is off.
+
+## Light and dark work surfaces {#light-and-dark}
+
+The Work Screen adjusts its pattern and 3D backgrounds and auxiliary lines to Blender's standard theme. There is no separate AC9 color setting. To use a light theme, choose **Blender Light** in **Edit → Preferences → Themes**. This changes Blender's overall theme, and an open AC9 Work Screen follows it. You do not need to press Work Screen again to update the colors.
+
+[![The same garment in the dark theme on the left and the light theme on the right](../img/changelog_080_theme.png)](../img/changelog_080_theme.png)
+
+Manually changed backgrounds and the floor and grid visibility and scale are retained. Custom palettes that differ from standard Blender Light do not receive the light background automatically. Materials, lighting, and simulation results stay unchanged.
+
+## What pressing Work Screen changes
+
+- **Work Screen** makes the screen anew on every press: anything changed in it (the views' direction and zoom, panel widths, split areas) is put back. If the screen gets into a bad state, press it again. To just go back to it, click the **AC9 Cloth Sim** tab among the workspaces at the top of the window.
+- Pressing **Work Screen** hides armatures (bones) in its views. Character deformation continues to work, and other workspaces keep their display settings.

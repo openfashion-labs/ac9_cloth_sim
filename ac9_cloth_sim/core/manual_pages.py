@@ -19,17 +19,19 @@ PANEL_PAGES = {
     'AC9_PT_SimDraft': 'features/pattern',
     'AC9_PT_SimRoles': 'features/roles',
     'AC9_PT_SimDiagnosis': 'features/diagnosis',
-    'AC9_PT_SimLists': 'features/pieces',
+    'AC9_PT_SimLists': 'features/items',
     # the Tool tab
     'AC9_PT_ToolRun': 'features/run',
     'AC9_PT_ToolGarment': 'features/run',
+    'AC9_PT_ToolItem': 'features/items',
     'AC9_PT_ToolPiece': 'features/pieces',
+    'AC9_PT_ToolPin': 'features/pins',
     'AC9_PT_ToolFabric': 'features/fabric',
     'AC9_PT_ToolInterlining': 'features/fabric',
     'AC9_PT_ToolSeam': 'features/seams',
     'AC9_PT_ToolMeasure': 'features/measure',
     'AC9_PT_ToolGuide': 'features/placement',
-    'AC9_PT_ToolButton': 'features/pattern',
+    'AC9_PT_ToolButton': 'features/fasteners',
     'AC9_PT_ToolInternal': 'features/fold-roles',
 }
 

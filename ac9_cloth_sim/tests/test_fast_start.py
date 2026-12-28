@@ -48,7 +48,7 @@ class FastStartTests(unittest.TestCase):
                     and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str)
                     and n.args[0].value.startswith('The GPU ran out of memory.'))
         messages = load_messages(ROOT)
-        env = {'MSG':messages, 'FAST_START_NAME':name, 'os':__import__('os'), 'sd':'probe'}
+        env = {'MSG':messages, 'FAST_START_NAME':name, 'log':'probe'}
         value = eval(compile(ast.Expression(call), 'actual_oom_message', 'eval'), env)
         self.assertIn(name, messages.render(value))
         with patch.object(messages.i18n, 'tx', side_effect=lambda key,*args: messages.i18n.JA.get(key,key).format(*args)):

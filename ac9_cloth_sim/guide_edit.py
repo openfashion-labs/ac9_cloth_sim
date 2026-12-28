@@ -19,7 +19,7 @@ from .i18n import CTX, tx
 
 import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 from . import overlay
 from . import placed_view as PLV
@@ -31,7 +31,6 @@ from .core import spec as S
 GUIDE_COLL = "AC9_ClothSim_Guides"
 PROP = "ac9_guide"             # the guide's name on its object
 MM = 0.001
-SEG = 32
 WRITE_S = 0.4                  # s after the last move before the spec is written
 _state = {'mat': {}, 'dirty': False, 'busy': False, 'owner': None, 'kept': [], 'g_start': None}
 
@@ -66,37 +65,142 @@ def pivot(name, g):
 PICK_PX = 12.0              # how near a cylinder's drawn line a click picks it
 
 
-def pick(context, mx, my):
-    """The guide whose cylinder's lines pass nearest the mouse in this 3D view, within PICK_PX, or None. The
-    cylinders are points only (no edges, no faces: the overlay draws their lines), so a ray never hits them: the tools' clicks ask this first while editing (Fable
-    2026-12-10 r1 §1: none of the add-on's tools could pick one)."""
-    from bpy_extras.view3d_utils import location_3d_to_region_2d
+def _on_screen(region, rv3d, pts):
+    """World points (m) -> (their pixels (n, 2), which are in front of the view)."""
+    H = np.c_[np.asarray(pts, float).reshape(-1, 3), np.ones(len(pts))] @ np.array(rv3d.perspective_matrix).T
+    w = H[:, 3]
+    ok = w > 1e-6
+    q = H[:, :2] / np.where(ok, w, 1.0)[:, None]
+    return (q * 0.5 + 0.5) * (region.width, region.height), ok
+
+
+def _drawn_lines(context, name, g, on):
+    """The segments (world m) the overlay draws of guide g in this view: all of a picked one's (on), else those on the
+    side seen. The pick measures these (user 2026-12-24: a click on a line drawn did nothing, and one on a hidden line
+    picked)."""
+    ev = overlay.view_eye(context)
+    if on or ev is None:
+        return overlay.guide_lines(g, floor=False) + overlay.floor_lines(name, g)
+    cols = dict.fromkeys(('ring', 'diag', 'fb', 'sd', 'floor', 'outline'))
+    return overlay.view_guide_lines([(name, g, cols)], ev[0], ev[1], overlay.place_inside_now(context))[0]
+
+
+def pick(context, mx, my, shapes=False):
+    """The guide a click at (mx, my) in this 3D view is on, or None: the one whose drawn line is nearest within
+    PICK_PX; shapes: else the one the click is inside of -- of several, the smallest on the screen (the arms and legs
+    lie in front of the torso, a bag inside it: the torso keeps the rest of its area). The objects have no points
+    (Blender drew them as black dots) and the overlay draws the lines, so no tool's ray hits them: the tools' clicks
+    ask this first while editing (Fable 2026-12-10 r1 §1, 2026-12-24)."""
+    from bpy_extras.view3d_utils import region_2d_to_origin_3d, region_2d_to_vector_3d
+    from mathutils.geometry import convex_hull_2d
+    from . import view_visibility as VV
     region, rv3d = context.region, context.region_data
     if region is None or rv3d is None:
         return None
+    obs = {n: ob for n, ob in objects().items() if VV.object_decoration_allowed(context, ob) and not ob.hide_get()}
+    gs = {n: _read(ob, json.loads(ob['ac9_g0'])) for n, ob in obs.items() if 'ac9_g0' in ob}
     m = np.array([mx, my], float)
     best, near = None, PICK_PX
-    from . import view_visibility as VV
-    for name, ob in objects().items():
-        if not VV.object_decoration_allowed(context, ob) or ob.hide_get():
+    for name in sorted(gs, key=lambda n: obs[n].select_get()):      # a line two share: the one not picked yet
+        L = _drawn_lines(context, name, gs[name], obs[name].select_get())
+        if not L:
             continue
-        M = ob.matrix_world
-        P = [location_3d_to_region_2d(region, rv3d, M @ v.co) for v in ob.data.vertices]
-        try:
-            E = [e for e in _edges(json.loads(ob['ac9_g0'])) if max(e) < len(P)]
-        except (KeyError, ValueError):
+        q, ok = _on_screen(region, rv3d, L)
+        a, d, on = q[0::2], q[1::2] - q[0::2], ok[0::2] & ok[1::2]
+        t = np.clip(((m - a) * d).sum(1) / np.maximum((d * d).sum(1), 1e-9), 0.0, 1.0)
+        dist = np.where(on, np.linalg.norm(a + t[:, None] * d - m, axis=1), np.inf)
+        if len(dist) and dist.min() < near:
+            best, near = name, float(dist.min())
+    if best is not None or not shapes:
+        return best
+    o = np.array(region_2d_to_origin_3d(region, rv3d, (mx, my))) / MM
+    v = np.array(region_2d_to_vector_3d(region, rv3d, (mx, my)))
+    small = np.inf
+    for name, g in gs.items():
+        if not GS.passes_through(g, o, v, rv3d.is_perspective):
             continue
-        for i, j in E:
-            a, b = P[i], P[j]
-            if a is None or b is None:
-                continue
-            a, b = np.array(a), np.array(b)
-            d = b - a
-            t = 0.0 if float(d @ d) < 1e-9 else min(1.0, max(0.0, float((m - a) @ d) / float(d @ d)))
-            dist = float(np.linalg.norm(a + t * d - m))
-            if dist < near:
-                best, near = name, dist
+        q, ok = _on_screen(region, rv3d, overlay.guide_lines(g, floor=False))
+        area = np.inf
+        if ok.all():                        # part of it behind the eye: larger than the screen
+            h = q[convex_hull_2d([tuple(p) for p in q])]
+            n = np.roll(h, -1, axis=0)
+            area = 0.5 * abs(float((h[:, 0] * n[:, 1] - h[:, 1] * n[:, 0]).sum()))
+        if best is None or area < small:
+            best, small = name, area
     return best
+
+
+GIZMO_ARM, GIZMO_PLANE = 1.4, 0.7      # x the gizmo size: the arrows' tips, the squares between two of them
+GIZMO_NEAR, GIZMO_RING = 26.0, 115.0   # px at size 75: beside an arrow / round the center, the rotate gizmo's disk
+
+
+def on_gizmo(context, mx, my):
+    """True when (mx, my) is on the picked guides' gizmo or just beside it: a press a little off an arrow picked the
+    guide behind it and the gizmo jumped there (user 2026-12-24). Blender does not tell a script what its gizmo
+    highlights; the sizes are measured (it takes a drag up to 110 px along an arrow and 16 px beside it, at size 75)."""
+    sp, rv3d, sel = context.space_data, context.region_data, [ob for ob in objects().values() if ob.select_get()]
+    if not sel or rv3d is None or not getattr(sp, 'show_gizmo', False):
+        return False
+    move, turn = sp.show_gizmo_object_translate, sp.show_gizmo_object_rotate
+    if not (move or turn):
+        return False
+    sc, act, prefs = context.scene, context.view_layer.objects.active, context.preferences
+    at = np.array([ob.matrix_world.translation for ob in sel])
+    pivot = sc.tool_settings.transform_pivot_point
+    if pivot == 'CURSOR':
+        c = np.array(sc.cursor.location)
+    elif pivot == 'ACTIVE_ELEMENT' and act in sel:
+        c = np.array(act.matrix_world.translation)
+    elif pivot == 'BOUNDING_BOX_CENTER':
+        c = (at.min(0) + at.max(0)) / 2
+    else:
+        c = at.mean(0)
+    q, ok = _on_screen(context.region, rv3d, [c])
+    if not ok[0]:
+        return False
+    size = prefs.view.gizmo_size * prefs.system.ui_scale
+    k, m = size / 75.0, np.array([mx, my], float) - q[0]
+    if np.linalg.norm(m) < (GIZMO_RING if turn else GIZMO_NEAR) * k:
+        return True
+    if not move:
+        return False
+    slot = sc.transform_orientation_slots[0]
+    if sc.transform_orientation_slots[1].use:
+        slot = sc.transform_orientation_slots[1]
+    if slot.custom_orientation is not None:
+        axes = np.array(slot.custom_orientation.matrix).T
+    elif slot.type in ('GLOBAL', 'PARENT'):
+        axes = np.eye(3)
+    elif slot.type == 'VIEW':
+        axes = np.array(rv3d.view_matrix.inverted().to_3x3()).T
+    elif slot.type == 'CURSOR':
+        axes = np.array(sc.cursor.matrix.to_3x3()).T
+    else:
+        axes = np.array((act if act in sel else sel[0]).matrix_world.to_3x3().normalized()).T
+    arms = (axes @ np.array(rv3d.view_matrix.to_3x3()).T)[:, :2] * size      # each axis on the screen
+    for i, a in enumerate(arms):
+        tip, n = a * GIZMO_ARM, float(a @ a) * GIZMO_ARM ** 2
+        t = min(max(float(m @ tip) / n, 0.0), 1.0) if n > 1e-9 else 0.0
+        if np.linalg.norm(m - t * tip) < GIZMO_NEAR * k:
+            return True
+        if np.linalg.norm(m - (a + arms[i - 1]) * GIZMO_PLANE) < GIZMO_NEAR * k:
+            return True
+    return False
+
+
+def unpick(context):
+    """A click on nothing: no guide picked (user 2026-12-24, as the other AC9 tools). The pieces selected in the
+    pattern view stay."""
+    if not picked():
+        return
+    from . import selection as SEL
+    obs = objects().values()
+    for ob in obs:
+        ob.select_set(False)
+    if context.view_layer.objects.active in obs:
+        context.view_layer.objects.active = None        # Blender draws the active object's origin, a dot, still
+    SEL._remember(context)                  # Blender's select after this click must not put it back
+    overlay.invalidate()
 
 
 def select(context, name, extend=False):
@@ -113,32 +217,6 @@ def select(context, name, extend=False):
 def picked():
     """The names of the guides whose cylinders are selected."""
     return sorted(n for n, ob in objects().items() if ob.select_get())
-
-
-def _mesh(name, g, hp=0.0):
-    """A unit-radius cylinder's points from h0 to h1 (m), in the guide's frame from its pivot hp: the object's scale
-    is (r, r, 1). No edges: Blender drew them on the far side too, seen through the body (the overlay draws the lines
-    on the side seen; pick measures _edges)."""
-    me = bpy.data.meshes.new(name)
-    me.from_pydata(_verts(g, hp), [], [])
-    return me
-
-
-def _edges(g):
-    if GS.is_box(g):
-        return [(i, (i + 1) % 4) for i in range(4)] + [(4 + i, 4 + (i + 1) % 4) for i in range(4)] + \
-            [(i, 4 + i) for i in range(4)]
-    E = [(i, (i + 1) % SEG) for i in range(SEG)] + [(SEG + i, SEG + (i + 1) % SEG) for i in range(SEG)]
-    return E + [(i, SEG + i) for i in range(0, SEG, SEG // 4)]
-
-
-def _verts(g, hp=0.0):
-    """Unit cross-section points at both ends (the object's scale x / y is the half width / depth)."""
-    zs = ((g['h0'] - hp) * MM, (g['h1'] - hp) * MM)
-    if GS.is_box(g):
-        return [(sx, sy, z) for z in zs for sx, sy in ((1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0))]
-    a = np.linspace(0, 2 * np.pi, SEG, endpoint=False)
-    return [(float(np.cos(t)), float(np.sin(t)), z) for z in zs for t in a]
 
 
 def _matrix(g, sz=1.0, hp=0.0):
@@ -267,9 +345,11 @@ def unlock_stray():
 
 def _make(coll, spec):
     made = []
+    # an empty mesh each: its edges showed the far side through the body (2026-12-12), its points alone were black dots
+    # (user 2026-12-24). The overlay draws the guide, pick() finds it, the object only carries its place and size
     for name, g in spec.get('guides', {}).items():
         hp = pivot(name, g)
-        ob = bpy.data.objects.new("Guide_" + name, _mesh("Guide_" + name, g, hp))
+        ob = bpy.data.objects.new("Guide_" + name, bpy.data.meshes.new("Guide_" + name))
         ob[PROP] = name
         ob['ac9_sz'] = 1.0
         ob['ac9_hp'] = hp
@@ -413,9 +493,6 @@ def _mirror_moved(scene):
                 pob['ac9_sz'] = 1.0
                 pob['ac9_hp'] = hp
                 pob['ac9_g0'] = json.dumps(m)
-                if len(pob.data.vertices) == len(_verts(m, hp)):
-                    pob.data.vertices.foreach_set('co', np.asarray(_verts(m, hp), np.float32).ravel())
-                    pob.data.update()
                 pob.matrix_world = _matrix(m, hp=hp)
                 done |= {n, p}
         _state['mat'] = {n: tuple(map(tuple, ob.matrix_world)) for n, ob in obs.items()}
@@ -498,7 +575,7 @@ class AC9_OT_SimEditGuides(bpy.types.Operator):
                 # (Fable docs/reviews/REVIEW_fable_move_by_hand_unified_2026-10-22.md §1-e)
                 try:
                     with PB.operation(context) as preparation:
-                        res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+                        res = D.prepare(context, context.scene.ac9_cloth_sim.sim_mm, shapes_only=True, placed_only=True, preparation=preparation)
                         g = D.garment(sp)
                         from . import placement
                         placement.replace_prepared(context, sp, res, reset=had,
@@ -518,6 +595,7 @@ class AC9_OT_SimEditGuides(bpy.types.Operator):
             bpy.ops.object.mode_set(mode='OBJECT')
         from . import toolbar as TB
         was = TB.active_tool(context)
+        spec = keep_center(context, spec)
         _state['g_start'] = json.dumps(spec.get('guides') or {})     # Done makes again only what is on a changed one
         made = start(context, spec)
         if was != TB.WHOLE_PIECES_ID and _use_tool(context, TB.WHOLE_PIECES_ID):
@@ -602,45 +680,75 @@ def _change(context, fn, pick=None):
     return ''
 
 
-def base_name(name, g=None):
-    """A pair's shared name: Sleeve for Sleeve_L / Sleeve_R; the name itself for the rest."""
-    if GK.side(name, g) in ('L', 'R') and name[-2:] in ('_L', '_R'):
-        return name[:-2]
-    return name
+def pair_of(gs, name):
+    """[name, its partner] (only name when it has none)."""
+    return [name] + [p for p in [GK.partner(gs, name)] if p is not None]
+
+
+def _follow(spec, moves):
+    """What names a guide by its key follows moves {old key: new}: the pieces placed round it, the seams pulled round
+    it (core/seam_path; two guides may have traded keys, so a key left behind would name the other: Fable 2026-12-24)."""
+    for at in list((spec.get('placement') or {}).values()) + [sm.get('path') or {} for sm in spec.get('seams') or ()]:
+        if at.get('guide') in moves:
+            at['guide'] = moves[at['guide']]
+
+
+def _relabel(spec, new):
+    """core/guide_kind.relabel on the spec, what names the guides following."""
+    _follow(spec, GK.relabel(spec['guides'], new))
 
 
 def rename(spec, name, new):
-    """Guide `name` (and its partner, as new_L / new_R) renamed in spec (in place); the pieces placed round them and
-    the partners' names follow. Returns why not, or ''."""
+    """Guide `name` (and its partner) named `new` in spec (in place). Of the part 'other' the number is counted among
+    the guides of one name: the first free one. Returns why not, or ''."""
     gs = spec.get('guides') or {}
     new = (new or '').strip()
     if name not in gs or GK.is_auto(name):
-        return MSG.message("The six found on the Body keep their names")
-    p = GK.partner(gs, name)
-    if p is None:
-        moves = {name: new}
-    else:
-        sides = {k: GK.side(k, gs[k]) for k in (name, p)}
-        moves = {k: f"{new}_{sides[k]}" for k in (name, p)}
-    rest = set(gs) - set(moves)
-    for k, n in moves.items():
-        why = GK.valid_name(n, rest)
-        if why and n != k:
-            return MSG.message("{0} cannot be a guide's name ({1})", n, why)
-    for k, n in moves.items():
-        gs[n] = gs.pop(k)
-    for n in moves.values():
-        if gs[n].get('mirror') in moves:
-            gs[n]['mirror'] = moves[gs[n]['mirror']]
-    for pl in (spec.get('placement') or {}).values():
-        if pl.get('guide') in moves:
-            pl['guide'] = moves[pl['guide']]
+        return MSG.message("Fixed on a guide found on the Body: duplicate it to change this")
+    g, keys = gs[name], pair_of(gs, name)
+    if new == GK.shown_name(name, g):
+        return ''
+    part, no = GK.part(name, g), GK.part_no(name, g)
+    if part == 'other':
+        no = GK.next_no(gs, part, new, {GK.side(k, gs[k]) for k in keys}, skip=keys)
+    for k in keys:
+        sd = GK.side(k, gs[k])
+        why = 'empty' if not new else GK.valid_name(new + (f"_{no}" if no > 1 else "") + (f"_{sd}" if sd else ""))
+        if why:
+            return MSG.message("{0} cannot be a guide's name ({1})", new, why)
+    _relabel(spec, {k: (new, part, no) for k in keys})
+    return ''
+
+
+def set_part(spec, name, part):
+    """Guide `name` (and its partner) made the body's `part` (core/guide_kind.PARTS), with its first free number."""
+    gs = spec.get('guides') or {}
+    if name not in gs or GK.is_auto(name):
+        return MSG.message("Fixed on a guide found on the Body: duplicate it to change this")
+    if part == GK.part(name, gs[name]):
+        return ''
+    keys, shown = pair_of(gs, name), GK.shown_name(name, gs[name])
+    no = GK.next_no(gs, part, shown, {GK.side(k, gs[k]) for k in keys}, skip=keys)
+    _relabel(spec, {k: (shown, part, no) for k in keys})
+    return ''
+
+
+def set_part_no(spec, name, no):
+    """Guide `name` (and its partner) given number `no`, the guide that has it taking the old one (user 2026-12-24)."""
+    gs = spec.get('guides') or {}
+    if name not in gs or GK.is_auto(name):
+        return MSG.message("Fixed on a guide found on the Body: duplicate it to change this")
+    new = GK.renumber(gs, name, int(no))
+    if new is None:
+        return MSG.message("Number {0} belongs to a guide found on the Body: it cannot be exchanged", int(no))
+    _relabel(spec, {k: (GK.shown_name(k, gs[k]), GK.part(k, gs[k]), n) for k, n in new.items()})
     return ''
 
 
 def make_pair(spec, name):
-    """Guide `name`'s mirror image about the body's center added as its partner; the two named base_L / base_R by
-    the side each is on. Returns (the new name, why not)."""
+    """Guide `name`'s mirror image about the body's center added as its partner; the two share its name, part and
+    number (the first free one when the other side has it), each with the side it is on. Returns (the new key, why
+    not)."""
     gs = spec.get('guides') or {}
     g = gs.get(name)
     if g is None or GK.is_auto(name) or GK.partner(gs, name) is not None:
@@ -650,60 +758,127 @@ def make_pair(spec, name):
         return None, MSG.message("{0} lies on the center: its mirror image is itself", name)
     side = 'L' if float(g['o'][0]) > cx else 'R'
     other = 'R' if side == 'L' else 'L'
-    base = name
+    shown, part, no = GK.shown_name(name, g), GK.part(name, g), GK.part_no(name, g)
     rest = {k: v for k, v in gs.items() if k != name}
-    k1 = GK.unique_name(f"{base}_{side}", rest)
-    k2 = GK.unique_name(f"{base}_{other}", dict(rest, **{k1: None}))
+    if any(GK.find(rest, (part, shown if part == 'other' else '', no, sd)) for sd in ('L', 'R')):
+        no = GK.next_no(rest, part, shown, ('L', 'R'))
+    k1 = GK.key_of(shown, no, side, rest)
+    k2 = GK.key_of(shown, no, other, dict(rest, **{k1: None}))
     m = {**{k: v for k, v in g.items() if k not in GK.SHAPE_KEYS}, **GK.shape_of(mirror(g, cx))}
     del gs[name]
-    gs[k1] = dict(g, side=side, mirror=k2)
-    gs[k2] = dict(m, side=other, mirror=k1)
-    for pl in (spec.get('placement') or {}).values():
-        if pl.get('guide') == name:
-            pl['guide'] = k1
+    gs[k1] = GK.labeled(dict(g, side=side, mirror=k2), k1, shown, part, no)
+    gs[k2] = GK.labeled(dict(m, side=other, mirror=k1), k2, shown, part, no)
+    for k in (k1, k2):
+        gs[k].pop('trim', None)         # a new pair: Trim Guides at Center on from the start (user 2026-12-17)
+    _follow(spec, {name: k1})
     return k1, ''
 
 
-def _get_name(self):
-    n = picked()
-    if len(n) != 1:
-        return ''
-    g = json.loads(objects()[n[0]]['ac9_g0'])
-    return base_name(n[0], g)
+def unpair(spec, name):
+    """Guide `name` and its partner set apart, in place: each keeps its shape, name, part, number and side (user
+    2026-12-24). Not while a pair of pieces is placed on both sides of them: the mirrored piece finds its guide by the
+    partner, and would jump to the other's. Returns why not, or ''."""
+    gs = spec.get('guides') or {}
+    if name not in gs or GK.partner(gs, name) is None:
+        return MSG.message("Works on a pair of guides")
+    if GK.is_auto(name):
+        return MSG.message("Fixed on a guide found on the Body: duplicate it to change this")
+    keys = pair_of(gs, name)
+    before = {n: p.get('guide') for n, p in S.mirror_twins(spec)[0].items()}
+    for k in keys:
+        gs[k] = {x: v for x, v in gs[k].items() if x not in ('mirror', 'trim')}
+    after = {n: p.get('guide') for n, p in S.mirror_twins(spec)[0].items()}
+    on = sorted(n for n in after if after[n] != before.get(n))
+    if on:
+        return MSG.message("Mirrored pieces are placed round {0}: {1}. Unplace them or place them round another guide "
+                           "first", " / ".join(keys), ", ".join(on[:4]) + (" ..." if len(on) > 4 else ""))
+    return ''
 
 
-def _set_name(self, value):
-    """A field's set (no operator, so no datablock is freed: the cylinders are renamed where they are)."""
-    n = picked()
-    if len(n) != 1 or value == _get_name(self):
+def _in_place(fn):
+    """fn(spec copy) -> why not, written with the cylinders kept (a field's set: no operator, so no datablock is made or
+    freed): each cylinder takes its guide's key and attributes. For what changes no shape."""
+    if len(picked()) != 1:
         return
     context = bpy.context
-    _write(context)
-    spec = store.get(context)[0]
-    sp = S.loads(S.dumps(spec))
-    before = set(sp['guides'])
-    why = rename(sp, n[0], value)
+    context.view_layer.update()         # a size set just before (a script): its matrix, and the partner's
+    try:
+        _write(context)
+    except store.EditChanged as exc:    # another scene or document: said, not an error window (as _change)
+        MSG.set_status(context.scene.ac9_cloth_sim, MSG.exception_message(exc))
+        return
+    sp = S.loads(S.dumps(store.get(context)[0]))
+    for k, g in sp['guides'].items():
+        g['_was'] = k                   # the key it had: two guides may trade theirs
+    why = fn(sp)
     if why:
         MSG.set_status(context.scene.ac9_cloth_sim, why)
         return
-    gone, new = sorted(before - set(sp['guides'])), sorted(set(sp['guides']) - before)
+    now = {g.pop('_was'): k for k, g in sp['guides'].items()}
     _state['owner'], note = store.commit(context, sp, owner=_state['owner'])
     obs = objects()
-    side = lambda k, g: GK.side(k, g)
-    for old in gone:
-        ob = obs[old]
-        g0 = json.loads(ob['ac9_g0'])
-        to = next(k for k in new if side(k, sp['guides'][k]) == side(old, g0))
-        g0['mirror'] = sp['guides'][to].get('mirror', g0.get('mirror'))
-        if 'mirror' in g0 and g0['mirror'] is None:
-            del g0['mirror']
-        ob[PROP] = to
-        ob.name = "Guide_" + to
-        ob['ac9_g0'] = json.dumps(g0)
+    for old, ob in obs.items():
+        if now[old] != old:
+            ob.name = "Guide_~" + old   # out of the way of another that takes its name
+    for old, ob in obs.items():
+        g, g0 = sp['guides'][now[old]], json.loads(ob['ac9_g0'])
+        ob['ac9_g0'] = json.dumps({**{k: v for k, v in g.items() if k not in GK.SHAPE_KEYS}, **GK.shape_of(g0)})
+        if now[old] != old:
+            ob[PROP] = now[old]
+            ob.name = "Guide_" + now[old]
+    coll = bpy.data.collections.get(GUIDE_COLL)
+    if coll is not None and 'ac9_guide_made' in coll:
+        coll['ac9_guide_made'] = json.dumps(sorted(now.get(k, k) for k in json.loads(coll['ac9_guide_made'])))
     _state['mat'] = {k: tuple(map(tuple, ob.matrix_world)) for k, ob in objects().items()}
     overlay.invalidate()
     if note:
         MSG.set_status(context.scene.ac9_cloth_sim, note)
+
+
+def _picked_attrs():
+    """(key, its guide as its cylinder carries it), or ('', None)."""
+    n = picked()
+    return (n[0], json.loads(objects()[n[0]]['ac9_g0'])) if len(n) == 1 else ('', None)
+
+
+def _get_name(self):
+    k, g = _picked_attrs()
+    return GK.shown_name(k, g) if g is not None else ''
+
+
+def _set_name(self, value):
+    if value != _get_name(self):
+        _in_place(lambda sp: rename(sp, picked()[0], value))
+
+
+def _get_part(self):
+    k, g = _picked_attrs()
+    return GK.PARTS.index(GK.part(k, g) if g is not None else 'other')
+
+
+def _set_part(self, value):
+    if value != _get_part(self):
+        _in_place(lambda sp: set_part(sp, picked()[0], GK.PARTS[value]))
+
+
+def _get_part_no(self):
+    k, g = _picked_attrs()
+    return GK.part_no(k, g) if g is not None else 1
+
+
+def _set_part_no(self, value):
+    if value != _get_part_no(self):
+        _in_place(lambda sp: set_part_no(sp, picked()[0], value))
+
+
+def _get_trim(self):
+    n = picked()
+    return len(n) == 1 and trim_status(bpy.context, n[0])['state'] not in ('off', 'no_pair', 'box')
+
+
+def _set_trim(self, value):
+    if value != _get_trim(self):
+        _in_place(lambda sp: set_trim(sp, picked()[0], value))
 
 
 def _picked_ob():
@@ -763,10 +938,36 @@ def _set_length(self, value):
 
 # translation_context: not class annotations, so i18n.own_context() does not reach them -- Blender's own words won
 # (Depth would read as the depth buffer's word; Fable 2026-12-11 A-10)
+PART_NAMES = {'torso': "Torso", 'neck': "Neck Area", 'head': "Head", 'arm': "Arm", 'leg': "Leg", 'tail': "Tail",
+              'wing': "Wing", 'other': "Other"}
+
+
+def ident_text(ident):
+    """core/guide_kind.ident as shown, the side last as bones are named (user 2026-12-24): "Arm · 2 · Left"."""
+    part, name, no, side = ident
+    what = name if part == 'other' else tx(PART_NAMES[part])
+    if not side:
+        return tx("{0} · {1}", what, no)
+    return tx("{0} · {1} · {2}", what, no, tx("Left") if side == 'L' else tx("Right"))
+
+
 PROPS = {
     'ac9_guide_name': bpy.props.StringProperty(
         name="Name", translation_context=CTX, get=_get_name, set=_set_name,
         description="The guide's name (a left / right pair: the name both share, _L and _R added)"),
+    'ac9_guide_part': bpy.props.EnumProperty(
+        name="Part", translation_context=CTX, get=_get_part, set=_set_part,
+        items=[(p, PART_NAMES[p], "") for p in GK.PARTS],
+        description="Which part of a body the guide is, told apart by this, its number and its side, not by its name "
+                    "(Other: by its name, number and side)"),
+    'ac9_guide_no': bpy.props.IntProperty(
+        name="Number", translation_context=CTX, get=_get_part_no, set=_set_part_no, min=1, max=999, soft_max=9,
+        description="Which one of that part and side it is (Other: of that name), given when it is made. A number "
+                    "another guide has is exchanged with it"),
+    'ac9_guide_trim': bpy.props.BoolProperty(
+        name="Trim Guides at Center", translation_context=CTX, get=_get_trim, set=_set_trim,
+        description="Where the pieces of a left and right pair cross the center, keep each to its own side (the guides "
+                    "trimmed at the center). On for a pair from the start"),
     'ac9_guide_radius': bpy.props.FloatProperty(
         name="Radius", translation_context=CTX, get=_get_radius, set=_set_radius, subtype='DISTANCE', unit='LENGTH', min=0.001, soft_max=0.5,
         description="How thick the guide is: its radius"),
@@ -790,26 +991,44 @@ def draw_tool_tab(layout, context):
     if len(n) > 1:
         layout.label(text=tx("{0} guides picked", len(n)), icon='INFO')
         return
+    from . import tool_tab as TT
     name = n[0]
     sc = context.scene
+    g = live()[name]
+    auto = GK.is_auto(name)
+    # which one is picked, first: the fields under it are shared by a left / right pair (user 2026-12-24)
+    title = tx("{0} (found on the Body)", name) if auto else name
+    row = layout.row(align=True)
+    row.label(text=title, translate=False,
+              icon='MESH_CUBE' if GS.is_box(g) else 'MESH_CYLINDER')
+    sub = row.row(align=True)
+    sub.alignment = 'RIGHT'
+    sub.label(text=ident_text(GK.ident(name, g)), translate=False)
+    if auto:
+        TT.info_mark(row, 'guide_auto')
+    # what it is: on every guide, grayed on the six (one mark, on the first row: user 2026-12-24)
     col = layout.column()
     col.use_property_split = True
     col.use_property_decorate = False
-    if GK.is_auto(name):
-        col.label(text=tx("{0} (found on the Body)", name), icon='MESH_CYLINDER')
-    else:
-        col.prop(sc, "ac9_guide_name")
-    g = live()[name]
-    if not GK.is_auto(name):
-        # a cylinder (pieces wrap round it) or a box (each face a floor to lay a piece on), user 2026-12-11
-        row = col.row(align=True)
-        row.label(text_ctxt=CTX, text="Shape")
-        op = row.operator("ac9_cloth_sim.guide_set_shape", text="Cylinder", text_ctxt=CTX, icon='MESH_CYLINDER',
-                          depress=not GS.is_box(g))
-        op.shape = GS.CYLINDER
-        op = row.operator("ac9_cloth_sim.guide_set_shape", text="Box", text_ctxt=CTX, icon='MESH_CUBE',
-                          depress=GS.is_box(g))
-        op.shape = GS.BOX
+    col.enabled = not auto
+    col.prop(sc, "ac9_guide_name")
+    col.prop(sc, "ac9_guide_part")
+    col.prop(sc, "ac9_guide_no")
+    # a cylinder (pieces wrap round it) or a box (each face a floor to lay a piece on), user 2026-12-11
+    split = col.split(factor=0.4, align=True)       # lined up with the fields
+    sub = split.row()
+    sub.alignment = 'RIGHT'
+    sub.label(text_ctxt=CTX, text="Shape")
+    row = split.row(align=True)
+    op = row.operator("ac9_cloth_sim.guide_set_shape", text="Cylinder", text_ctxt=CTX, icon='MESH_CYLINDER',
+                      depress=not GS.is_box(g))
+    op.shape = GS.CYLINDER
+    op = row.operator("ac9_cloth_sim.guide_set_shape", text="Box", text_ctxt=CTX, icon='MESH_CUBE',
+                      depress=GS.is_box(g))
+    op.shape = GS.BOX
+    col = layout.column()
+    col.use_property_split = True
+    col.use_property_decorate = False
     if GS.is_box(g):
         col.prop(sc, "ac9_guide_width")
         col.prop(sc, "ac9_guide_depth")
@@ -817,11 +1036,85 @@ def draw_tool_tab(layout, context):
     else:
         col.prop(sc, "ac9_guide_radius")
         col.prop(sc, "ac9_guide_length")
-    row = layout.row(align=True)
-    row.operator("ac9_cloth_sim.guide_duplicate", icon='DUPLICATE')
-    if not GK.is_auto(name) and GK.partner(live(), name) is None:
-        row.operator("ac9_cloth_sim.guide_make_pair", icon='MOD_MIRROR')
-    row.operator("ac9_cloth_sim.guide_remove_picked", icon='X')
+    # on every guide, grayed where it cannot work; the mark outside the gray (docs/design/DESIGN_ui_rules_2026-12-17.md)
+    st = trim_status(context, name)
+    row = col.row(align=True)
+    sub = row.row(align=True)
+    sub.use_property_split = False          # the whole width: its label is long
+    sub.enabled = st['state'] not in ('no_pair', 'box')
+    sub.prop(sc, "ac9_guide_trim")
+    if st['state'] not in ('on', 'off'):    # grayed, or on and not working (rule 2, user 2026-12-24)
+        row.operator("ac9_cloth_sim.guide_trim_info", text="", emboss=False, icon='INFO')
+    # two to a row (more are cut off in a narrow sidebar), those of every guide first (user 2026-12-24)
+    flow = layout.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
+    flow.operator("ac9_cloth_sim.guide_duplicate", icon='DUPLICATE')
+    flow.operator("ac9_cloth_sim.guide_remove_picked", icon='X')
+    flow.operator("ac9_cloth_sim.guide_make_pair", icon='MOD_MIRROR')
+    flow.operator("ac9_cloth_sim.guide_unpair", icon='UNLINKED')
+    flow.operator("ac9_cloth_sim.guide_center", icon='ANCHOR_CENTER')
+
+
+def trim_status(context, name):
+    """core/guide_kind.split_status for guide `name` as it is now (live, the guides being edited), about the body's
+    center plane as the 3D placement takes it (placed_view.center_x)."""
+    return GK.split_status(live(), name, PLV.center_x(store.get(context)[0] or {}))
+
+
+def trim_note(st, tx=tx):
+    """The info mark's tooltip (tx: i18n.tip for a tooltip) for a split_status: why the guides are not trimmed, with the
+    next step or the value and its limit (docs/design/DESIGN_ui_rules_2026-12-17.md §3)."""
+    s = st['state']
+    if s in ('on', 'off'):
+        return ""                           # as asked: no mark
+    if s in ('no_pair', 'box'):
+        return tx("Works on a pair of cylinder guides")
+    def two(v, lim):
+        # whole numbers, unless that shows the value as its own limit (Fable 2026-12-18: "30° (up to 30°)")
+        return (round(v), round(lim)) if round(v) != round(lim) else (round(v, 1), round(lim, 1))
+    if s == 'tilt':
+        return tx("Not trimmed: tilt {0}° (up to {1}°)", *two(st['value'], st['limit']))
+    if s == 'side':
+        return tx("Not trimmed: the two guides are on the same side of the center")
+    if s == 'place':
+        return tx("Not trimmed: left and right positions differ by {0} mm (up to {1} mm)", *two(st['value'], st['limit']))
+    if s == 'radius':
+        return tx("Not trimmed: left and right radii differ by {0} mm (up to {1} mm)", *two(st['value'], st['limit']))
+    return tx("Not trimmed: left and right tilts differ by {0}° (up to {1}°)", *two(st['value'], st['limit']))
+
+
+def set_trim(spec, name, on):
+    """"Trim Guides at Center" on guide `name` and its partner, in place (always both: either one off is off, and the
+    same answer comes from either, Fable 2026-12-17). On is the absence of the key. Returns why not, or ''."""
+    gs = spec.get('guides') or {}
+    p = GK.partner(gs, name)
+    if name not in gs or p is None:
+        return MSG.message("Works on a pair of cylinder guides")
+    for k in (name, p):
+        g = dict(gs[k])
+        if on:
+            g.pop('trim', None)
+        else:
+            g['trim'] = False
+        gs[k] = g
+    return ''
+
+
+class AC9_OT_SimGuideTrimInfo(bpy.types.Operator):
+    """Why Trim Guides at Center does not work on this guide"""
+    bl_idname = "ac9_cloth_sim.guide_trim_info"
+    bl_label = "Trim Guides at Center"
+    bl_options = {'INTERNAL'}
+
+    @classmethod
+    def description(cls, context, props):
+        n = picked()
+        if len(n) != 1 or n[0] not in live():
+            return ""
+        from .i18n import tip
+        return trim_note(trim_status(context, n[0]), tip)
+
+    def execute(self, context):
+        return {'CANCELLED'}           # the mark only says; its tooltip is the point
 
 
 class AC9_OT_SimGuideRemovePicked(bpy.types.Operator):
@@ -864,7 +1157,14 @@ class AC9_OT_SimGuideMakePair(bpy.types.Operator):
         if not editing() or len(picked()) != 1:
             return False
         n = picked()[0]
-        return not GK.is_auto(n) and GK.partner(live(), n) is None
+        p = GK.partner(live(), n)
+        if p is not None:
+            cls.poll_message_set(tx("Already a pair with {0}", p))
+            return False
+        if GK.is_auto(n):
+            cls.poll_message_set(tx("Fixed on a guide found on the Body: duplicate it to change this"))
+            return False
+        return True
 
     def execute(self, context):
         name = picked()[0]
@@ -879,6 +1179,121 @@ class AC9_OT_SimGuideMakePair(bpy.types.Operator):
             return {'CANCELLED'}
         select(context, out['key'])
         self.report({'INFO'}, MSG.message("Pair made: {0}", out['key']))
+        return {'FINISHED'}
+
+
+class AC9_OT_SimGuideUnpair(bpy.types.Operator):
+    """Set the picked guide and its left / right partner apart: each stays where it is and is then moved, shaped and
+    removed alone"""
+    bl_idname = "ac9_cloth_sim.guide_unpair"
+    bl_label = "Unpair"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    @classmethod
+    def poll(cls, context):
+        if not editing() or len(picked()) != 1:
+            return False
+        n = picked()[0]
+        if GK.is_auto(n):
+            cls.poll_message_set(tx("Fixed on a guide found on the Body: duplicate it to change this"))
+            return False
+        if GK.partner(live(), n) is None:
+            cls.poll_message_set(tx("Works on a pair of guides"))
+            return False
+        return True
+
+    def execute(self, context):
+        name = picked()[0]
+        why = _change(context, lambda sp: unpair(sp, name), pick=name)
+        if why:
+            self.report({'WARNING'}, why)
+            return {'CANCELLED'}
+        return {'FINISHED'}
+
+
+def centered(g, cx, hp):
+    """Guide g moved sideways to the plane x = cx (mm) and its tilt taken away, about its point hp along the axis
+    (pivot), which keeps its y and z. The same for every guide, one lying down too: no case told apart (user
+    2026-12-24). The end that is higher stays up; its turn about its own axis stays."""
+    R = np.asarray(g['R'], float)
+    ez = Vector(R[2]).normalized()
+    turn = np.array(ez.rotation_difference(Vector((0.0, 0.0, -1.0 if ez.z < 0.0 else 1.0))).to_matrix())
+    new = R @ turn.T
+    at = np.asarray(g['o'], float) + R[2] * hp
+    at[0] = cx
+    o = at - new[2] * hp
+    r3, r6 = (lambda v: [round(float(x), 3) for x in v]), (lambda m: [[round(float(x), 6) for x in v] for v in m])
+    out = dict(g, o=r3(o), R=r6(new))
+    if 'full' in g:                         # the arm's full axis goes with it
+        out['full'] = {'o': r3(o + turn @ (np.asarray(g['full']['o'], float) - np.asarray(g['o'], float))),
+                       'R': r6(np.asarray(g['full']['R'], float) @ turn.T)}
+    return out
+
+
+def keep_center(context, spec):
+    """At Edit Guides, a garment from before the body's center was kept with its guides (2026-12-11): kept now, while the
+    torso guide it is read from is still where it was found. Without it a moved torso guide was the center: the arms'
+    and legs' guides jumped to the other side of it (2026-12-24). A torso guide moved already is left as it is."""
+    t = (spec.get('guides') or {}).get('torso')
+    if t is None or not spec.get('body') or spec['body'].get('center') is not None:
+        return spec
+    at = _measured_center(context)
+    if at is None or max(abs(float(t['o'][i]) - at[i]) for i in (0, 1)) > 1.0:
+        return spec
+    sp = S.loads(S.dumps(spec))
+    sp['body']['center'] = [float(v) for v in t['o'][:2]]       # the very value read until now: nothing else changes
+    store.put(context, sp)
+    return store.get(context)[0]
+
+
+def body_center_x(context, spec):
+    """World x (mm) of the body's center for Align to Center: the one kept with the guides; a garment without one
+    (keep_center) is measured now (there it is read from the torso guide, the very one that was moved)."""
+    at = None if (spec.get('body') or {}).get('center') is not None else _measured_center(context)
+    return PLV.center_x(spec) if at is None else at[0]
+
+
+def _measured_center(context):
+    """World mm (x, y) of the center of the body as it is now, as Rebuild Auto Guides finds it; None with no body."""
+    ob = context.scene.ac9_cloth_sim.body
+    if ob is None or ob.type != 'MESH':
+        return None
+    from . import placement as PL
+    from .core import body_axes as BA
+    co, tri = PL.body_arrays(context, ob)
+    try:
+        return [float(v) for v in BA.guides(BA.Body(co, tri))[0]['torso']['o'][:2]]
+    except Exception:                       # not a person standing: as detect() takes it
+        return PL.body_center(co)
+
+
+class AC9_OT_SimGuideCenter(bpy.types.Operator):
+    """Move the picked guide sideways to the body's center and stand it straight. Its height, front-back position and
+    size stay"""
+    bl_idname = "ac9_cloth_sim.guide_center"
+    bl_label = "Align to Center"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    @classmethod
+    def poll(cls, context):
+        if not editing() or len(picked()) != 1:
+            return False
+        if GK.partner(live(), picked()[0]) is not None:
+            cls.poll_message_set(tx("Works on a guide without a pair"))
+            return False
+        return True
+
+    def execute(self, context):
+        name = picked()[0]
+
+        def fn(sp):
+            g = sp['guides'][name]
+            sp['guides'][name] = centered(g, body_center_x(context, sp), pivot(name, g))
+            return ''
+        why = _change(context, fn, pick=name)
+        if why:
+            self.report({'WARNING'}, why)
+            return {'CANCELLED'}
         return {'FINISHED'}
 
 
@@ -929,46 +1344,78 @@ class AC9_OT_SimGuideSetShape(bpy.types.Operator):
         return {'FINISHED'}
 
 
-DUPLICATE_GAP = 20.0        # mm between a guide and its copy, in front of it (-Y, where the avatar faces)
+DUPLICATE_GAP = 20.0        # mm between a guide and its copy
 
 
-def duplicate(spec, name):
-    """A copy of guide `name` (and of its partner, as a new pair) added beside it, in front (-Y) by its own width and
-    DUPLICATE_GAP. A copy of one of the six is a guide of the person's, on the body like the original. Returns (the
-    copy of `name`, why not)."""
+def _extent(g, axis):
+    """How long guide g is along world axis 0 (x) or 1 (y), mm."""
+    e = np.abs(np.asarray(g['R'], float)[:, axis])
+    a, b = GS.half(g)
+    across = 2.0 * (a * e[0] + b * e[1]) if GS.is_box(g) else 2.0 * a * float(np.hypot(e[0], e[1]))
+    return across + (float(g['h1']) - float(g['h0'])) * float(e[2])
+
+
+def beside(gs, keys, right):
+    """{key: shift (mm)} that puts a copy of guide keys[0] (and of its partner keys[1]) beside it as the view shows it:
+    along x or y alone, whichever `right` (the view's right, world) is nearer to, never in height (user 2026-12-24). A
+    pair goes along x as mirror images, both away from the center."""
+    axis = 0 if abs(right[0]) >= abs(right[1]) else 1
+    far = max(_extent(gs[k], axis) for k in keys) + DUPLICATE_GAP
+    out = {}
+    for k in keys:
+        sign = 1.0 if right[axis] >= 0 else -1.0
+        if axis == 0 and len(keys) > 1:
+            sign = 1.0 if GK.side(k, gs[k]) == 'L' else -1.0
+        out[k] = np.zeros(3)
+        out[k][axis] = sign * far
+    return out
+
+
+def view_right(context):
+    """The right of the 3D view (world): the one pressed in, else the screen's; not the pattern view. The front view's
+    when there is none."""
+    spaces = [context.space_data] + [a.spaces.active for a in getattr(context.screen, 'areas', ())]
+    for sp in spaces:
+        rv = getattr(sp, 'region_3d', None) if sp is not None and sp.type == 'VIEW_3D' else None
+        if rv is not None and not rv.lock_rotation:
+            return tuple(rv.view_matrix.inverted().col[0][:3])
+    return (1.0, 0.0, 0.0)
+
+
+def duplicate(spec, name, right=(1.0, 0.0, 0.0)):
+    """A copy of guide `name` (and of its partner, as a new pair) added beside it (`right`: the view's), of the same
+    name and part with the next number. A copy of one of the six is a guide of the person's, on the body like the
+    original. Returns (the copy of `name`, why not)."""
     gs = spec.get('guides') or {}
     g = gs.get(name)
     if g is None:
         return None, MSG.message("No guide {0}", name)
-    p = GK.partner(gs, name)
-    keys = [name] + ([p] if p else [])
-    width = 2.0 * max(max(GS.half(gs[k])) for k in keys)
-    shift = np.array([0.0, -(width + DUPLICATE_GAP), 0.0])
-    if p is None:
-        new = {name: GK.unique_name(base_name(name, g), gs)}
-    else:
-        b = base_name(name, g)
-        k = 1
-        while any(f"{b}.{k:03d}_{GK.side(x, gs[x])}" in gs for x in keys):
-            k += 1
-        new = {x: f"{b}.{k:03d}_{GK.side(x, gs[x])}" for x in keys}
+    keys = pair_of(gs, name)
+    shift = beside(gs, keys, right)
+    shown, part = GK.shown_name(name, g), GK.part(name, g)
+    no = GK.next_no(gs, part, shown, {GK.side(k, gs[k]) for k in keys})
+    new = {}
+    for x in keys:
+        new[x] = GK.key_of(shown, no, GK.side(x, gs[x]), set(gs) | set(new.values()))
     for x in keys:
         c = json.loads(json.dumps(gs[x]))
-        c['o'] = [round(float(v), 3) for v in np.asarray(c['o'], float) + shift]
+        for at in [c] + ([c['full']] if 'full' in c else []):       # the arm's full axis goes with it
+            at['o'] = [round(float(v), 3) for v in np.asarray(at['o'], float) + shift[x]]
         c['kind'] = GK.kind(x, gs[x])
         c['side'] = GK.side(x, gs[x])
         if GK.source(x, gs[x]) == 'detect':
             c['source'] = 'points'          # on the body, as the six (attached); not made again by Rebuild
-        if p is not None:
-            c['mirror'] = new[p if x == name else name]
+        if len(keys) > 1:
+            c['mirror'] = new[keys[1] if x == name else name]
         else:
             c.pop('mirror', None)
-        gs[new[x]] = c
+        gs[new[x]] = GK.labeled(c, new[x], shown, part, no)
     return new[name], ''
 
 
 class AC9_OT_SimGuideDuplicate(bpy.types.Operator):
-    """Add a copy of the picked guide (a left / right pair: of both) in front of it, to move into place"""
+    """Add a copy of the picked guide (a left / right pair: of both) beside it as the 3D view shows it, to move into
+    place with the gizmo"""
     bl_idname = "ac9_cloth_sim.guide_duplicate"
     bl_label = "Duplicate Guide"
     bl_options = {'REGISTER', 'UNDO'}
@@ -982,7 +1429,7 @@ class AC9_OT_SimGuideDuplicate(bpy.types.Operator):
         out = {}
 
         def fn(sp):
-            out['key'], why = duplicate(sp, name)
+            out['key'], why = duplicate(sp, name, view_right(context))
             return why
         why = _change(context, fn)
         if why:
@@ -993,7 +1440,57 @@ class AC9_OT_SimGuideDuplicate(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (AC9_OT_SimEditGuides, AC9_OT_SimGuideRemovePicked, AC9_OT_SimGuideMakePair, AC9_OT_SimGuideSetShape,
+_menu = {'on': False}       # the right-click menu open: on a guide (the picked one), or on none
+
+
+def open_menu(context, mx, my):
+    """The right-click menu at (mx, my) while editing guides: the guide there is picked first; on the picked one's gizmo
+    it stays the one meant. On none, what is picked stays (as a right click on nothing does for pieces)."""
+    if on_gizmo(context, mx, my) and len(picked()) == 1:
+        _menu['on'] = True
+    else:
+        name = pick(context, mx, my, shapes=True)
+        if name is not None and picked() != [name]:
+            select(context, name)
+        _menu['on'] = name is not None
+    bpy.ops.wm.call_menu(name=AC9_MT_SimGuideContext.bl_idname)
+
+
+class AC9_MT_SimGuideContext(bpy.types.Menu):
+    # the Tool tab's operations of a guide, those that can run now; on none, adding one and Done. Trim Guides at Center
+    # stays in the tab alone: a setting hardly ever changed (user 2026-12-24)
+    bl_idname = "AC9_MT_sim_guide_context"
+    bl_label = "AC9 Guide"
+
+    def draw(self, context):
+        lay = self.layout
+        if not _menu['on']:
+            lay.operator("ac9_cloth_sim.add_guide_points", icon='CURVE_PATH')
+            lay.operator("ac9_cloth_sim.add_guide_cursor", icon='PIVOT_CURSOR')
+            lay.separator()
+            lay.operator("ac9_cloth_sim.edit_guides", text="Done", text_ctxt=CTX, icon='CHECKMARK')
+            return
+        n = picked()
+        g = live().get(n[0]) if len(n) == 1 else None
+        if g is None:
+            return
+        ops = bpy.ops.ac9_cloth_sim
+        lay.operator("ac9_cloth_sim.guide_duplicate", text=tx("Duplicate Guide") + "   Shift+D", icon='DUPLICATE')
+        lay.operator("ac9_cloth_sim.guide_remove_picked", text=tx("Remove Guide") + "   X", icon='X')
+        if not GK.is_auto(n[0]):
+            lay.separator()
+        if ops.guide_make_pair.poll():
+            lay.operator("ac9_cloth_sim.guide_make_pair", icon='MOD_MIRROR')
+        if ops.guide_unpair.poll():
+            lay.operator("ac9_cloth_sim.guide_unpair", icon='UNLINKED')
+        if ops.guide_set_shape.poll():
+            box = GS.is_box(g)
+            lay.operator("ac9_cloth_sim.guide_set_shape", text="Change to Cylinder" if box else "Change to Box", text_ctxt=CTX,
+                         icon='MESH_CYLINDER' if box else 'MESH_CUBE').shape = GS.CYLINDER if box else GS.BOX
+
+
+CLASSES = (AC9_OT_SimEditGuides, AC9_MT_SimGuideContext, AC9_OT_SimGuideRemovePicked, AC9_OT_SimGuideMakePair, AC9_OT_SimGuideSetShape,
+           AC9_OT_SimGuideUnpair, AC9_OT_SimGuideCenter, AC9_OT_SimGuideTrimInfo,
            AC9_OT_SimGuideDuplicate)
 
 

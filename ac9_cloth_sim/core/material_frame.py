@@ -42,9 +42,43 @@ def _references(pc):
     for kind in ('edges', 'internals'):
         for item in pc.get(kind, []):
             for key in ('pts', 'ctrl', 'nodes'):
-                if item.get(key):
-                    visit(item[key], (kind, item['id'], key))
+                value = item.get(key)
+                if value:
+                    # a plain list of points read as one block (the same rows in the same order as point by point:
+                    # legacy_translation stacks them; 0.03 s of an edit's carry walked point by point, 2026-12-22)
+                    try:
+                        block = np.asarray(value) if isinstance(value, list) else None
+                    except ValueError:            # ragged (an internal line's ctrl mixes None and handle pairs)
+                        block = None
+                    if (block is not None and block.ndim == 2 and block.shape[1] == 2 and len(block) > 1
+                            and block.dtype.kind in 'biuf'):
+                        out[(kind, item['id'], key)] = block.astype(float)
+                    else:
+                        visit(value, (kind, item['id'], key))
     return out
+
+
+# One carry (core/transfer.carry) asks legacy_translation of the same piece objects more than once (the
+# correspondence of each piece, then the check of the unchanged ones at its end): inside `kept_answers()` the answers
+# are kept by the objects' identity, which are not changed while it lasts (the objects are held, so no id is reused).
+# Per thread: the carry worked out ahead runs in its own thread beside a press's carry.
+import threading
+_LOCAL = threading.local()
+
+
+def _kept():
+    return getattr(_LOCAL, 'kept', None)
+
+
+class kept_answers:
+    def __enter__(self):
+        self.outer = _kept()
+        _LOCAL.kept = {} if self.outer is None else self.outer
+        return self
+
+    def __exit__(self, *exc):
+        _LOCAL.kept = self.outer
+        return False
 
 
 def legacy_translation(old, new):
@@ -53,6 +87,18 @@ def legacy_translation(old, new):
     This is deliberately not a bounding-box fit, a rotation fit or a mesh-count test.
     New/missing/reversed edges, changed handles and local edits invalidate recovery.
     """
+    kept = _kept()
+    if kept is not None:
+        key = ('lt', id(old), id(new))
+        hit = kept.get(key)
+        if hit is None:
+            hit = kept[key] = (old, new, _legacy_translation(old, new))
+        d = hit[2]
+        return None if d is None else d.copy()
+    return _legacy_translation(old, new)
+
+
+def _legacy_translation(old, new):
     a = _references(old)
     # the same lines read the same points: a piece the edit did not touch is read once (2026-12-10)
     b = a if all(old.get(k, []) == new.get(k, []) for k in ('edges', 'internals')) else _references(new)
@@ -224,10 +270,43 @@ def _identity(mapping):
     return angle == 0 and not np.any(t) and np.array_equal(r, np.eye(2))
 
 
+_UNCHANGED = {}
+
+
+def unchanged(old, new):
+    """(correspondence(old, new), legacy_translation(old, new seen in old's frame)): the piece's mapping into the
+    old frame, and the whole-piece move when its lines are the old ones (None: an edit). The same pair is asked on
+    every press, twice (the carry from the last result and the pieces that may be held); the answer is kept by the
+    pieces' contents, so a piece the user did not touch is worked out once. A mapping that does nothing reads the
+    piece itself instead of a mapped copy. Raises what correspondence raises."""
+    import hashlib, json
+    key = hashlib.sha256(json.dumps([old, new], sort_keys=True, default=str).encode('utf8')).hexdigest()
+    hit = _UNCHANGED.get(key)
+    if hit is None:
+        try:
+            mapping = correspondence(old, new)
+            view = new if mapping is None or _identity(mapping) else map_piece(new, mapping)
+            hit = ('ok', mapping, legacy_translation(old, view))
+        except MaterialReferenceError as exc:
+            hit = ('error', exc, None)
+        if len(_UNCHANGED) > 512:
+            _UNCHANGED.clear()
+        _UNCHANGED[key] = hit
+    if hit[0] == 'error':
+        raise hit[1].with_traceback(None)        # the kept error without the frames of the presses before
+    return hit[1], hit[2]
+
+
 def normalized_target(old_spec, new_spec, pattern, sources=None):
     """New geometry/mesh in each source piece's OLD display frame, plus correspondence records."""
     old = {p['name']: p for p in old_spec['pieces']}
-    spec, pat, maps = copy.deepcopy(new_spec), dict(pattern), {}
+    # each piece a new dict over the caller's lines (read only here and in the carry; tests/test_material_frame checks
+    # the caller's spec is left as it was); a piece mapped below is copied whole by map_piece
+    # (a deep copy of the whole spec was 0.07 s of the edit's carry on a 14-piece garment, 2026-12-22)
+    spec = dict(new_spec, pieces=[dict(pc) for pc in new_spec['pieces']])
+    pat, maps = dict(pattern), {}
+    if spec.get('placement'):
+        spec['placement'] = dict(spec['placement'])
     names = list(map(str, pattern['names']))
     for i, pc in enumerate(spec['pieces']):
         n = pc['name']; src = n if n in old else (sources or {}).get(n)
@@ -247,17 +326,27 @@ def normalized_target(old_spec, new_spec, pattern, sources=None):
             pat[key] = map_points(pattern[key], mapping)
         pl = spec.get('placement', {}).get(n)
         if pl and 'anchor' in pl:
-            pl['anchor'] = map_points([pl['anchor']], mapping)[0].tolist()
+            spec['placement'][n] = dict(pl, anchor=map_points([pl['anchor']], mapping)[0].tolist())
     return spec, pat, maps
 
 
-def landmarks(old_flat, old_world, new_flat, new_world, tolerance=ATOL_MM):
-    """Independent shared-point check: no triangle mapper and no vertex-order assumption."""
+def landmarks(old_flat, old_world, new_flat, new_world, tolerance=ATOL_MM, rigid=False):
+    """Independent shared-point check: no triangle mapper and no vertex-order assumption. rigid: the piece may have
+    moved whole (turned and shifted, its shape kept): the old points are first fitted onto the new ones."""
     a, b = np.asarray(old_flat, float), np.asarray(new_flat, float)
     def keys(points):
         q = np.ascontiguousarray(np.rint(points / (4 * tolerance)), dtype=np.int64)
         return q.view(np.dtype([('x', np.int64), ('y', np.int64)])).reshape(-1)
     _, ia, ib = np.intersect1d(keys(a), keys(b), return_indices=True)
     valid = np.linalg.norm(a[ia] - b[ib], axis=1) <= tolerance
-    d = np.linalg.norm(np.asarray(old_world)[ia[valid]] - np.asarray(new_world)[ib[valid]], axis=1)
+    P, Q = np.asarray(old_world, float)[ia[valid]], np.asarray(new_world, float)[ib[valid]]
+    if rigid and len(P) < 3:                       # too few to fit a motion to: nothing to compare (Fable 2026-12-22)
+        P = Q = P[:0]
+    if rigid and len(P) >= 3:
+        pc, qc = P.mean(0), Q.mean(0)
+        u, _, vt = np.linalg.svd((P - pc).T @ (Q - qc))
+        dt = np.sign(np.linalg.det(vt.T @ u.T)) or 1.0
+        R = vt.T @ np.diag([1.0, 1.0, dt]) @ u.T
+        P = (P - pc) @ R.T + qc
+    d = np.linalg.norm(P - Q, axis=1)
     return {'count': len(d), 'max_mm': float(d.max()) if len(d) else None, 'checked': bool(len(d))}

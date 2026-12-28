@@ -5,7 +5,7 @@ import unittest
 from types import SimpleNamespace as NS
 import bpy
 from ac9_cloth_sim import draft_tool as T, store, pattern_view as PV
-from ac9_cloth_sim.core import draft as D, spec as S, tool_policy as TP
+from ac9_cloth_sim.core import clones as CL, draft as D, spec as S, tool_policy as TP
 
 
 class ExtensionMenu(unittest.TestCase):
@@ -43,6 +43,18 @@ class ExtensionMenu(unittest.TestCase):
         self.assertEqual(len(extensions),1)
         self.assertEqual(json.loads(extensions[0][3]['items']),[['edge','P','E1'],['edge','Q','E1']])
         self.assertEqual(extensions[0][3]['ignored'],1)
+
+    def test_clone_extension_reason_agrees_in_menu_and_panel(self):
+        CL.clone(self.sp, ['P'])
+        T._esel[:] = [('P', 'E1'), ('Q', 'E1')]
+        for hit, expected in ((('edge', 'P', 'E1', .2), 'extend_clone'),
+                              (('edge', 'Q', 'E1', .2), 'extend_clone'),
+                              (('edge', 'Q', 'E3', .2), None)):
+            menu = T.menu_items(self.sp, hit, 'EDIT_PATTERN')
+            panel = T.panel_rows(self.sp, [hit], can_run=lambda op: True)
+            for rows in (menu, panel):
+                row = next(r for r in rows if r and r[1] == TP.EXTENSION['operator'])
+                self.assertEqual(row[3].get('_off'), expected)
 
     def test_panel_keeps_vertex_separation(self):
         # An internal endpoint attached to an outline corner has two movable branches.

@@ -1,0 +1,26 @@
+ac9_mesh.dll (Windows x64) is part of AC9 Cloth Sim, GPL-3.0-or-later (LICENSE at the add-on's top).
+
+Its complete source is native_mesh.rs in this folder. It is built with rustc for x86_64-pc-windows-msvc and the MSVC
+linker, with the compiler version and every flag recorded in BUILD.json (which also holds the sha256 of the source
+and of the DLL). It uses no crates other than the Rust standard library.
+
+The add-on loads it to speed up the pattern mesher. Its relax step is checked against the Python mesher's when it is
+loaded and left out if they differ; any input a function does not take, or any error, goes to the Python mesher, and
+when the DLL cannot be loaded the add-on uses the Python mesher throughout.
+
+The DLL contains parts of the Rust standard library, Copyright The Rust Project Developers, licensed under the MIT
+license or the Apache License 2.0, at your option (https://www.rust-lang.org/policies/licenses). Its MIT license:
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+  the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
+  to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+  the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+  THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+  CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.

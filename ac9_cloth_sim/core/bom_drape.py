@@ -300,11 +300,15 @@ def resolve(spec, meshes, path=''):
             xa = B2S._side(label[pa], sa, outl[pa])
             if xa is None:
                 continue
+            xa = B2S.on_spec(xa, by_idx[pa], outlines[xa['piece']])     # an edge rebuilt as curves: its spans
             for pb in B.owners(bom, sb):
                 if pb not in by_idx:
                     continue
                 xb = B2S._side(label[pb], sb, outl[pb])
-                if xb is None or (pa == pb and xa == xb):
+                if xb is None:
+                    continue
+                xb = B2S.on_spec(xb, by_idx[pb], outlines[xb['piece']])
+                if pa == pb and xa == xb:
                     continue
                 yield pa, xa, pb, xb
 

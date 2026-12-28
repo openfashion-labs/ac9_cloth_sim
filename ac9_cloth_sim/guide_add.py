@@ -29,7 +29,7 @@ import numpy as np
 from . import messages as MSG
 from . import overlay
 from . import store
-from .i18n import tx
+from .i18n import CTX, NAME_CTX, tx
 from .core import bone_guide as BG
 from .core import body_axes as BA
 from .core import guide_kind as GK
@@ -45,7 +45,7 @@ def armature_of(body):
     """(armature object, '') the body is deformed by -- its Armature modifier's, else its parent when an armature --
     or (None, why)."""
     if body is None:
-        return None, MSG.message("Set the Body first")
+        return None, MSG.message("Choose the body first (Body)")
     mods = [m.object for m in body.modifiers if m.type == 'ARMATURE' and m.object is not None]
     if len(mods) > 1:
         return None, MSG.message("The body has more than one Armature modifier")
@@ -210,8 +210,10 @@ def add_from_bones(context, spec, base):
         if info['sections'] * 2 < info['of']:
             notes.append(MSG.message("{0}: the Body goes round only part of these bones", run[0]))
         other, lost = mirror_run(arm, run) if side else (None, 'center')
-        key = GK.unique_name(base if other is None else f"{base}_{side}", gs)
-        gs[key] = dict(g, kind='custom', side=side, source='bones', bones=_bones_attr(arm, run))
+        no = GK.next_no(gs, 'other', base, (side,) if other is None else ('L', 'R'))
+        key = GK.key_of(base, no, side if other is not None else '', gs)
+        gs[key] = GK.labeled(dict(g, kind='custom', side=side, source='bones', bones=_bones_attr(arm, run)),
+                             key, base, 'other', no)
         added.append(key)
         taken.update(run)
         if other is None:
@@ -224,8 +226,9 @@ def add_from_bones(context, spec, base):
             notes.append(MSG.message("{0}: no part of the Body goes round these bones (a separate mesh?)", other[0]))
             continue
         side2 = 'R' if side == 'L' else 'L'
-        k2 = GK.unique_name(f"{base}_{side2}", gs)
-        gs[k2] = dict(g2, kind='custom', side=side2, source='bones', bones=_bones_attr(arm, other), mirror=key)
+        k2 = GK.key_of(base, no, side2, gs)
+        gs[k2] = GK.labeled(dict(g2, kind='custom', side=side2, source='bones', bones=_bones_attr(arm, other),
+                                 mirror=key), k2, base, 'other', no)
         gs[key]['mirror'] = k2
         added.append(k2)
         taken.update(other)
@@ -234,9 +237,11 @@ def add_from_bones(context, spec, base):
 
 def add_at_cursor(context, spec, name):
     gs = spec.setdefault('guides', {})
-    key = GK.unique_name(name, gs)
+    name = (name or '').strip() or DEFAULT_NAME
+    no = GK.next_no(gs, 'other', name, ('',))
+    key = GK.key_of(name, no, '', gs)
     at = np.array(context.scene.cursor.location) * 1000.0
-    gs[key] = dict(BG.cursor_guide(at), kind='custom', side='', source='cursor')
+    gs[key] = GK.labeled(dict(BG.cursor_guide(at), kind='custom', side='', source='cursor'), key, name, 'other', no)
     return key
 
 
@@ -293,7 +298,7 @@ def add_from_points(context, spec, base, a, b):
     their mirror image on the other side. Returns (keys added, notes). Raises MessageError."""
     body = context.scene.ac9_cloth_sim.body
     if body is None or body.type != 'MESH':
-        raise MSG.MessageError("Set the Body first")
+        raise MSG.MessageError("Choose the body first (Body)")
     B = _body(context, body)
     an_a, a = anchor(B, np.asarray(a, float))
     an_b, b = anchor(B, np.asarray(b, float))
@@ -328,13 +333,15 @@ def add_from_points(context, spec, base, a, b):
     if not GK.auto(gs):
         # no six on the garment (a dog, user 2026-12-10): these are found on this body (the Body panel's state)
         spec['body'] = dict(spec.get('body') or {}, object=body.name)
-    key = GK.unique_name(base if other is None else f"{base}_{side}", gs)
-    gs[key] = dict(g, kind='custom', side=side if other is not None else '', source='points')
+    own = side if other is not None else ''
+    no = GK.next_no(gs, 'other', base, ('L', 'R') if own else ('',))
+    key = GK.key_of(base, no, own, gs)
+    gs[key] = GK.labeled(dict(g, kind='custom', side=own, source='points'), key, base, 'other', no)
     added = [key]
     if other is not None:
         side2 = 'R' if side == 'L' else 'L'
-        k2 = GK.unique_name(f"{base}_{side2}", gs)
-        gs[k2] = dict(other, kind='custom', side=side2, source='points', mirror=key)
+        k2 = GK.key_of(base, no, side2, gs)
+        gs[k2] = GK.labeled(dict(other, kind='custom', side=side2, source='points', mirror=key), k2, base, 'other', no)
         gs[key]['mirror'] = k2
         added.append(k2)
     return added, notes
@@ -453,8 +460,11 @@ class AC9_OT_SimAddGuidePoints(bpy.types.Operator):
         if store.get(context)[0] is None:
             return False
         ob = context.scene.ac9_cloth_sim.body
-        if ob is None or ob.type != 'MESH':
-            cls.poll_message_set(tx("Set the Body first"))
+        if ob is None:
+            cls.poll_message_set(tx("Choose the body first (Body)"))
+            return False
+        if ob.type != 'MESH':
+            cls.poll_message_set(tx("The body is not a mesh: choose a mesh (Body)"))
             return False
         return context.area is not None and context.area.type == 'VIEW_3D'
 
@@ -619,7 +629,8 @@ class AC9_OT_SimAddGuideBones(bpy.types.Operator):
 def _guide_items(self, context):
     spec = store.get(context)[0]
     keys = sorted(((spec or {}).get('guides') or {}))
-    return [(k, k, "") for k in keys] or [('', "(none)", "")]
+    from .operators import _keep
+    return _keep([(k, k, "") for k in keys] or [('', tx("(none)"), "")], owner='remove_guide')
 
 
 class AC9_OT_SimRemoveGuide(bpy.types.Operator):
@@ -629,14 +640,17 @@ class AC9_OT_SimRemoveGuide(bpy.types.Operator):
     bl_label = "Remove Guide"
     bl_options = {'REGISTER', 'UNDO'}
 
-    guide: bpy.props.EnumProperty(name="Guide", items=_guide_items)
+    guide: bpy.props.EnumProperty(name="Guide", items=_guide_items, translation_context=NAME_CTX)
     every: bpy.props.BoolProperty(name="All Guides", description="Remove every guide (those pieces are placed round "
                                   "stay)", default=False)
 
     @classmethod
     def poll(cls, context):
         spec = store.get(context)[0]
-        if spec is None or not spec.get('guides'):
+        if spec is None:
+            return False
+        if not spec.get('guides'):
+            cls.poll_message_set(tx("No guides: Rebuild Auto Guides, or add one"))
             return False
         return True
 
@@ -647,7 +661,7 @@ class AC9_OT_SimRemoveGuide(bpy.types.Operator):
         col = self.layout.column()
         row = col.row()
         row.enabled = not self.every
-        row.prop(self, "guide")
+        row.prop(self, "guide", text="Guide", text_ctxt=CTX)
         col.prop(self, "every")
 
     def execute(self, context):

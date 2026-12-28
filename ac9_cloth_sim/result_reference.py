@@ -1,5 +1,6 @@
 """Read result-file capabilities without repairing Blender data; explicit operations own repair."""
 from dataclasses import dataclass
+import io
 import os
 
 import bpy
@@ -84,6 +85,28 @@ def _unreadable(job, what):
                             "selected, then Phase Sim")
 
 
+CLOSE_WAIT_S = 0.05
+
+
+def _read_bytes(path):
+    """A result file's bytes; the caller waits CLOSE_WAIT_S at most for its handle to close. On a USB hard disk that
+    had gone to sleep the read came from the system's cache at once and the close waited 9.3 s for the disk, on the
+    main thread (a pattern edit's carry, 2026-12-25). An ordinary close ends within the wait: no handle is left open
+    to a rename or a delete that follows."""
+    import threading
+    f = open(path, 'rb')
+    try:
+        return f.read()
+    finally:
+        try:
+            t = threading.Thread(target=f.close, name='AC9 close result file', daemon=True)
+            t.start()
+        except RuntimeError:                         # no thread starts (Blender quitting)
+            f.close()
+        else:
+            t.join(CLOSE_WAIT_S)
+
+
 def last_frame(job):
     """The result's last shape (meters, full garment), or None: final.npy once the frames were dropped (another
     garment simulated since), else the last frame written (a job stopped on an anomaly has no frames for its later
@@ -92,7 +115,7 @@ def last_frame(job):
     import numpy as np
     p = os.path.join(job, FINAL)
     if os.path.exists(p):
-        return np.load(p).astype(np.float64)
+        return np.load(io.BytesIO(_read_bytes(p))).astype(np.float64)
     try:
         n = len(json.load(open(os.path.join(job, JOB), encoding='utf-8'))['stages'])
     except (OSError, ValueError, KeyError, TypeError):
@@ -122,7 +145,7 @@ class ResultFolder:
         if self._info is None:
             import json
             try:
-                self._info = json.load(open(os.path.join(self.path, JOB), encoding='utf-8'))
+                self._info = json.loads(_read_bytes(os.path.join(self.path, JOB)).decode('utf-8'))
             except (OSError, ValueError, TypeError) as exc:
                 raise _unreadable(self.path, f"{JOB}: {exc}") from None
             if not isinstance(self._info, dict):
@@ -141,7 +164,7 @@ class ResultFolder:
         if self._index is None:
             import numpy as np
             try:
-                z = np.load(os.path.join(self.path, INDEX))
+                z = np.load(io.BytesIO(_read_bytes(os.path.join(self.path, INDEX))))
                 with z:
                     self._index = Arrays({k: z[k] for k in z.files})
             except (OSError, ValueError) as exc:
@@ -182,7 +205,9 @@ class ResultFolder:
         written)."""
         p = os.path.join(self.path, SPEC)
         try:
-            return open(p, encoding='utf-8').read() if os.path.isfile(p) else None
+            if not os.path.isfile(p):
+                return None
+            return _read_bytes(p).decode('utf-8').replace('\r\n', '\n')      # as text mode reads it
         except OSError:
             return None
 
@@ -297,7 +322,8 @@ def job_pattern(job):
         except (OSError, KeyError, ValueError, TypeError) as exc:
             raise _unreadable(job, f"{PATTERN} could not be made: {exc}") from None
     try:
-        return np.load(p, allow_pickle=True)
+        with np.load(io.BytesIO(_read_bytes(p)), allow_pickle=True) as z:
+            return Arrays({k: z[k] for k in z.files})
     except (OSError, ValueError) as exc:
         raise _unreadable(job, f"{PATTERN}: {exc}") from None
 

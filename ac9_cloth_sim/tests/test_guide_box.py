@@ -64,6 +64,22 @@ class Shapes(unittest.TestCase):
         self.assertIsNone(GS.ray_face(gd, [500.0, -1000.0, 100.0], [0, 1.0, 0]))    # beside it
         self.assertIsNone(BA.ray_hit(gd, [0, -1000.0, 100.0], [0, 1.0, 0]))         # not wrapped round
 
+    def test_passes_through(self):
+        """Edit Guides' click on the shape itself: any sight line through the inside, the ends closed, Inside or not."""
+        cyl = {k: v for k, v in BOXG.items() if k not in ('shape', 'ry')}
+        for g, y in ((BOXG, 50.0), (cyl, 100.0), (dict(cyl, source='bones'), 100.0)):
+            self.assertTrue(GS.passes_through(g, [0, -1000.0, 100.0], [0, 1.0, 0]))
+            self.assertTrue(GS.passes_through(g, [10.0, 0, 1000.0], [0, 0, -1.0]))              # along the axis
+            self.assertTrue(GS.passes_through(g, [0, 0, 100.0], [1.0, 0, 0]))                   # the eye inside
+            self.assertFalse(GS.passes_through(g, [0, -1000.0, 201.0], [0, 1.0, 0]))            # above
+            self.assertFalse(GS.passes_through(g, [101.0, -1000.0, 100.0], [0, 1.0, 0]))        # beside
+            self.assertFalse(GS.passes_through(g, [0, 1000.0, 100.0], [0, 1.0, 0]))             # behind the eye
+            self.assertTrue(GS.passes_through(g, [0, 1000.0, 100.0], [0, 1.0, 0], persp=False))
+            self.assertEqual(GS.passes_through(g, [-1000.0, y - 1.0, 100.0], [1.0, 0, 0]), True)
+            self.assertFalse(GS.passes_through(g, [-1000.0, y + 1.0, 100.0], [1.0, 0, 0]))
+        self.assertTrue(GS.passes_through(BOXG, [90.0, 45.0, -1000.0], [0, 0, 1.0]))            # a corner
+        self.assertFalse(GS.passes_through(cyl, [90.0, 45.0, -1000.0], [0, 0, 1.0]))            # past the round edge
+
     def test_tilted_box_turns_the_piece(self):
         """A box leaned 30 degrees sideways (about y): a piece laid on its front wall has the box's up as its own,
         not the world's (user 2026-12-11: as round a leaning arm)."""
@@ -210,6 +226,21 @@ class Shapes(unittest.TestCase):
         P, C = OV.cylinder_lines('Pot', dict(body, source='cursor'), np.array([0.0, -1.0, -2.0]), True, False, cols)
         self.assertTrue(any(np.allclose(P[i], floor[0]) for i in range(len(P))))   # from below: the bottom whole
 
+    def test_support_keeps_visible_rings_and_outline_only(self):
+        """The two-tone support must not bring back hidden faces or emphasize snap/diagonal lines."""
+        from ac9_cloth_sim import overlay as OV
+        body = {k: v for k, v in BOXG.items() if k not in ('shape', 'ry')}
+        for name, guide in (('Arm', dict(body, source='bones')), ('Pot', body), ('Bag', BOXG)):
+            for eye in (None, np.array([0., -1., .1]), np.array([0., -1., -2.])):
+                for inside in (False, True):
+                    items = [(name, guide, OV.GUIDE_COLS)]
+                    P, C = OV.view_guide_lines(items, eye, True, inside)
+                    Q, D = OV.view_guide_lines(items, eye, True, inside, support_only=True)
+                    self.assertTrue(Q)
+                    self.assertTrue(all(c in (OV.GUIDE_RING, OV.GUIDE_OUTLINE) for c in D))
+                    full = {tuple(np.asarray(P[i:i+2]).ravel()) for i in range(0, len(P), 2)}
+                    self.assertTrue(all(tuple(np.asarray(Q[i:i+2]).ravel()) in full for i in range(0, len(Q), 2)))
+
     def test_far_side_hidden(self):
         """Seen from +x: the lines along the cylinder at 0 degrees (+x) drawn, at 180 not; Inside the other way."""
         from ac9_cloth_sim import overlay as OV
@@ -267,7 +298,7 @@ class BoxEdit(unittest.TestCase):
             self.assertAlmostEqual(gs['Bag_L']['r'], 150.0, delta=0.05)
             self.assertAlmostEqual(gs['Bag_L']['ry'], 60.0, delta=0.05)
             self.assertAlmostEqual(gs['Bag_R']['ry'], 60.0, delta=0.05)               # the pair follows
-            self.assertEqual(len(GE.objects()['Bag_L'].data.vertices), 8)
+            self.assertEqual(len(GE.objects()['Bag_L'].data.vertices), 0)            # nothing for Blender to draw
             # wrapped pieces round it: back to a cylinder is fine, a box refused
             self.assertEqual(bpy.ops.ac9_cloth_sim.guide_set_shape(shape='cylinder'), {'FINISHED'})
             self.assertNotIn('shape', store.get(self.C)[0]['guides']['Bag_L'])

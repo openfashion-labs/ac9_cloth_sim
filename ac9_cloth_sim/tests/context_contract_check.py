@@ -37,7 +37,7 @@ def declarations(source):
             if not any(x in ('_MENU_ITEMS','_MENU_ITEMS_T') for x in names):continue
             owner=names[0]
         else:
-            if node.name not in ('menu_items','numeric_row','_corner_rows','_ipoint_smooth_rows'):continue
+            if node.name not in ('menu_items','numeric_row','_corner_rows','_ipoint_smooth_rows','_closed_line_rows'):continue
             owner=node.name
             # A new row-producing helper or computed operator must be reviewed even
             # when its branch is not visited by any current fixture.

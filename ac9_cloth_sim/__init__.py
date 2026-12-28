@@ -18,6 +18,11 @@ except ImportError:          # core/ is plain Python: tests import it without Bl
     bpy = None
 
 if bpy is not None:
+    # the edit-then-press speed-ups, on by default with a window (user 2026-12-22; speed_switches.py)
+    from . import speed_switches as _speed
+    _speed.apply(bool(bpy.app.background))
+
+if bpy is not None:
     if "companion_state" in locals():
         importlib.reload(companion_state)
     # F3 re-runs this file only; reloading _addon re-runs it too, and it reloads the rest in order
@@ -30,4 +35,4 @@ if bpy is not None:
 
     def unregister():
         _addon.unregister()
-AC9_GUIDANCE_BUILD = "35476177a9be5f5b96ae6fad206d152b7d74d6b2d336d780150418c7c42182bd"
+AC9_GUIDANCE_BUILD = "2024b86fadfbef8b519362e8577f4d5f59b36c788198c91f80698095c8f4a4f4"

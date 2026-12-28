@@ -22,7 +22,7 @@ from . import undo_guard as UG
 from .core import button_shape as BS
 from .core import buttons as BT
 from .core import spec as S
-from .i18n import CTX, rpt, tx
+from .i18n import CTX, NAME_CTX, rpt, tip, tx
 
 _enum_keep = []
 
@@ -33,7 +33,9 @@ def _style_items(self, context):
     items = []
     for sid in BS.ids(user):
         st = BS.style(sid, user)
-        items.append((sid, st.get('name') or sid, st.get('description', '') or sid))
+        # the add-on's own styles in the interface language, a person's as named
+        nm = st.get('name') or sid
+        items.append((sid, nm if any(u.get('id') == sid for u in user) else tx(nm), st.get('description', '') or sid))
     _enum_keep[:] = items                      # Blender keeps no reference to a callback's strings
     return items
 
@@ -406,6 +408,11 @@ class AC9_OT_SimButtonFasten(bpy.types.Operator):
     state: bpy.props.BoolProperty(options={'HIDDEN'}, default=True)
 
     @classmethod
+    def description(cls, context, props):
+        return tip("Fasten the button (or the picked ones): the next Simulate closes the garment there" if props.state else
+                   "Unfasten the button (or the picked ones): the next Simulate opens the garment there")
+
+    @classmethod
     def poll(cls, context):
         spec = store.get(context)[0]
         if spec is None:
@@ -513,7 +520,7 @@ class AC9_OT_SimButtonNoHole(bpy.types.Operator):
             cls.poll_message_set(tx("Select a button first"))
             return False
         if b.get('hole') is None:
-            cls.poll_message_set(tx("This button has no hole"))
+            cls.poll_message_set(tx("No hole already: Hole from Closes Onto gives it one again"))
             return False
         return True
 
@@ -682,7 +689,7 @@ def _style_name(context, sid):
 
 def _wrap(layout, text, n=34):
     for ln in textwrap.wrap(text, n):
-        layout.label(text=ln)
+        layout.label(translate=False, text=ln)
 
 
 def _hole_text(b):
@@ -740,7 +747,7 @@ def draw_list(layout, context, spec):
             tx("{0}, for show ({1})", pa, len(rows))
         r = col.row(align=True)
         r.alignment = 'LEFT'
-        op = r.operator("ac9_cloth_sim.button_select", text=head, emboss=False, icon='LINKED' if pb else 'DOT')
+        op = r.operator("ac9_cloth_sim.button_select", text=head, translate=False, emboss=False, icon='LINKED' if pb else 'DOT')
         op.group = ','.join(b['id'] for b in rows)
         for b in rows:
             if shown >= 60:
@@ -829,7 +836,7 @@ def draw_closes_onto(col, context, spec, name):
     r.alignment = 'RIGHT'
     r.label(text_ctxt=CTX, text="Closes Onto")
     r = sp.row(align=True)
-    op = r.operator("ac9_cloth_sim.closes_onto_pick", text=co or tx("None"), icon='EYEDROPPER')
+    op = r.operator("ac9_cloth_sim.closes_onto_pick", text=co or tx("None"), translate=False, icon='EYEDROPPER')
     op.piece = name
     if co:
         op = r.operator("ac9_cloth_sim.closes_onto_clear", text="", icon='X')
@@ -849,6 +856,7 @@ CLASSES = (AC9_OT_SimButtonAdd, AC9_OT_SimButtonMove, AC9_OT_SimButtonLineUp, AC
 
 def register():
     bpy.types.Scene.ac9_button_style = bpy.props.EnumProperty(name="Button Style", items=_style_items,
+                                                              translation_context=NAME_CTX,
                                                               description="The style new buttons get")
     bpy.types.Scene.ac9_button_active = bpy.props.StringProperty(name="Active Button", default="")
     bpy.types.Scene.ac9_button_sel = bpy.props.StringProperty(name="Picked Buttons", default="")   # besides the active

@@ -197,7 +197,9 @@ class Registered(unittest.TestCase):
                     for it in p.enum_items:
                         CATALOG.see(it.name, 'item', feat, f"{c.__name__}.{p.identifier}")
                         CATALOG.see(it.description, 'tooltip', feat, f"{c.__name__}.{p.identifier}")
-                if english_left(_iface(p.name, p.translation_context)):
+                # a list of names people gave: nothing is translated in its context, and what draws it names it
+                # with text= (test_user_names.py)
+                if p.translation_context != I.NAME_CTX and english_left(_iface(p.name, p.translation_context)):
                     miss.append((f"{c.__name__}.{p.identifier} name: {p.name}", p.name, False))
                 if english_left(_tip(p.description)):
                     miss.append((f"{c.__name__}.{p.identifier} tooltip: {p.description[:90]}", p.description, False))
@@ -214,7 +216,7 @@ class Registered(unittest.TestCase):
                 for s, look in ((p.name, lambda s: _iface(s, p.translation_context)), (p.description, _tip)):
                     CATALOG.see(s, 'field' if s is p.name else 'tooltip', 'properties.py',
                                 f"{owner.__name__}.{p.identifier}")
-                    if english_left(look(s)):
+                    if english_left(look(s)) and not (look is not _tip and p.translation_context == I.NAME_CTX):
                         miss.append((f"{owner.__name__}.{p.identifier}: {s[:90]}", s, False))
         _gate(self, 'registered', miss)
 
@@ -539,6 +541,7 @@ class Ctx:
         class Prefs:                                        # ui_scale is 0 without a window
             system = type('Sys', (), {'ui_scale': 1.0})()
             view = real.preferences.view
+            ui_styles = real.preferences.ui_styles
             addons = real.preferences.addons
             edit = real.preferences.edit
             inputs = real.preferences.inputs
@@ -585,6 +588,8 @@ def _draw_all(state):
                 CATALOG.drawn_in(src, c.__name__)
             if translate:
                 CATALOG.see(text, kind, _feature(c.__module__), c.__name__)
+            if not translate and text in FIXTURE_NAMES:         # a name as the user gave it (test_user_names.py)
+                continue
             shown = _iface(text, tctx) if translate else text
             if english_left(shown):
                 miss.append((f"{c.__name__} {kind} {src}: {text[:90]}", text, kind in BUTTON_KINDS))
@@ -646,6 +651,7 @@ def _scenes():
                       ('tape', lambda: m['measure_edit'].select(ctx, 'pattern:Tape')),
                       ('fabric', lambda: TT.focus_item(ctx, 'FABRIC', fid)),
                       ('interlining', lambda: TT.focus_item(ctx, 'BOND', bond)),
+                      ('AC9 Item', lambda: TT.focus_item(ctx, 'ITEM', spec['garments'][0]['id']) if spec.get('garments') else None),
                       ('edge', lambda: DT.select_corner(ctx, 'PieceA', S.piece_index(spec)['PieceA']['edges'][0]['id']))):
         clear()
         act()
@@ -722,7 +728,7 @@ class Drawn(unittest.TestCase):
                             expected = ('Newtonを準備中' if lang == 'ja_JP' else 'Preparing Newton') if brief else (
                                 'この形を動かす前に、「調整した形に戻す」か「配置した形に戻す」を押してください'
                                 if lang == 'ja_JP' else message)
-                            self.assertEqual(labels, I.wrap(expected, ui._wrap_width(ctx)))
+                            self.assertEqual(labels, I.wrap(expected, ui.text_room(ctx), lambda t: ui.text_width(ctx, t)))
                             self.assertEqual(props.dress_status, stored)
                         log = []
                         ui.draw_run_log(Rec(log), ctx)
@@ -730,7 +736,7 @@ class Drawn(unittest.TestCase):
                                   if kind == 'label' and not translate]
                         expected = ('この形を動かす前に、「調整した形に戻す」か「配置した形に戻す」を押してください'
                                     if lang == 'ja_JP' else message)
-                        self.assertEqual(labels, I.wrap(expected, ui._wrap_width(ctx)))
+                        self.assertEqual(labels, I.wrap(expected, ui.text_room(ctx), lambda t: ui.text_width(ctx, t)))
                         self.assertEqual(props.dress_status, stored)
         finally:
             bpy.context.preferences.view.language = language
@@ -816,6 +822,30 @@ def _filled_by(formats):
     return lambda s: any(p.match(s) for p in pats)
 
 
+def _menu_table():
+    """The right-click rows and the tooltip each shows, in English and Japanese (the catalog's last section)."""
+    sys.path.insert(0, str(ROOT / 'tests'))
+    import menu_rows as M
+    view, out = bpy.context.preferences.view, {}
+    was = view.language
+    kinds = list(M.HIT_JA)
+    ac9_cloth_sim.register()                                # tearDownModule took it away
+    try:
+        text = {}
+        for lang in ('en_US', 'ja_JP'):
+            view.language = lang
+            rows = M.all_rows()                             # a label with a piece's name in it is translated already
+            for i, r in enumerate(rows):
+                text[lang, i] = I.tx(r[3]), M.tip_of(bpy.context, r)
+    finally:
+        view.language = was
+        ac9_cloth_sim.unregister()
+    for i, r in enumerate(rows):
+        out.setdefault((kinds.index(r[0]), M.HIT_JA[r[0]], text['en_US', i][0], text['ja_JP', i][0], text['en_US', i][1],
+                        text['ja_JP', i][1]))
+    return [k[1:] for k in sorted(out, key=lambda k: k[0])]
+
+
 def write_ledger():
     import difflib
     pending, formats = {}, {I.one_line(en) for m, en, _b in PENDING if m.startswith('tx:')}
@@ -898,8 +928,15 @@ if __name__ == '__main__':
             CATALOG.baseline['texts'] = set(CATALOG.baseline['texts'])
         _formats ={en for en in CATALOG.rows if '{' in en}
         _filled = _filled_by(_formats)
+        CATALOG.menu = _menu_table()
         RESULT['catalog'] = CATALOG.write(lambda en: _ja.get(en, ''),
                                           drop=lambda en: en not in _ja and en not in _formats and _filled(en))
+        # the checked-in table must be the code's (user 2026-12-24). Only where it is not rewritten here: the autotest
+        if RESULT['catalog']['stale'] and os.environ.get('AC9_CATALOG_OUT'):
+            RESULT['ok'] = False
+            RESULT['error'] = ('docs/ui_text_catalog.md is behind the code: run this test by hand (without AC9_CATALOG_OUT) '
+                               'and commit docs/')
+            print(RESULT['error'], file=sys.stderr)
     RESULT['counts'] = {k: len(v) for k, v in RESULT.items() if isinstance(v, list)}
     RESULT.update(_audit.evidence(ROOT, run_id=os.environ.get('AC9_I18N_RUN_ID') or uuid.uuid4().hex,
                                   release=RELEASE, checks=RESULT.get('checks', {}), ok=RESULT['ok'],

@@ -211,6 +211,102 @@ def test_from_mesh():
         fail(row['case'], f"{row}")
 
 
+
+# ---- 2b. a press that writes the positions into the garment's mesh (it made last for the same faces)
+
+def _garment_co(name):
+    import numpy as np
+    me = bpy.data.objects[name].data
+    co = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get('co', co)
+    return co.reshape(-1, 3), me.session_uid
+
+
+def test_garment_reuse_undo():
+    """Reused mesh -> no frame -> undo gives the positions before the press back, redo the reused ones, no dangling
+    pointer; the same steps with the mesh made anew (stamp taken off) as the control."""
+    import numpy as np
+    flat = np.array([[0, 0], [10, 0], [10, 10], [0, 10]], float)
+    F = np.array([[0, 1, 2], [0, 2, 3]]); fp = np.array([0, 1]); names = ['A', 'B']
+    X0 = np.c_[flat, np.zeros(4)]; X1 = X0 + [0, 0, 7.0]
+    for reuse in (True, False):
+        name = 'undo_reuse_' + ('kept' if reuse else 'anew')
+        row = {'case': 'garment ' + name}
+        RESULT['cases'].append(row)
+        made_up_scene()
+        D.garment_object(bpy.context, name, flat, F, fp, X0, names)
+        UG.push('Before the press')
+        uid = bpy.data.objects[name].data.session_uid
+        if not reuse:
+            del bpy.data.objects[name].data[D.TOPOLOGY_PROP]
+        D.garment_object(bpy.context, name, flat, F, fp, X1, names)
+        same = bpy.data.objects[name].data.session_uid == uid
+        row['same_mesh'] = same
+        if same != reuse:
+            fail(row['case'], f"same mesh {same}, expected {reuse}")
+            continue
+        UG.push('no frame')
+        bpy.ops.ed.undo()
+        bad = dangling()
+        co, _ = _garment_co(name)
+        row['undo_mm'] = float(np.abs(co * 1000 - X0).max())
+        if bad or row['undo_mm'] > 1e-3:
+            fail(row['case'], f"after undo: dangling {bad[:3]}, {row['undo_mm']} mm from the positions before")
+            continue
+        bpy.ops.ed.redo()
+        co, _ = _garment_co(name)
+        row['redo_mm'] = float(np.abs(co * 1000 - X1).max())
+        if dangling() or row['redo_mm'] > 1e-3:
+            fail(row['case'], f"after redo: {row['redo_mm']} mm from the reused positions")
+            continue
+        walk(row['case'], row)
+
+
+def test_garment_in_place_undo():
+    """A timer's write of a new garment mesh (another topology) into the garment's own mesh (dress._IN_PLACE_WRITE,
+    3D Follows Edits with the carry off the screen's wait): no step is written; undo gives the garment of the step
+    before the edit, redo the garment of the edit's step (the old one: the carry is done again), no dangling
+    pointer, the same mesh datablock throughout, and a second write after the redo walks the same."""
+    import numpy as np
+    flat = np.array([[0, 0], [10, 0], [10, 10], [0, 10]], float)
+    F = np.array([[0, 1, 2], [0, 2, 3]]); fp = np.array([0, 1]); names = ['A', 'B']
+    X0 = np.c_[flat, np.zeros(4)]
+    flat2 = np.array([[0, 0], [10, 0], [10, 10], [0, 10], [5, 15]], float)
+    F2 = np.array([[0, 1, 2], [0, 2, 3], [3, 2, 4]]); fp2 = np.array([0, 1, 1]); X2 = np.c_[flat2, np.full(5, 3.0)]
+    name = 'undo_in_place'
+    row = {'case': 'garment ' + name}
+    RESULT['cases'].append(row)
+    made_up_scene()
+    D.garment_object(bpy.context, name, flat, F, fp, X0, names)
+    UG.push('Before the edit')
+    bpy.context.scene.frame_current += 1          # the edit's own change, then its step (the garment still old)
+    UG.push('The edit')
+    uid = bpy.data.objects[name].data.session_uid
+    for round_ in (1, 2):
+        D._IN_PLACE_WRITE[0] = True
+        try:
+            D.garment_object(bpy.context, name, flat2, F2, fp2, X2, names)
+        finally:
+            D._IN_PLACE_WRITE[0] = False
+        me = bpy.data.objects[name].data
+        row[f'written_{round_}'] = [len(me.vertices), len(me.polygons), me.session_uid == uid]
+        if len(me.vertices) != 5 or me.session_uid != uid:
+            fail(row['case'], f"round {round_}: written {row[f'written_{round_}']}")
+            return
+        bpy.ops.ed.undo()
+        co, _ = _garment_co(name)
+        bad = dangling()
+        if bad or co.shape != (4, 3) or float(np.abs(co * 1000 - X0).max()) > 1e-3:
+            fail(row['case'], f"round {round_} after undo: dangling {bad[:3]}, shape {co.shape}")
+            return
+        bpy.ops.ed.redo()
+        co, _ = _garment_co(name)
+        if dangling() or co.shape != (4, 3):
+            fail(row['case'], f"round {round_} after redo: shape {co.shape} (the edit's step held the old garment)")
+            return
+    walk(row['case'], row)
+
+
 # ---- 3. the run's modal takes the undo keys
 
 class _Event:
@@ -369,6 +465,8 @@ def main():
     try:
         test_guard()
         test_from_mesh()
+        test_garment_reuse_undo()
+        test_garment_in_place_undo()
         test_undo_keys()
         if BLEND:
             test_garment()

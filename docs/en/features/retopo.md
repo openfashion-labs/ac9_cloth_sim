@@ -1,6 +1,6 @@
 ---
 title: Send to AC9 Cloth Retopo
-sidebar_position: 15
+sidebar_position: 18
 ---
 
 # Send to AC9 Cloth Retopo
@@ -12,6 +12,8 @@ This creates an `AC9_Guide_<garment name>` from the dressed garment to hand over
 - Prerequisite: a dressed result exists.
 - Steps: this uses the frame shown on screen, so normally set the timeline to the last frame first, then press **To AC9 Cloth Retopo** at the bottom of the **Setup** panel.
 - Expected result: the screen shows the vertex count and how far the seams were open (before closing). If a Guide with the same name exists, it is rebuilt.
+
+![To AC9 Cloth Retopo at the bottom of Setup](../img/d_to_retopo.png)
 
 ## After the handoff
 

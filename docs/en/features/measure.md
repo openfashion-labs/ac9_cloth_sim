@@ -1,30 +1,21 @@
 ---
 title: Take Measurements
-sidebar_position: 4
+sidebar_position: 9
 ---
 
 # Take Measurements
 
 Measure the body, measure the garment, then compare ease. Use tapes for positions of your choice.
 
-This panel is folded inside the **Body** panel. What it is for: measuring the body, and seeing how much ease a dressed garment has and whether it matches the targets in a size chart.
+Measuring is done in **Measure**, folded inside the **Body** panel. What it is for: measuring the body, and seeing how much ease a dressed garment has and whether it matches the targets in a size chart.
 
 Measurement labels in the viewport use `name: value` for body measurements, tapes, and pattern measurements (for example, `Tape1: 35.6`).
 
 **Body & Garment Measurements** and **Measuring Tapes** independently show or hide their lines and labels. Hide body measurements while keeping your manual tapes visible; all measured values are kept. Body & Garment Measurements also controls the garment's matching girth lines, and Measuring Tapes also controls pattern measurements.
 
-## Add Avatar
+<a id="add-avatar"></a>If you have no body to dress, first [add the bundled avatar](body-and-guides.md#add-avatar) or [prepare your own](body-and-guides.md#prepare-avatar).
 
-- Purpose: use the add-on's bundled avatar (CC0) when you don't have a body to dress.
-- Steps: in the **Body** panel, press **Add Avatar**. The collection "AC9 Avatar" (body, rig, eyes) is added to the current scene. It does not reopen the file, so everything else in the scene stays as it is. On the Work Screen it is not shown in the pattern view.
-- Expected result: the body is selected, and if the **Body** field is empty, this body is set there. When there is a garment, its placement guides are made at the same time.
-- If you press it twice, a second avatar is added (with .001 after the name).
-- The body follows its rig (AC9 Avatar Rig). To open the A pose wider or make a T pose, move the rig in Pose Mode before dressing (an avatar that moves while the garment is simulated, that is animation, is not supported yet).
-
-- New avatars start unmeasured. Press **Measure Body** when you need dimensions and measurement lines. You can place and simulate garments without measuring first. Measurements on existing scene bodies are kept.
-
-
-## Measuring the body
+## Measure the body with Measure Body {#measuring-the-body}
 
 - The body measured is the one in the **Body** panel's field.
 - **Measure Body**: measures the body. Height, circumferences (one full loop around the bust, waist, hips, neck, arm, and leg), and back length. The places measured are drawn as lines around the body. It assumes the body is standing straight and facing -Y. **Body & Garment Measurements** shows or hides its lines and labels.
@@ -36,7 +27,7 @@ Manual garment measurement uses the **currently displayed frame**. Move to the l
 
 ![the Measure panel](../img/d_measure_panel.png)
 
-## Measuring tools
+## Measure anywhere with tapes {#measuring-tools}
 
 The toolbox in the panel (**Edit Measure**, **Around**, **Along**, **Straight**) and the tools in the left column are the same.
 
@@ -61,9 +52,9 @@ The first two points are fixed at the shoulder. Moving the third point up and do
 - **One Point / Direction** previews a ring under the pointer and keeps it with one click. Direction and tilt appear above the viewport. Tab changes direction, and Ctrl+wheel tilts by 5° (Shift: 1°). Ctrl+click the first point to start a new tape on an existing measurement line. Each completed tape is one Undo step, and Redo restores it.
 - **Tape Along**: click points on the body in order, and a tape is placed along the surface through those points (sleeve length, rise, and so on). Press Enter to keep it (Esc or right-click cancels). It holds both the length along the surface and the straight-line length.
 - **Tape Straight**: the length of a tape pulled taut between two points on the body (bust point to bust point, over the shoulder, and so on). Over bumps it follows the body, and over hollows it spans through the air. The straight length through the body is kept too.
-- Measured lines, tapes, and pattern lengths are all treated as measurements. Click a 3D line or its **Tapes** row to select it. **AC9 Measurement** in the Properties editor shows its name, type, length, target, tilt (one-point girths only), **Mirror**, and **Delete**. Use **Edit Measure** to drag individual handles of a three-point tape. If reshaping the body makes its ring invalid, its old length and line are cleared; edit its points or measure again to recheck it.
+- Measured lines, tapes, and pattern lengths are all treated as measurements. Click a 3D line or its **Tapes** row to select it. **AC9 Measurement** in the Properties editor shows its name, type, length, target, tilt (one-point tapes around only), **Mirror**, and **Delete**. Use **Edit Measure** to drag individual handles of a three-point tape. If reshaping the body makes its ring invalid, its old length and line are cleared; edit its points or measure again to recheck it.
 
-## Size Check
+## Compare the garment with its targets in Size Check {#size-check}
 
 **Size Check** inside **Measure** lines up the garment's measurements (**Cloth**), the targets (**Target**), and the differences (**Diff**).
 

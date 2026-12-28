@@ -340,7 +340,7 @@ class AC9_OT_SimSettle(bpy.types.Operator):
         from . import dress as D
         from . import placement as PL
         if D.AC9_OT_SimDress.running():
-            cls.poll_message_set(tx("Not while a simulation runs"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         sel = PL.selected_pieces(context)
         if not sel:

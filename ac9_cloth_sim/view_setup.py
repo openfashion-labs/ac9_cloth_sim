@@ -6,6 +6,8 @@ collection visibility is the saved view state; this module stores no Area ID.
 """
 import json
 import bpy
+
+from .i18n import tx
 from . import pattern_view as PV
 from . import garment_owner as GO
 
@@ -252,18 +254,18 @@ def preflight(context):
     notes = []
     nodes = [n for n in _layers(context) if n.collection == coll]
     if len(nodes) != 1 or context.scene.collection.children.get(coll.name) != coll:
-        notes.append('AC9 pattern collection must have one path directly under the scene')
+        notes.append(tx('AC9 pattern collection must have one path directly under the scene'))
     allowed = {coll, *coll.children_recursive}
     for obj in coll.all_objects:
         if obj.name != PV.LAYOUT_NAME and not obj.get(PV.PIECE_PROP):
-            notes.append('AC9 pattern collection contains an unrelated object: ' + obj.name)
+            notes.append(tx('AC9 pattern collection contains an unrelated object: {0}', obj.name))
         if set(obj.users_collection) - allowed:
-            notes.append('AC9 pattern has an additional collection membership: ' + obj.name)
+            notes.append(tx('AC9 pattern has an additional collection membership: {0}', obj.name))
     for obj in context.scene.collection.objects:
         if not obj.hide_viewport and not obj.hide_get(view_layer=context.view_layer):
-            notes.append('AC9 cannot isolate this scene-root object without moving it: ' + obj.name)
+            notes.append(tx('AC9 cannot isolate this scene-root object without moving it: {0}', obj.name))
     if nodes and not nodes[0].is_visible:
-        notes.append('AC9 pattern collection is hidden or excluded; its setting was kept')
+        notes.append(tx('AC9 pattern collection is hidden or excluded; its setting was kept'))
     return notes
 
 
@@ -279,7 +281,7 @@ def configure(context, window, left, right):
     layers = _layers(context)
     index = next((i for i, node in enumerate(layers) if node.collection == coll), None)
     if index is None:
-        return notes + ['AC9 pattern collection is not in this view layer; the views were not separated']
+        return notes + [tx('AC9 pattern collection is not in this view layer; the views were not separated')]
     node = layers[index]
     for area, is_pattern in ((left, False), (right, True)):
         space = area.spaces.active

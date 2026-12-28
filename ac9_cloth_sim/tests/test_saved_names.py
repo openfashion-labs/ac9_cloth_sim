@@ -59,11 +59,13 @@ MARK_OF = {'種類': '種類変更', '定義（定数）': '定義変更', '使�
 # module constants that look like saved names but are not written into a .blend
 NOT_SAVED = {
     'ac9_cloth_sim': 'the translation context (i18n.CTX) and the Scene property group, listed under rna',
+    'ac9_cloth_sim_user_name': 'the translation context nothing is translated in (i18n.NAME_CTX), for names a person gave',
     'ac9_cloth_sim_runtime': 'the runtime extension id (distribution)',
     'ac9_cloth_sim_pattern_tools': "a toolbar keep-list key, in memory",
     'ac9_support_v1': 'the schema name of the support-info text (not in the .blend)',
     'ac9_three_': 'file name prefix of the Native 3 cache on disk',
     'AC9_OWNED_SOLVER_JOB': 'an environment variable of the solver process',
+    'AC9_AHEAD_WARM': 'an environment variable (a test switch: the build-ahead child kept started)',
 }
 # the same value defined as a constant in more than one module (each says why it is not imported); new ones fail
 KNOWN_DUPLICATES = {

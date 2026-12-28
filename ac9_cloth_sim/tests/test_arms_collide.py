@@ -130,6 +130,43 @@ class ArmsCollide(unittest.TestCase):
         D.initial_shape(dict(self.spec, guides=arms, placement=pla), self.pat2, far, None)
         self.assertEqual((D.SPLIT_LAST, D.OVER_CENTER_LAST), ({}, {}))  # arms far apart: nothing across
 
+    def test_set_trim_writes_both(self):
+        # the switch (guide_edit.set_trim, user 2026-12-18): always both guides, on is the key dropped, none without a
+        # pair; a new pair from Make a Pair starts on
+        from ac9_cloth_sim import guide_edit as GE
+        leg = lambda x: dict(o=[x, 0., 0.], R=np.eye(3).tolist(), r=100., h0=-200., h1=200.)
+        sp = {'guides': {'leg_L': leg(60.), 'leg_R': leg(-60.), 'torso': leg(0.)}}
+        self.assertEqual(GE.set_trim(sp, 'leg_R', False), '')
+        self.assertEqual((sp['guides']['leg_L'].get('trim'), sp['guides']['leg_R'].get('trim')), (False, False))
+        self.assertEqual(GE.set_trim(sp, 'leg_L', True), '')
+        self.assertNotIn('trim', sp['guides']['leg_L'])
+        self.assertNotIn('trim', sp['guides']['leg_R'])
+        self.assertTrue(GE.set_trim(sp, 'torso', False))                   # no pair: refused, said why
+        self.assertNotIn('trim', sp['guides']['torso'])
+        sp = {'guides': {'wing': dict(leg(60.), kind='custom', trim=False)}}
+        k1, why = GE.make_pair(sp, 'wing')
+        self.assertEqual(why, '')
+        self.assertFalse([k for k, g in sp['guides'].items() if 'trim' in g])
+
+    def test_trim_turned_off(self):
+        # Trim Guides at Center off on a mirrored pair (user 2026-12-18): not cut, and said as off -- not as guides
+        # to adjust; turned on again (the key dropped) it is cut as before
+        leg = lambda x, **a: dict(o=[x, 0., 0.], R=np.eye(3).tolist(), r=100., h0=-200., h1=200., **a)
+        far = BVHTree.FromPolygons(((box((900., 900., 900.), (950., 950., 950.))[0]) * 0.001).tolist(),
+                                   box((0., 0., 0.), (1., 1., 1.))[1].tolist(), all_triangles=True)
+        pl = {'panel': dict(guide='leg_L', theta=120., h=0., anchor=[50., 50.]),
+              'sleeve': dict(guide='leg_R', theta=0., h=0., anchor=[50., 50.])}
+        g = {'leg_L': leg(60., trim=False), 'leg_R': leg(-60., trim=False)}
+        X = D.initial_shape(dict(self.spec, guides=g, placement=pl), self.pat2, far, None)[0][0]
+        self.assertLess(float(X[:, 0].min()), -20.0)
+        self.assertNotIn('panel', D.SPLIT_LAST)
+        self.assertNotIn('panel', D.OVER_CENTER_LAST)
+        self.assertGreater(D.TRIM_OFF_LAST.get('panel', 0), 0)
+        g = {'leg_L': leg(60.), 'leg_R': leg(-60.)}
+        X = D.initial_shape(dict(self.spec, guides=g, placement=pl), self.pat2, far, None)[0][0]
+        self.assertGreaterEqual(float(X[:, 0].min()), 3.0 - 1e-6)
+        self.assertEqual(D.TRIM_OFF_LAST, {})
+
 if __name__ == '__main__':
     ac9_cloth_sim.register()
     log = io.StringIO()

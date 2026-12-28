@@ -1,6 +1,6 @@
 ---
 title: 配置や着装した形を診断する
-sidebar_position: 14
+sidebar_position: 15
 ---
 
 # 配置や着装した形を診断する

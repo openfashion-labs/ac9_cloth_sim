@@ -50,8 +50,8 @@ on a click off the gizmo. AC9 notices it and puts back what Whole Pieces picked.
 
 When you pick a piece with **Whole Pieces**, the move and rotate gizmo shows on a placed piece's object, and on the
 handle of a dressed piece. It does not show on the flat pattern (it is locked). It shows only where the view's Object
-Gizmos are on. They are off by default in Blender; the **Work Screen** turns them on in its 3D view, move or
-rotate as the move and rotate icons in the 3D view's header say (W switches it), and off in its pattern view.
+Gizmos (Move or Rotate) are on. They are off by default in Blender. The **Work Screen** turns on Move or Rotate in its
+3D view to match the move and rotate icons in that view's header (W also switches), and turns them off in its pattern view.
 
 ## When the gizmo is not where you expect
 
@@ -70,4 +70,4 @@ Pairs differ in one more way:
 
 - A placed pair is one object, the original side with a Mirror modifier. Its origin is in the middle of the
   original side, so the gizmo sits on one side of the pair (not between the two).
-- Turned, the mirrored side turns the other way across the mirror plane.
+- When you rotate it, the mirrored side rotates the opposite way across the mirror plane.

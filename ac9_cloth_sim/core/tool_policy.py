@@ -12,7 +12,8 @@ WHOLE_FRAME_PADDING_PX = 20.0
 EXTENSION_METHOD_CHOICES = ('WIDTH','XY')
 PARAMETER_FIELDS = dict(extension=dict(XY=('method','move_x','move_y','move_seams'),AXIS=('method','axis','distance','move_seams'),WIDTH=('method','distance','join','move_seams')),
                         numeric=('move_x','move_y'),parallel=('distance','count'),
-                        dart=('width','length','true_mouth'),spread=('amount','mode','hinge','side'),match_length=('ease','end'))
+                        dart=('width','length','true_mouth'),spread=('amount','mode','hinge','side'),match_length=('ease','end'),
+                        array=('count', 'rows', 'step', 'row_step'))
 # Kept in sync with actual parameter_open callers by test_parameter_inventory.
 PARAMETER_OPERATORS={
     'ac9_cloth_sim.extend_outline':'extension',
@@ -21,14 +22,19 @@ PARAMETER_OPERATORS={
     'ac9_cloth_sim.add_dart':'dart',
     'ac9_cloth_sim.spread':'spread',
     'ac9_cloth_sim.match_length':'match_length',
+    'ac9_cloth_sim.array_pieces':'array',
+    'ac9_cloth_sim.array_settings':'array',
 }
 WHOLE_FRAME_DARK = (0.08,0.08,0.08,1.0)
 WHOLE_FRAME_LIGHT = (0.95,0.95,0.95,1.0)
 
 
-def _row(key, suffix, name, domain, points, seams=False, views='BOTH', experimental=False):
+# rim=False: with this tool the flat pattern shows the selected pieces by their light tint only. In Edit Pieces their
+# wide rim, in the color of a picked edge, hid the edges and corners being picked (user 2026-12-24); the selection
+# itself stays, as Copy and Hide act on it. The 3D views keep the rim.
+def _row(key, suffix, name, domain, points, seams=False, views='BOTH', experimental=False, rim=True):
     return dict(key=key, id='ac9_cloth_sim.' + suffix, name=name, domain=domain,
-                points=points, seams=seams, internals=True, views=views, experimental=experimental)
+                points=points, seams=seams, internals=True, views=views, experimental=experimental, rim=rim)
 
 
 # A tool with experimental=True is in the toolbar only with Experimental Features on (Preferences). The garment buttons
@@ -54,7 +60,9 @@ BUILTIN_KEEP = {
 
 TOOLS = (
     _row('TRANSFORM_PATTERN', 'transform_pattern_tool', 'ピース全体', 'whole', '選択全体の点線枠'),
-    _row('EDIT_PATTERN', 'edit_pattern_tool', 'ピース編集', 'element', '外周●・内部○・接続◎'),
+    # pattern only (user 2026-12-17): in the 3D view it only picked the whole piece, as Whole Pieces does there.
+    # The tool stays active in the 3D view when chosen in the pattern view (one tool for the workspace).
+    _row('EDIT_PATTERN', 'edit_pattern_tool', 'ピース編集', 'element', '外周●・内部○・接続◎', views='PATTERN', rim=False),
     _row('DRAW_PIECE', 'draw_piece_tool', 'ピースを描く', 'draw', '作図点・吸着先', views='PATTERN'),
     _row('RECT', 'rect_tool', '長方形のピース', 'draw', '作図点・吸着先', views='PATTERN'),
     _row('ELLIPSE', 'ellipse_tool', '楕円のピース', 'draw', '作図点・吸着先', views='PATTERN'),
@@ -76,7 +84,7 @@ BY_ID = {r['id']: r for r in TOOLS}
 EXPERIMENTAL_IDS = frozenset(r['id'] for r in TOOLS if r['experimental'])
 BY_KEY = {r['key']: r for r in TOOLS}
 EXTERNAL = dict(key='EXTERNAL', id='', name='その他', domain='external', points='ツール固有',
-                seams=False, internals=True)
+                seams=False, internals=True, rim=True)
 
 
 # Keys every AC9 tool shares (user 2026-12-10, DECISIONS cloth-sim-born-in-3d-answers-2026-12-10): one table, given to
@@ -119,8 +127,9 @@ EDIT_HINTS = {
     'edge': 'K: add point   C: curve   N: notch',
     'corner': 'Drag: move   X: delete corner',
     'notch': 'Drag: slide   X: delete notch',
+    'inotch': 'Drag: slide   X: delete notch',
     'iend': 'Drag: move the end',
-    'iline': 'Drag: move span   K: add point   C: curve',
+    'iline': 'Drag: move span   K: add point   C: curve   N: notch',
     'inode': 'Drag: move the point   X: delete point',
     'ihandle': 'Drag: bend the curve   C: straighten',
     'handle': 'Drag: bend the curve',
@@ -151,8 +160,49 @@ HEADER_HINTS = {
     'TAPE_STRAIGHT': 'Click two points',
     'MOVE_LEVEL': 'Drag a line or a tape',
     'MOVE_LEVEL_RING': 'Drag a line   Ctrl+wheel: tilt',   # a one-point ring picked: only it tilts
-    'PLACE': 'Drag: place there',
+    'PLACE': 'Click: pick, then place',
 }
+
+
+# One kind of line (0.8.0 stage 3, Fable review 2026-12-18): the line tools by what they need, not by whether the
+# line is an outline or an internal line. 'line': any line; 'open' / 'closed': an internal line that is so; 'piece':
+# the tool changes the cloth's shape (on an outline edge, or a line across the piece). outline / internal: where the
+# tool is today. The right-click menu's closed-line rows are draft_tool._closed_line_rows (tests/test_tool_editing
+# checks the menu against this table). Notches and pattern measurements on internal lines wait for the owner.
+LINE_TOOLS = (
+    dict(op='ac9_cloth_sim.pattern_edit', action='SPLIT', name='Add Point', needs='line', outline=True, internal=True),
+    dict(op='ac9_cloth_sim.pattern_edit', action='CURVE', name='Curve', needs='line', outline=True, internal=True),
+    dict(op='ac9_cloth_sim.parallel_line', action='', name='Parallel Line', needs='line', outline=True, internal=True,
+         note='閉じた内部線の右クリックには出ない'),
+    dict(op='ac9_cloth_sim.pattern_edit', action='NOTCH', name='Add Notch', needs='line', outline=True, internal=True,
+         note='地の目には置けない。開いた線は端から 2 mm より内'),
+    dict(op='ac9_cloth_sim.cut_out', action='', name='Convert to Hole', needs='closed', outline=False, internal=True),
+    dict(op='ac9_cloth_sim.clone_shape', action='', name='Clone as Pattern', needs='closed', outline=False,
+         internal=True, note='鏡の対から作った 2 枚をペアにするのは次の版の候補（3D の配置が鏡側を読めない）'),
+    dict(op='ac9_cloth_sim.clone_shape', action='sew', name='Clone as Pattern (+Sew)', needs='closed', outline=False,
+         internal=True),
+    dict(op='ac9_cloth_sim.cut_line', action='', name='Cut Along Line', needs='piece', outline=False, internal=True,
+         note='開いた線が外周から外周へ'),
+    dict(op='ac9_cloth_sim.spread', action='', name='Slash and Spread', needs='piece', outline=False, internal=True,
+         note='開いた線が外周から外周へ'),
+    dict(op='ac9_cloth_sim.add_dart', action='', name='Add Dart', needs='piece', outline=True, internal=False),
+    dict(op='ac9_cloth_sim.extend_outline', action='', name='Extend Outline', needs='piece', outline=True,
+         internal=False),
+)
+LINE_NEEDS = {'line': '線（外周・開いた線・閉じた線）', 'closed': '閉じた内部線', 'open': '開いた内部線',
+              'piece': '布（ピースの形を変える）'}
+
+# Where a dragged point snaps to, as it is (Fable 12/18: the targets kept, gathered in one table; making the corner and
+# the line point snap alike waits for the owner: DECISIONS cloth-sim-drag-distance-snap-2026-10-23 b-3, 11/26-27).
+DRAG_SNAP = (
+    dict(grabbed='外周の角', points='同じピースの内部線の点（つなぐ）・全ピースの角（自分の鏡の角は除く）・対称の中心線',
+         on_line='なし', align='同じピースの角', why='角はピースの形。線の上へ付けると延長が残す元の外周に引っ掛かる'),
+    dict(grabbed='内部線の点・端', points='自分のピースの角・ノッチ・内部線の点・辺の中点',
+         on_line='自分のピースの外周の辺と内部線（一緒に動く線は除く）',
+         align='自分のピースの角と自分の線の点（ほかの線の点は除く、11 月の本人の訂正）',
+         why='内部線はピースの外へ出られないので、ほかのピースへ付けても得が無い'),
+    dict(grabbed='ピース編集の G', points='なし', on_line='なし', align='なし', why='Blender の G と同じ'),
+)
 
 
 def reference():
@@ -166,10 +216,11 @@ def reference():
     columns = dict(PATTERN='型紙', WORLD='3D', BOTH='型紙・3D')
     for r in TOOLS:
         lines.append(f"| {r['name']} | {r['points']} | {labels[r['domain']]} | {'表示' if r['seams'] else '通常は非表示'} | {columns[r['views']]} | {'服があるとき・Experimental のみ' if r['experimental'] else '服があるとき'} |")
-    lines += ['', '表示条件の「服があるとき」: 全ツールは Setup の Pattern Tools がオンのときだけ左の列に出ます。服（型紙）を初めて読み込む・描くと自動でオンになり、アドオンを入れただけのファイルには出ません。パネルのツールボタンを押したときもオンになります。',
+    lines += ['', '表示条件の「服があるとき」: 全ツールは Setup の Pattern Tools がオンのときだけ道具の列に出ます。服（型紙）を初めて読み込む・描くと自動でオンになり、アドオンを入れただけのファイルには出ません。パネルのツールボタンを押したときもオンになります。',
               '',f'2Dのピース全体は選択全体を画面上{WHOLE_FRAME_PADDING_PX:g}pxの余白付き点線枠で囲み、枠内のドラッグとG/R/Sは選択済み対象を操作します。短いクリックは従来どおり対象を選びます。',
               'クリックで先に選択。枠内ドラッグとG/R/Sは選択済みだけを操作し、未選択・枠外のドラッグは範囲選択。未選択のG/R/Sは変形しません。',
               '枠は明暗2色。同じ選択の間は向きと中心を保ち、G/R/S・取消・Undo/Redoに追従。ピース編集の面クリックは属性と3D位置の参照だけです。',
+              'ピース編集の間、選択中のピースは型紙では薄い塗りだけで示し、太い縁を描きません（選択は残ります。3Dの縁は同じ）。',
               '内部線は2D・3Dとも濃い青。ピース編集の曲線取っ手は選択時だけ□。',
               'ピース編集の内部線の辺を右クリックした「線で切る」「切り開き」「平行な線」は、クリックした線1本全体が対象。複数辺・複数線の選択を一括処理せず、別IDの線も連結しません。点追加・カーブ・数値入力の辺単位操作とは区別します。',
               '外周と内部線の接続頂点は一緒に移動。右クリック「頂点を分離して移動」で候補の実線を強調して選び、片側を分離。外周への明示吸着で再接続します。',
@@ -205,7 +256,7 @@ def reference():
         name = BY_KEY[key]['name'] if key in BY_KEY else BY_KEY['MEASURE']['name'] + '（1 点で測る）'
         lines.append(f"| {name} | {text} |")
     lines += ['', '## 数値操作中の小窓', '',
-              '延長・数値入力・平行線・ダーツ追加・切り開き・長さ合わせを開始すると、所有する型紙ビューに操作中だけの小窓を表示します。上部のツール設定と右の対象属性は置き換えません。',
+              '延長・数値入力・平行線・ダーツ追加・切り開き・長さ合わせ・配列の設定を開始すると、所有する型紙ビューに操作中だけの小窓を表示します。上部のツール設定と右の対象属性は置き換えません。',
               'パン・回転・ズームで値とプレビューを保持。確定まで型紙を書き換えません。', '',
               '| 操作 | 小窓の入力項目（実装と共通の定義） | 条件で増える項目 |', '|---|---|---|',
               '| 延長・XY | '+ fields(PARAMETER_FIELDS['extension']['XY']) +' | — |',
@@ -214,7 +265,8 @@ def reference():
               '| 平行線 | '+ fields(PARAMETER_FIELDS['parallel']) +' | 両側・反対側・外周まで（内部線の場合） |',
               '| ダーツ追加 | '+fields(PARAMETER_FIELDS['dart'])+' | 長すぎる場合の調整を表示 |',
               '| 切り開き | '+fields(PARAMETER_FIELDS['spread'])+' | 支点はフレアの場合 |',
-              '| 長さ合わせ | '+fields(PARAMETER_FIELDS['match_length'])+' | 開いたときの縫い目を固定 |', '',
+              '| 長さ合わせ | '+fields(PARAMETER_FIELDS['match_length'])+' | 開いたときの縫い目を固定 |',
+              '| 配列の設定 | 1 段の枚数・段の数・隣のピースと隣の段までの横／縦（mm） | 基準と確定後の配置を表示 |', '',
               '小窓の適用／取消、またはキャンバス上のEnter／Escで確定／取消。欄のEnterは数値だけを確定し、欄のEscはその入力だけを戻します。',
               '小窓を残したままパン・回転・ズームと再入力。タイトルをドラッグして移動、欄は単位付き四則演算・選択・コピー/貼付・左右/Home/End・Tab・局所Undoに対応します。Undo・ファイル切替・ツール変更で未確定分を取り消します。',
               '終了時は小窓とプレビューを回収。所有ウィンドウ/エリア/文書の外へ適用しません。対象属性のToolタブへは置きません。', '',
@@ -226,4 +278,15 @@ def reference():
               '小窓は幅方式から開始。元の辺は内部線に残す。縫い目を新外周へ移す指定は今回だけで、初期値OFF。',
               '「辺ごと」の保持元線は旧外周の論理辺ごとに独立した開線。曲線の生サンプル/制御点は同じ線に保持。既存の内部線の自動分割はしない。',
               'OFFでは元の位置で縫い続け、新外周は縫わない。既存内部線の位置は保持する。', '']
+    lines += ['## 線の道具（線を 1 種類に）', '',
+              '外周か内部線かでなく、その道具が何に効くかで分けます。右クリックは押せる行だけ、Tool タブは押せない行をグレーと理由で出します。', '',
+              '| 道具 | 効く物 | 外周 | 内部線 | メモ |', '|---|---|---|---|---|']
+    for r in LINE_TOOLS:
+        lines.append(f"| {r['name']} | {LINE_NEEDS[r['needs']]} | {'○' if r['outline'] else '—'} | "
+                     f"{'○' if r['internal'] else '—'} | {r.get('note', '')} |")
+    lines += ['', '## ドラッグの吸着先', '', '付く先は今のまま。角と内部線の点の違いと理由を残します。', '',
+              '| 掴んだ物 | 点へ | 線の上へ | XY 整列 | 違いの理由 |', '|---|---|---|---|---|']
+    for r in DRAG_SNAP:
+        lines.append(f"| {r['grabbed']} | {r['points']} | {r['on_line']} | {r['align']} | {r['why']} |")
+    lines.append('')
     return '\n'.join(lines)

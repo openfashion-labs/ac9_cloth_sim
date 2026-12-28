@@ -134,6 +134,25 @@ def set_elastic(spec, name, lid, ratio):
     else:spec.pop('elastic', None)
 
 
+_KEPT = {}
+
+
+def compatible_kept(spec, name, other):
+    """compatible(), kept by what it reads (the two pieces, the symmetry, their folds and elastic lines): the mesher
+    asked it again for each mirrored pair on every edit, 0.15 s (Fable REVIEW_fable_mesher_budget)."""
+    import json
+    pcs = {p.get('name'): p for p in spec.get('pieces') or []}
+    k = json.dumps([name, other, pcs.get(name), pcs.get(other), spec.get('symmetry'),
+                    [f for f in spec.get('folds', []) if f.get('piece') in (name, other)],
+                    [e for e in spec.get('elastic', []) if e.get('piece') in (name, other)]],
+                   sort_keys=True, ensure_ascii=False, default=str)
+    if k not in _KEPT:
+        if len(_KEPT) > 256:
+            _KEPT.clear()
+        _KEPT[k] = compatible(spec, name, other)
+    return _KEPT[k]
+
+
 def compatible(spec, name, other):
     """A shared mesh must not discard authored internal geometry or asymmetric line settings."""
     from . import draft as D

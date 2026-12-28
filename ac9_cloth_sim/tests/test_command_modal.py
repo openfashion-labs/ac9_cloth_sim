@@ -72,6 +72,8 @@ def tick():
         win.event_simulate(type='LEFTMOUSE',value='PRESS',x=x,y=y)
         win.event_simulate(type='LEFTMOUSE',value='RELEASE',x=x,y=y)
         phase=4
+    elif phase==4 and bpy.context.scene.ac9_cloth_sim.sync_pending and T.show_ahead(bpy.context) and time.monotonic()-start<120:
+        R['show_wait']=R.get('show_wait',0)+1;R['show_why']=T._SHOW_AHEAD.get('why')   # AC9_EDIT_AHEAD=show (on with a window): the 3D takes the edit shortly after
     elif phase==4:
         with bpy.context.temp_override(window=win,area=area,region=region):
             after=snapshot();assert after['spec']!=before['spec'],'modal click did not apply'

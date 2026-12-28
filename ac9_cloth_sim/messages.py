@@ -79,6 +79,13 @@ def _has_content(node):
     return bool(node.get('raw', node.get('key', node.get('value'))))
 
 
+def names(items, most=3):
+    """Names in a message: at most `most`, then how many more (a view's text is two lines)."""
+    from .i18n import tx
+    items = sorted(items)
+    return ', '.join(items[:most]) + (' ' + tx("and {0} more", len(items) - most) if len(items) > most else '')
+
+
 def join(separator, parts):
     parts = list(parts)
     if not any(isinstance(p, Message) for p in parts):

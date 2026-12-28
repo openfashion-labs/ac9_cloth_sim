@@ -29,7 +29,15 @@ SWAP_ALLOWED = {'button_view.py': 2, 'dress.py': 2, 'measure_tool.py': 2, 'patte
 FREE = re.compile(r"bpy\.data\.\w+\.(?:remove|batch_remove)\(")
 FREE_ALLOWED = {'button_view.py': 10, 'draft_tool.py': 2, 'dress.py': 5, 'export_retopo.py': 2, 'guide_edit.py': 5,
                 'operators.py': 6, 'pattern_view.py': 6, 'piece_move.py': 4, 'place_seam.py': 3, 'placed_view.py': 24,
-                'pin_paint.py': 3, 'prepare_build.py': 2, 'shape_sync.py': 4, 'work_screen.py': 2, 'zipper_view.py': 4}
+                'pin_paint.py': 3, 'preset_ops.py': 2, 'prepare_build.py': 2, 'shape_sync.py': 4, 'studio_view.py': 4, 'work_screen.py': 2, 'zipper_view.py': 4}
+# studio_view 4: explicit Studio Prepare only. Retire the temporary comparison
+# material in finally, a failed private floor candidate, and the same candidate
+# after failed preparation has restored its slot. Never free the original or a
+# foreign replacement. Covered by studio_view migration/failure tests and route A.
+# The fourth frees only a newly created rotation Empty after failed parenting;
+# original lights are detached first. Existing resources are never freed there.
+# preset_ops 2: the preset's Text, made to write the file and removed in the same operator (Save), and the one
+# read from the file removed after reading (Add, an UNDO operator: its step holds what it added).
 # pin_paint 3: the pin canvas (its object, mesh and collection) removed by the Paint Pin / Remove Pins buttons and at a Simulate's
 # press (remove_canvas); its timer and save/load handlers only read the paint and never free it.
 # shape_sync +1 swap: a canonically proven legacy record is published on a

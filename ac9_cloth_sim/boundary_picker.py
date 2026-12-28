@@ -4,7 +4,7 @@ import json
 import bpy,blf,gpu
 from bpy.app.handlers import persistent
 from gpu_extras.batch import batch_for_shader
-from . import store,pattern_view as PV,view_visibility as VV
+from . import messages as MSG,store,pattern_view as PV,view_visibility as VV
 from .core import draft as D,boundary_connection as V
 from .i18n import tx
 
@@ -97,7 +97,7 @@ def _rows(op):
 
 
 class AC9_OT_SimSeparateVertex(bpy.types.Operator):
-    """Choose one overlapping authored vertex, then move it independently"""
+    """Choose one of the points that overlap here, then move that one by itself"""
     bl_idname='ac9_cloth_sim.separate_vertex'
     bl_label='Separate Vertex and Move'
     bl_options={'INTERNAL','BLOCKING'}
@@ -107,9 +107,22 @@ class AC9_OT_SimSeparateVertex(bpy.types.Operator):
     @classmethod
     def poll(cls,context):
         from . import toolbar as TB
-        return context.area is not None and context.area.type=='VIEW_3D' and TB.tool_policy(context)['domain']=='element' and store.get(context)[0] is not None
+        # the Tool tab (the Properties editor) has the same row: it opens over the pattern view (invoke)
+        return (context.area is not None and context.area.type in ('VIEW_3D','PROPERTIES')
+                and TB.tool_policy(context)['domain']=='element' and store.get(context)[0] is not None)
 
     def invoke(self,context,event):
+        if context.area.type=='VIEW_3D':return self._begin(context)
+        from . import draft_tool as T
+        target=T._pattern_area(context)
+        if target is None:
+            self.report({'WARNING'},MSG.message('Open the pattern view first'))
+            return {'CANCELLED'}
+        # the modal handler keeps the area and region it is added in: the choice and the drag after it run there
+        with context.temp_override(area=target[0],region=target[1],space_data=target[0].spaces.active):
+            return self._begin(context)
+
+    def _begin(self,context):
         global _active
         cancel_active()
         self.spec,_=store.get(context);self.owner=store.edit_owner(context)

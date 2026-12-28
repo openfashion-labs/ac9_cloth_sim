@@ -28,13 +28,16 @@ import numpy as np
 
 class PieceSewing:
     def __init__(self, stitches, piece_of_vertex, n_pieces, gap_mm=3.0, max_frames=600, stall_frames=30,
-                 stall_mm=0.5, eligible=None):
+                 stall_mm=0.5, eligible=None, start_gap_mm=None):
         self.E = np.asarray(stitches, np.int64).reshape(-1, 2)
         self.vp = np.asarray(piece_of_vertex, np.int64)
         self.n = int(n_pieces)
         self.pa, self.pb = self.vp[self.E[:, 0]], self.vp[self.E[:, 1]]
         self.set_eligible(eligible)
         self.gap_mm, self.max_frames = float(gap_mm), int(max_frames)
+        # the first frame counts a stitch closed under start_gap_mm (core/recipe LIVE_SEW_FIRST, 5 mm), the same line the
+        # together path and the untangling's "sewn at the start" use there; later frames under gap_mm
+        self.start_gap_mm = None if start_gap_mm is None else max(float(start_gap_mm), self.gap_mm)
         self.stall_frames, self.stall_mm = int(stall_frames), float(stall_mm)
         self.sewn_frame = np.full(self.n, -1, np.int64)     # the frame each piece joined; -1 floating
         self.first = None
@@ -76,12 +79,13 @@ class PieceSewing:
             self.sewn_frame[new] = f
             return new
         gap = np.linalg.norm(X[self.E[:, 0]] - X[self.E[:, 1]], axis=1) * 1000.0
-        closed = gap < self.gap_mm
+        lim = self.start_gap_mm if (f == self.first and self.start_gap_mm is not None) else self.gap_mm
+        closed = gap < lim
         widest = float(gap.max())
         self.hist[f] = widest
         self.hist.pop(f - self.stall_frames - 1, None)
         forced = None
-        if widest < self.gap_mm:
+        if widest < lim:
             forced = 'widest'
         elif (f - self.stall_frames in self.hist and self.hist[f - self.stall_frames] - widest < self.stall_mm
               and float(np.percentile(gap, 99)) < self.gap_mm):

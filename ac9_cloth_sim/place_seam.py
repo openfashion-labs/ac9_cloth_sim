@@ -97,7 +97,7 @@ def shapes(context, spec, *, preparation=None, result=True, prepared=None):
     from . import dress as D
     try:
         res = prepared if prepared is not None else D.prepare(
-            context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+            context, context.scene.ac9_cloth_sim.sim_mm, shapes_only=True, placed_only=True, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
         return None, str(exc)
@@ -144,13 +144,13 @@ def objects_for(context, spec, names, *, preparation=None, prepared=None):
         elif want - have:
             # some pieces shown as objects, these not yet (a band Placed after a skirt was moved by hand: Band on
             # Edge said "Move by Hand first", user 2026-10-25): these alone made, the others left as they are
-            res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+            res = D.prepare(context, context.scene.ac9_cloth_sim.sim_mm, shapes_only=True, placed_only=True, preparation=preparation)
             PLV.build(context, spec, res['pat'], res['tris'], res['X'], res['pairs'], only=want - have)
             if prepared is not None:
                 prepared.append(res)
         return store.get(context)[0]
     if want - have:
-        res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+        res = D.prepare(context, context.scene.ac9_cloth_sim.sim_mm, shapes_only=True, placed_only=True, preparation=preparation)
         PLV.build(context, spec, res['pat'], res['tris'], res['X'], res['pairs'], only=want | have)
         if prepared is not None:
             prepared.append(res)
@@ -168,6 +168,20 @@ def mark_on_next_run(spec, names, *, preparation=None):
     D.set_shown_as_placed(g, spec, set(D.reset_pieces(g)) | set(PL.with_pairs(spec, list(names))))
 
 
+def nearest_guide(guides, P):
+    """The name of the guide (a cylinder: axis h0..h1, radius r) whose surface the points P (n, 3) mm are nearest to on
+    average. Of 43 pieces of three garments, 41 got the guide the user had put them on; by the distance of the points'
+    middle to the axis 36 (collars went to the bodice, the fronts of a jacket to the arms), by the partners' majority
+    34."""
+    P = np.asarray(P, float).reshape(-1, 3)
+
+    def far(g):
+        o, z = np.asarray(g['o'], float), np.asarray(g['R'], float)[2]
+        h = np.clip((P - o) @ z, min(g['h0'], g['h1']), max(g['h0'], g['h1']))
+        return float(np.abs(np.linalg.norm(P - o - h[:, None] * z, axis=1) - float(g['r'])).mean())
+    return min(sorted(guides), key=lambda n: far(guides[n]))
+
+
 def sewn_to_placed(spec, piece):
     """The placed pieces `piece` is sewn to (by the spec's seams, no meshing)."""
     pl = spec.get('placement', {})
@@ -182,8 +196,9 @@ def sewn_to_placed(spec, piece):
 
 @PB.prepared_consumer
 def place_by_partners(context, spec, piece, targets=None, *, preparation=None):
-    """A piece not placed yet put on the guide of the placed pieces it is sewn to, where its sewn points' partners
-    are (user 2026-10-22: a small part or a band need not go round a cylinder first when what it is sewn to is
+    """A piece not placed yet put on the guide nearest the points it is sewn to (nearest_guide; not the
+    guide most of its partners are on: a collar stand sewn to the bodice goes round the neck, user 2026-11-04),
+    where its sewn points' partners are (user 2026-10-22: a small part or a band need not go round a cylinder first when what it is sewn to is
     there). Its pair follows as its mirror image. Returns (spec, None) or (None, why); the spec is stored and the
     placed objects of the piece (and its pair) made."""
     from . import dress as D
@@ -196,7 +211,7 @@ def place_by_partners(context, spec, piece, targets=None, *, preparation=None):
         return None, tx("{0} is not placed and not sewn to a placed piece: Place it first", piece)
     pl = spec['placement']
     guides = [pl[p]['guide'] for p in partners]
-    gname = max(set(guides), key=guides.count)
+    gname = max(sorted(set(guides)), key=guides.count)      # to begin with: the shapes give the sewn points
     ref = pl[partners[guides.index(gname)]]
     outlines = store.get(context)[1]
     old = S.loads(S.dumps(spec))
@@ -239,11 +254,12 @@ def place_by_partners(context, spec, piece, targets=None, *, preparation=None):
         c = c - ((c - o_) @ R_[2]) * R_[2]
         sp = put(None, None, {'o': [round(float(v), 3) for v in c], 'R': ref['flat']['R']})
     elif Q:
+        gname = nearest_guide(sp['guides'], Q)
         g = sp['guides'][gname]
         d = np.mean(Q, 0) - np.asarray(g['o'], float)
         sp = put(BA._theta_of(g, d), float(d @ np.asarray(g['R'], float)[2]))
     try:
-        res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+        res = D.prepare(context, context.scene.ac9_cloth_sim.sim_mm, shapes_only=True, placed_only=True, preparation=preparation)
     except ValueError as exc:
         PB.cancel(preparation)
         store.put(context, old)
@@ -595,7 +611,7 @@ class AC9_OT_SimMoveToSeam(bpy.types.Operator):
         from . import dress as D
         from . import placement as PL
         if D.AC9_OT_SimDress.running():
-            cls.poll_message_set(tx("Not while a simulation runs"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         # why it is grey, on the button's tooltip (user 2026-10-22: could not tell why it could not be pressed)
         sel = PL.selected_pieces(context)
@@ -610,7 +626,7 @@ class AC9_OT_SimMoveToSeam(bpy.types.Operator):
             return False
         # not placed: placed by the pieces it is sewn to when they are (user 2026-10-22)
         if not any(n in spec['placement'] or sewn_to_placed(spec, n) for n in sel):
-            cls.poll_message_set(tx("The selected piece is not placed: Place it first"))
+            cls.poll_message_set(tx("Works on a piece placed in 3D: place it first"))
             return False
         return True
 

@@ -27,7 +27,7 @@ class OverlayDisplay(unittest.TestCase):
     def setUp(self):
         self.p=bpy.context.scene.ac9_cloth_sim
         self.m=bpy.context.scene.ac9_cloth_sim_measure
-        self.saved={k:getattr(self.p,k) for k in ('show_overlays','show_overlays_pattern','show_piece_colors','show_overlay','show_thickness')}
+        self.saved={k:getattr(self.p,k) for k in ('show_overlays','show_overlays_pattern','show_piece_colors','show_overlay','show_thickness','color_by_seam')}
         self.saved_m=(self.m.show_body,self.m.show)
     def tearDown(self):
         for k,v in self.saved.items():setattr(self.p,k,v)
@@ -42,8 +42,41 @@ class OverlayDisplay(unittest.TestCase):
     def test_both_entrances_have_identical_controls(self):
         a=self.draw(True);b=self.draw(False)
         self.assertEqual(self.props(a),self.props(b))
-        self.assertEqual(len(self.props(a)),19)   # two eyes + 17 rows (Pins, 12/15); the thickness is the 3D header's (view_show)
+        self.assertEqual(len(self.props(a)),21)   # two eyes + 19 rows, including the name display mode
         self.assertTrue(any(r[:2]==('label',P.PATTERN_ACTION) for r in b))
+
+    def test_name_mode_follows_names_without_changing_the_off_value(self):
+        old=self.p.show_names
+        try:
+            self.p.show_names=False
+            states={r[1]:r[2] for r in self.draw(view='PATTERN') if r[0]=='prop'}
+            self.assertFalse(states['name_display'])
+            self.p.name_display='AUTO'
+            self.assertFalse(self.p.show_names)
+        finally:self.p.show_names=old
+
+    def test_name_focus_prioritizes_the_item_and_rejects_stale_hover(self):
+        from ac9_cloth_sim import overlay as O,draft_tool as DT,selection as SEL
+        context=NS(area=NS(as_pointer=lambda:7))
+        spec={'pieces':[{'name':'A','garment':'G1'},{'name':'B','garment':'G1'},{'name':'C','garment':'G2'}]}
+        state={'hover_area':7,'name_hover':'C','name_hover_key':('old',)}
+        with patch.object(SEL,'pieces',return_value=['A']),patch.object(SEL,'lead',return_value='A'), \
+             patch.object(DT,'_state',state),patch.object(DT,'name_hover_key',return_value=('new',)):
+            picked,lead,hover,items=O._name_focus(context,spec)
+        self.assertEqual((picked,lead,hover,items),(frozenset({'A'}),'A',None,{'G1'}))
+    def test_color_by_seam_is_shared_and_defaults_to_one_color(self):
+        from ac9_cloth_sim import store
+        from ac9_cloth_sim.core import seam_edit
+        self.assertFalse(self.p.bl_rna.properties['color_by_seam'].default)
+        for view in ('PATTERN','WORLD'):
+            self.assertIn('color_by_seam',self.props(self.draw(view=view)))
+        a,b={'id':'S1'},{'id':'S2'}
+        self.p.property_unset('color_by_seam')
+        self.assertFalse(self.p.color_by_seam)
+        self.assertEqual(store.seam_color(a),store.seam_color(b))
+        self.p.color_by_seam=True
+        self.assertEqual(store.seam_color(a),seam_edit.color(a))
+        self.assertNotEqual(store.seam_color(a),store.seam_color(b))
     def test_each_view_has_its_eye_and_its_rows(self):
         every=set(self.props(self.draw()))
         for view,other in (('PATTERN','WORLD'),('WORLD','PATTERN')):

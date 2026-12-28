@@ -18,6 +18,25 @@ from .core import spread as SP
 from .core import refusal as RF
 
 
+
+
+def _line_notches_gone(old, new, name, lid):
+    """How many notches the slash line (and its mirror lines) held that are gone after the spread."""
+    from .core import draft as D, line_notch as LN
+    try:
+        lines = [(name, lid)] + [(p, l) for p, l, _ in LN._mirrors(old, name, lid)]
+    except (StopIteration, KeyError, ValueError):
+        lines = [(name, lid)]
+    k = 0
+    for p, l in dict.fromkeys(lines):
+        try:
+            k += len(LN.notches(D.internal(D.piece(old, p), l)))
+        except (StopIteration, KeyError):
+            pass
+    left = sum(len(LN.notches(it)) for pc in new['pieces'] for it in pc.get('internals') or [])
+    before = sum(len(LN.notches(it)) for pc in old['pieces'] for it in pc.get('internals') or [])
+    return max(0, min(k, before - left))
+
 class AC9_OT_SimSpread(bpy.types.Operator):
     """Cut the piece along the internal line under the cursor (drawn from outline to outline) and open it: a flare turns one side about an end of the line, gathers move it square to the line; the opening is bridged by a straight edge (the twin gets the mirror image)"""
     bl_idname = "ac9_cloth_sim.spread"
@@ -112,6 +131,9 @@ class AC9_OT_SimSpread(bpy.types.Operator):
             self.report({'WARNING'}, MSG.exception_message(exc) or MSG.message("the line is gone"))
             return {'CANCELLED'}
         msg = T.commit(context, sp, list(out), old_spec=old)     # the plain carry (core/spread.py)
+        gone = _line_notches_gone(old, sp, self.piece, self.line)
+        if gone:                     # the slash line goes, its notches with it: said, not silent (Fable 12/19)
+            self.report({'WARNING'}, MSG.message("{0} notch(es) on the slash line were removed with it", gone))
         info = out[self.piece]
         self.report({'INFO'}, MSG.message("Spread {0} ({1}, side {2} moved, +{3:.0f} mm2)", U.fmt(context, self.amount * 1000.0), 'flare' if self.mode == 'hinge' else 'gathers', info['side'].upper(), info['area_added'])
                     + (MSG.message("; its mirror line too") if info.get('more') else "")
@@ -185,7 +207,7 @@ class AC9_OT_SimCutLine(bpy.types.Operator):
         redo = sorted(n for n in names if n in rs)
         if redo:                                           # shown as placed objects: those made again, cut
             try:
-                DR.reset_to_placed(context, g, store.get(context)[0], redo, context.scene.ac9_cloth_sim.mesh_size)
+                DR.reset_to_placed(context, g, store.get(context)[0], redo, context.scene.ac9_cloth_sim.sim_mm)
             except ValueError as exc:
                 msg = (msg + MSG.message("; ") if msg else "") + MSG.message("placed objects not made again ({0})", exc)
         info = out[self.piece]

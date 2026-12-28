@@ -26,6 +26,20 @@ JA_NAMES = {D.KEEP_FRAMES_NAME: "シミュレートのフレームを残す", D.
 ALLOWED = {'dress.py', 'CHANGELOG.md'}
 
 
+def old_names(text, prose=False):
+    hits=[]
+    for old in OLD:
+        if old not in text:
+            continue
+        # This also describes moving cloth by hand in normal instructions.
+        # Keep rejecting the retired UI label in quotes and all product code.
+        if old=='手で直す' and prose and not any(left+old+right in text
+                for left,right in (('「','」'),('『','』'),('`','`'),('"','"'),("'","'"))):
+            continue
+        hits.append(old)
+    return hits
+
+
 def setUpModule():
     # enabled as an add-on (not register() alone), so its preferences exist
     import addon_utils
@@ -68,8 +82,16 @@ class FramesNames(unittest.TestCase):
             if path.name in ALLOWED or 'tests' in path.parts or 'reviews' in path.parts:   # reviews: dated records
                 continue
             text = path.read_text(encoding='utf-8')
-            hits += [(path.name, o) for o in OLD if o in text]
+            hits += [(path.name, o) for o in old_names(text, prose=path.suffix=='.md')]
         self.assertEqual(hits, [])
+
+    def test_general_prose_does_not_hide_a_retired_ui_label(self):
+        self.assertEqual(old_names('布を手で直すときは動き始めてからつまみます。',prose=True),[])
+        self.assertEqual(old_names('「このフレームを直す」で途中の形を手で直す',prose=True),[])
+        for text in ('「手で直す」を押します。','`手で直す`を押します。','"手で直す"を押します。'):
+            self.assertIn('手で直す',old_names(text,prose=True))
+        self.assertIn('手で直す',old_names('bl_label = "手で直す"'))
+        self.assertIn('Fix by Hand',old_names('Fix by Hand',prose=True))
 
     def test_migration_keeps_one_who_chose_all(self):
         prefs = D.addon_prefs(bpy.context)

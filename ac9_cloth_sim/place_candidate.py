@@ -50,7 +50,7 @@ def _environment(context, spec):
         data = [co, tri] + [a for pair in arrays for a in pair] + [a for _, c, t in garments for a in (c, t)]
         tokens = tuple((a.shape, a.dtype.str, a.tobytes()) for a in data)
         settings = D.presets.resolve(props.preset, props, environ=None if bpy.app.background else {})
-        return (props.mesh_size, json.dumps(settings, sort_keys=True), bool(props.floor),
+        return (props.sim_mm, json.dumps(settings, sort_keys=True), bool(props.floor),
                 props.body.session_uid if props.body else None,
                 tuple(o.session_uid for o in colliders), tuple(n for n, _, _ in garments), tuple(notes), tokens)
     finally:
@@ -79,11 +79,11 @@ def build(context, spec, selected, cache=None, in_body=True):
                       placement={n: dict(p, unlinked=True) if n in blocked else p
                                  for n, p in spec.get('placement', {}).items()})
     diagnostics = [D.IN_BODY_LAST, D.CLOSURE_LAST, D.ENDS_LAST, D.LAP_LAST, D.RING_USED, D.SPLIT_LAST,
-                   D.OVER_CENTER_LAST]
+                   D.OVER_CENTER_LAST, D.TRIM_OFF_LAST]
     previous = [copy.deepcopy(v) for v in diagnostics]
     owner = None if cache is not None and 'inputs' in cache else D.Preparation(context)
     try:
-        res = D._prepare(context, context.scene.ac9_cloth_sim.mesh_size,
+        res = D._prepare(context, context.scene.ac9_cloth_sim.sim_mm,
                          shapes_only=True, placed_only=True, _build=owner.build if owner else None, _owner=owner,
                          _preview_spec=shape_spec, _preview_cache=cache,
                          _preview_in_body=in_body)
@@ -204,7 +204,7 @@ def commit(context, candidate, *, preparation=None):
     notes += pair_notes
     for target, key in ((D.IN_BODY_LAST, 'in_body'), (D.CLOSURE_LAST, 'closures'),
                         (D.ENDS_LAST, 'ends_used'), (D.LAP_LAST, 'lap_used'), (D.SPLIT_LAST, 'split'),
-                        (D.OVER_CENTER_LAST, 'over_center')):
+                        (D.OVER_CENTER_LAST, 'over_center'), (D.TRIM_OFF_LAST, 'trim_off')):
         target.clear()
         target.update(res.get(key, {}))
     D.RING_USED.update(res.get('ring_used', {}))

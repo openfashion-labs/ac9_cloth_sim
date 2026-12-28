@@ -213,7 +213,7 @@ class Catalog:
         lines = [HEAD + summary, '', '| ' + ' | '.join(COLUMNS) + ' |', '|' + '---|' * len(COLUMNS)]
         lines += ['| ' + ' | '.join(self._cell(r[k]) for k in COLUMNS) + ' |' for r in out]
         part_lines, unplaced = self._parts_section(ja_of, {r['英語']: r for r in out})
-        text = '\n'.join(lines + part_lines) + '\n'
+        text = '\n'.join(lines + part_lines + self._menu_section()) + '\n'
         stale = not self.path.exists() or self.path.read_text(encoding='utf-8') != text
         # AC9_CATALOG_OUT: a run that must not touch the checkout (the autotest checks that the source stays fixed)
         # writes the new table there instead; 'stale' says the checked-in table is behind the code
@@ -225,6 +225,22 @@ class Catalog:
             target.write_text(text, encoding='utf-8', newline='\n')
         return {'stale': stale, 'rows': n, 'untranslated': count('未訳'), 'marked': sum(bool(r['印']) for r in out),
                 'parts': sum(bool(p.get('kind')) for p in self.parts.values()), 'parts_not_drawn': unplaced}
+
+    # ---- the last section: the right-click rows with the tooltip each shows (user 2026-12-24)
+    menu = ()                   # [(what was clicked, item, item in Japanese, tooltip, tooltip in Japanese)]
+
+    def _menu_section(self):
+        if not self.menu:
+            return []
+        cols = ('クリックした物', '項目（英 → 日）', '出る説明（英 → 日）')
+        out = ['', '## 右クリックの項目と説明', '',
+               '右クリックメニューの全項目と、カーソルを乗せたときに出る説明。実際に出る文をそのまま集めた表で、手では直さない'
+               '（文は各操作の説明で直す）。どの項目にも日本語の説明があり、同じメニューの中で文が重ならないことは'
+               ' `tests/test_context_tips.py` が確かめる。', '',
+               f'全 {len(self.menu)} 項目', '', '| ' + ' | '.join(cols) + ' |', '|---|---|---|']
+        out += ['| ' + ' | '.join(self._cell(' '.join(c.split())) for c in (kind, f'{en} → {ja}', f'{ten} → {tja}')) + ' |'
+                for kind, en, ja, ten, tja in self.menu]
+        return out
 
     # ---- the second section: one row per part with a name (read only, made from the run)
     PART_COLUMNS = ('種類', 'クラス', '名前（英 → 日）', 'ツールチップ（英 → 日）', '押せない理由', '出る場所', '機能',

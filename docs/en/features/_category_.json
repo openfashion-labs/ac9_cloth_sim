@@ -1,5 +1,41 @@
 {
-  "label": "Task Guides",
+  "label": "Workflow and Screen",
   "position": 6,
-  "collapsed": false
+  "collapsed": false,
+  "customProps": {
+    "groups": [
+      {
+        "label": "Workflow and Screen",
+        "from": "features/flow"
+      },
+      {
+        "label": "Pattern",
+        "from": "features/setup"
+      },
+      {
+        "label": "Body and 3D Placement",
+        "from": "features/body-and-guides"
+      },
+      {
+        "label": "Simulation",
+        "from": "features/run"
+      },
+      {
+        "label": "Finishing",
+        "from": "features/appearance"
+      },
+      {
+        "label": "Items and Presets",
+        "from": "features/items"
+      }
+    ],
+    "reference": {
+      "label": "Reference",
+      "pages": [
+        "saving",
+        "preferences",
+        "glossary"
+      ]
+    }
+  }
 }

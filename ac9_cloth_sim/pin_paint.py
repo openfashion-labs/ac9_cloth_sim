@@ -652,6 +652,8 @@ def view_on(context, ob):
     if ts.vertex_group_user != 'NONE':
         _ZERO['was'] = ts.vertex_group_user        # tool settings are not undone: kept here too for an undo past the end
     ts.vertex_group_user = 'NONE'
+    # mirrored about the scene's origin, not a piece's middle, and its panel is hidden (pin_list.BRUSH_PANELS): never on
+    ob.data.use_mirror_x = ob.data.use_mirror_y = ob.data.use_mirror_z = False
     info['state'] = 'painting'
     _set_info(ob, info)
     ob.hide_set(False)
@@ -950,7 +952,7 @@ class AC9_OT_pin_paint(bpy.types.Operator):
             return True
         from . import pin_list as PL
         if PL.busy():
-            cls.poll_message_set(tx("Stop the Simulate first"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         if _spec(context) is None:
             cls.poll_message_set(tx("No pattern yet: Import BOM, or draw a piece"))
@@ -969,17 +971,24 @@ class AC9_OT_pin_paint(bpy.types.Operator):
         from . import selection as SEL
         from . import messages as MSG
         if painted_object(context) is not None:          # pressed again: painting ends
+            back = _info(painted_object(context)).get('selected') or []
             stop(context)
+            if back:                                      # the pieces selected before, and the pin in the Tool tab
+                SEL.apply(context, back, 'SET')
+            from . import tool_tab as TT
+            TT.publish(context, 'PIN', origin='list')
             return {'FINISHED'}
         if context.mode != 'OBJECT':
             bpy.ops.object.mode_set(mode='OBJECT')
         remove_canvas(context)                            # one left by Tab or a save: folded and gone first
         clean_legacy(context)
         flat_layout = self.where == 'PATTERN'
+        before = list(SEL.pieces(context))
         ob, notes = make_canvas(context, flat_layout)
         if ob is None:
             self.report({'ERROR'}, MSG.message("No placed piece or dressed garment to paint on"))
             return {'CANCELLED'}
+        _set_info(ob, dict(_info(ob), selected=before))
         pins = load(context)
         pin = pin_by_id(pins, self.pin or active_id(context))
         if pin is None and self.pin:                      # a row's pin gone (an undo past it): nothing made in its place
@@ -1033,7 +1042,7 @@ class AC9_OT_pin_clear(bpy.types.Operator):
     def poll(cls, context):
         from . import pin_list as PL
         if PL.busy():
-            cls.poll_message_set(tx("Stop the Simulate first"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         return bool(load(context)) or has_pins(context)
 

@@ -20,6 +20,7 @@ import collections
 import hashlib
 import json
 import os
+import sys
 import threading
 
 import numpy as np
@@ -49,6 +50,9 @@ CORNER_DEG = 20.0     # an internal line turning more than this at a point: a co
 # move), a Simulate after it reads them all (Fable review 2026-10-23 mesher_lifecycle). In memory, and as one small
 # npz per key in CACHE_DIR when the add-on sets it (the first Simulate after opening Blender reads them too)
 CACHE_DIR = None
+# more folders of the same npz files, read only, after CACHE_DIR (Build Ahead's preparation, ahead_prepare.worker:
+# it writes only in its own folder, and read none of the add-on's kept pieces, so it made every piece again, 4-8 s)
+CACHE_READ_DIRS = ()
 _INTERIOR = collections.OrderedDict()
 _INTERIOR_MAX = 512
 # build may run on a background thread (dress.prewarm_build) while the main thread builds too: the dict is shared
@@ -64,6 +68,14 @@ class Stopped(Exception):
 _STOP = threading.local()
 
 
+
+def _poly_at(P, arcs):
+    """The points of polyline P at the arc lengths arcs from its start."""
+    P = np.asarray(P, float)
+    cum = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    a = np.clip(np.asarray(arcs, float), 0.0, cum[-1])
+    return np.stack([np.interp(a, cum, P[:, 0]), np.interp(a, cum, P[:, 1])], 1)
+
 def _check_stop():
     ev = getattr(_STOP, 'event', None)
     if ev is not None and ev.is_set():
@@ -73,17 +85,42 @@ def _check_stop():
 # ---------------------------------------------------------------- 2D geometry (numpy)
 
 def points_in_polygon(Q, P):
-    """Even-odd test of points Q (n, 2) against the closed polygon P (m, 2)."""
-    Q = np.asarray(Q, float)
-    A, B = P, np.roll(P, -1, 0)
+    """Even-odd test of points Q (n, 2) against the closed polygon P (m, 2). Only the edges whose rows of height
+    `band` reach a point's row are measured, with the very same expression as measuring every edge (the edges another
+    row holds never cross the point's horizontal line), so the answer is the same bit for bit: every point against
+    every edge was 1.4 s of meshing a 15 600-point piece (2026-12-21)."""
+    Q = np.asarray(Q, float).reshape(-1, 2)
+    P = np.asarray(P, float).reshape(-1, 2)
     inside = np.zeros(len(Q), bool)
-    for k in range(0, len(Q), 4096):
-        q = Q[k:k + 4096]
-        ya, yb = A[None, :, 1], B[None, :, 1]
-        cond = (ya > q[:, None, 1]) != (yb > q[:, None, 1])
+    if not len(Q) or len(P) < 3:
+        return inside
+    A, B = P, np.roll(P, -1, 0)
+    ya, yb = A[:, 1], B[:, 1]
+    y0 = min(float(ya.min()), float(Q[:, 1].min()))
+    band = max((float(max(ya.max(), Q[:, 1].max())) - y0) / max(np.sqrt(len(P)), 1.0), 1e-9)
+    lo = np.floor((np.minimum(ya, yb) - y0) / band).astype(np.int64)
+    hi = np.floor((np.maximum(ya, yb) - y0) / band).astype(np.int64)
+    n_e = hi - lo + 1
+    edge = np.repeat(np.arange(len(P)), n_e)
+    row = np.repeat(lo, n_e) + (np.arange(int(n_e.sum())) - np.repeat(np.cumsum(n_e) - n_e, n_e))
+    o = np.argsort(row, kind='stable')
+    edge, row = edge[o], row[o]
+    for k in range(0, len(Q), 65536):
+        q = Q[k:k + 65536]
+        qr = np.floor((q[:, 1] - y0) / band).astype(np.int64)
+        l_ = np.searchsorted(row, qr, 'left')
+        n = np.searchsorted(row, qr, 'right') - l_
+        tot = int(n.sum())
+        if not tot:
+            continue
+        ii = np.repeat(np.arange(len(q)), n)
+        jj = edge[np.arange(tot) - np.repeat(np.cumsum(n) - n, n) + np.repeat(l_, n)]
+        qy, a_y, b_y = q[ii, 1], ya[jj], yb[jj]
+        cond = (a_y > qy) != (b_y > qy)
         with np.errstate(divide='ignore', invalid='ignore'):
-            xint = A[None, :, 0] + (q[:, None, 1] - ya) * (B[None, :, 0] - A[None, :, 0]) / (yb - ya)
-        inside[k:k + 4096] = (cond & (q[:, None, 0] < xint)).sum(1) % 2 == 1
+            xint = A[jj, 0] + (qy - a_y) * (B[jj, 0] - A[jj, 0]) / (b_y - a_y)
+        hit = cond & (q[ii, 0] < xint)
+        inside[k:k + 65536] = np.bincount(ii[hit], minlength=len(q)) % 2 == 1
     return inside
 
 
@@ -319,19 +356,26 @@ def _edge_rows(Vb, SA, SB, inward, h):
 def _lay(cand, fixed, gap, gap_fixed=None):
     """Greedy: keep a candidate (in the given order) when it is at least gap from the kept ones and gap_fixed (default
     gap) from the fixed points. The middle row of a strip 1-2 h wide is 0.5-1 h from its edges' vertices."""
-    gf = gap if gap_fixed is None else gap_fixed
+    # Python floats and math.floor in place of numpy scalars (the same IEEE doubles, the same squares as d * d): the
+    # loop is the same, 4x faster (1.6 s of meshing a 15 600-point piece, 2026-12-21)
+    from math import floor
+    gap = float(gap)
+    gf = gap if gap_fixed is None else float(gap_fixed)
+    cand = np.asarray(cand, float).reshape(-1, 2)
     out = []
     cell = {}
-    for q in fixed:
-        cell.setdefault((int(np.floor(q[0] / gap)), int(np.floor(q[1] / gap))), []).append((q, gf * gf))
-    g2 = gap * gap
-    for q in cand:
-        cx, cy = int(np.floor(q[0] / gap)), int(np.floor(q[1] / gap))
+    lim_f, g2 = gf * gf, gap * gap
+    for x, y in np.asarray(fixed, float).reshape(-1, 2).tolist():
+        cell.setdefault((floor(x / gap), floor(y / gap)), []).append((x, y, lim_f))
+    get = cell.get
+    for i, (x, y) in enumerate(cand.tolist()):
+        cx, cy = floor(x / gap), floor(y / gap)
         ok = True
         for ax in (cx - 1, cx, cx + 1):
             for ay in (cy - 1, cy, cy + 1):
-                for r, lim in cell.get((ax, ay), ()):
-                    if (r[0] - q[0]) ** 2 + (r[1] - q[1]) ** 2 < lim:
+                for rx, ry, lim in get((ax, ay), ()):
+                    dx, dy = rx - x, ry - y
+                    if dx * dx + dy * dy < lim:
                         ok = False
                         break
                 if not ok:
@@ -339,9 +383,9 @@ def _lay(cand, fixed, gap, gap_fixed=None):
             if not ok:
                 break
         if ok:
-            out.append(q)
-            cell.setdefault((cx, cy), []).append((q, g2))
-    return np.asarray(out).reshape(-1, 2)
+            out.append(i)
+            cell.setdefault((cx, cy), []).append((x, y, g2))
+    return cand[out].reshape(-1, 2)
 
 
 def _pairs(P, r):
@@ -397,9 +441,9 @@ def _relax(Vfix, Vg, h, feat, iters=RELAX_ITERS, dt=RELAX_DT):
         r = d / h
         f = np.where(r < 1.5, 1.25 * r ** 3 - 2.375 * r ** 2 + 1.125, 0.0)
         u = dv / d[:, None] * f[:, None]
-        F = np.zeros_like(P)
-        np.add.at(F, I, u)
-        np.add.at(F, J, -u)
+        # the same sums in the same order as np.add.at onto zeros, I's then J's (bit for bit), 7x faster
+        IJ = np.concatenate([I, J])
+        F = np.stack([np.bincount(IJ, np.concatenate([u[:, c], -u[:, c]]), len(P)) for c in (0, 1)], 1)
         step = dt * h * F[nf:]
         sn = np.linalg.norm(step, axis=1)
         step *= (np.minimum(sn, 0.25 * h) / np.maximum(sn, 1e-12))[:, None]
@@ -522,8 +566,8 @@ def _interior_cached(Vb, Vi_a, ca, sides, h, holes=()):
     """_interior through the cache: (interior points, counts, read from the cache). Keyed in the piece's own frame (its
     lower left corner at 0, rounded to 1e-6 mm) and kept in it, so a piece moved in the layout -- a copy put beside its
     original -- reads the original's points shifted (a big piece's copy built its 15 000 points again: 1.4 s,
-    2026-12-10). Made where the piece is, as before: the smoothing moves points up to 0.07 mm when the outline moves by
-    1e-6 mm, so a piece made again gets the very points it had."""
+    2026-12-10). Made where the piece is (the smoothing moves points up to 0.07 mm when the outline moves by 1e-6 mm),
+    and returned as a read returns it, so made or read, a piece gives the very same bytes."""
     Vb = np.asarray(Vb, float)
     lo = Vb.min(0) if len(Vb) else np.zeros(2)
     rel = lambda a: np.round(np.asarray(a, float).reshape(-1, 2) - lo, 6)
@@ -544,9 +588,12 @@ def _interior_cached(Vb, Vi_a, ca, sides, h, holes=()):
         return Vg + lo, cnt, True
     cache_dir = CACHE_DIR
     fn = os.path.join(cache_dir, key[:2], key + '.npz') if cache_dir else None
-    if fn and os.path.exists(fn):
+    for d in ([cache_dir] if cache_dir else []) + [x for x in CACHE_READ_DIRS if x]:
+        f = os.path.join(d, key[:2], key + '.npz')
+        if not os.path.exists(f):
+            continue
         try:
-            with np.load(fn) as z:
+            with np.load(f) as z:
                 Vg, cnt = z['Vg'], (int(z['cnt'][0]), int(z['cnt'][1]))
             with _INTERIOR_LOCK:
                 _INTERIOR[key] = (Vg, cnt)
@@ -555,6 +602,11 @@ def _interior_cached(Vb, Vi_a, ca, sides, h, holes=()):
             pass
     Vg, cnt = _interior(Vb, Vi_a, ca, sides, h, holes)
     Vr = Vg - lo
+    # returned as a read from the cache returns it (kept points + lo), not as made: the two differ in the last bit
+    # (Vg - lo + lo), and a piece made here and the same piece read from the cache elsewhere (the press and Build
+    # Ahead's preparation) must give the very same bytes, or the solver's structure key differs and the model
+    # built ahead is not used (2026-12-20)
+    Vg = Vr + lo
     with _INTERIOR_LOCK:
         _INTERIOR[key] = (Vr, cnt)
         while len(_INTERIOR) > _INTERIOR_MAX:
@@ -562,7 +614,7 @@ def _interior_cached(Vb, Vi_a, ca, sides, h, holes=()):
     if fn:
         try:
             os.makedirs(os.path.dirname(fn), exist_ok=True)
-            tmp = fn + f'.{threading.get_ident()}.tmp.npz'
+            tmp = fn + f'.{os.getpid()}_{threading.get_ident()}.tmp.npz'
             np.savez(tmp, Vg=Vr, cnt=np.asarray(cnt, np.int64))
             os.replace(tmp, fn)
         except OSError:
@@ -582,6 +634,35 @@ def build(spec, h=6.0, stop=None):
         _STOP.event = prev
 
 
+
+def _draft_small_fine(H, OL, h, rep):
+    """Draft (core/draft_mesh): the pieces' distances while Draft is on. A piece with its own distance (Piece Mesh)
+    takes it times the draft's factor (h / finish: own 5 at 6 -> 10 at 12), so it keeps its ratio to the garment: left
+    as set, a 4-5 mm piece beside 12 mm pieces failed to mesh ("Could not mesh: PARTS68, PARTS69", the user's try
+    12/21). A piece that would get fewer than SMALL_VERTS points at its draft distance keeps the finish distance, or
+    its own when coarser (Fable DESIGN_fable_draft_switch A2: the 12 mm draft's crossings sat in two small pieces;
+    measured 12/21 crossings 185 -> 89 against 52 from 6 mm)."""
+    from . import draft_mesh as DM
+    f = DM.FINE[0]
+    if not f or h <= float(f) + 1e-9:
+        return
+    f = float(f)
+    kept, scaled = [], []
+    for n, ol in OL.items():
+        if n not in H:
+            continue
+        own = H[n] if abs(H[n] - h) > 1e-9 else None
+        d = DM.piece_mm(own, f, h, DM.outline_area(ol.B))
+        H[n] = d
+        if d <= max(float(own or f), f) + 1e-9 and d < (own * h / f if own else h) - 1e-9:
+            kept.append(n)
+        elif own:
+            scaled.append(f"{n} {own:g}->{d:g}")
+    if kept:
+        rep.append("  draft: small pieces kept at the finish distance: " + ", ".join(kept))
+    if scaled:
+        rep.append("  draft: own distances scaled: " + ", ".join(scaled))
+
 def _build(spec, h, stop):
     pieces = [p for p in spec['pieces'] if p.get('enabled', True)]
     on = {p['name'] for p in pieces}
@@ -592,6 +673,7 @@ def _build(spec, h, stop):
     # the mesh size per piece: the spec piece's 'mesh_mm' (the Dress panel's Piece Mesh; user 2026-10-08: a small part
     # meshed finer), else h. A mirror twin is its pair's mesh mirrored, so a pair takes the finer of the two
     H = {p['name']: float(p.get('mesh_mm') or h) for p in pieces}
+    _draft_small_fine(H, OL, h, rep)
     for a_, b_ in S.twins(spec):
         if a_ in H and b_ in H:
             H[a_] = H[b_] = min(H[a_], H[b_])
@@ -623,7 +705,13 @@ def _build(spec, h, stop):
         # notch is a sample on both), so a notch meets its partner and the ease falls where the notches put it
         # (segment sewing, user 2026-10-13 b-D1a). No pair: one segment, the same samples as before
         hmin = min(H[x['piece']] for x in sides)
-        brk = W.seam_breaks(spec, sm, OL) if all(x['kind'] == 'boundary' for x in sides) else []
+        brk = W.seam_breaks(spec, sm, OL)
+        if brk:
+            # an internal line's side (0.8.0: its notches pair too): the notches' arcs are along the line, its samples
+            # along its sampled polyline; scaled to the polyline's length so the last segment ends at its end
+            k = [x['len'] / max(W._side_arc_length(spec, sm[key], OL), 1e-9) if x['kind'] == 'internal' else 1.0
+                 for x, key in zip(sides, ('a', 'b'))]
+            brk = [(a * k[0], b * k[1]) for a, b in brk]
         ends = [(0.0, 0.0)] + brk + [(sides[0]['len'], sides[1]['len'])]
         u = [[0.0], [0.0]]
         for (a0, b0), (a1, b1) in zip(ends[:-1], ends[1:]):
@@ -637,9 +725,11 @@ def _build(spec, h, stop):
         if len(u[0]) < 2:
             u = [[0.0, sides[0]['len']], [0.0, sides[1]['len']]]
         for x, ux in zip(sides, u):
-            x['u'] = ux if x['kind'] == 'boundary' else list(np.linspace(0.0, x['len'], n))
+            x['u'] = ux if x['kind'] == 'boundary' or brk else list(np.linspace(0.0, x['len'], n))
             if x['kind'] == 'boundary':
                 x['s'] = x['s0'] + np.sign(x['span']) * np.asarray(ux)
+            elif brk:                                   # sewn notch to notch: the samples at the segments' arcs
+                x['pts'] = _poly_at(x['poly'], ux)
             else:
                 x['pts'] = S.resample(x['poly'], n)
         seams.append({'id': sm['id'], 'sides': sides, 'n': n, 'segments': len(brk) + 1, 'h': hmin,
@@ -962,7 +1052,7 @@ def _build(spec, h, stop):
         crossed at their seams, 17 pairs; one-to-one, 0). False (built on its own) when the outline or a seam sample
         does not land on the mirrored mesh."""
         from . import internal_sync as IS
-        if not IS.compatible(spec, prim, p['name']):
+        if not IS.compatible_kept(spec, prim, p['name']):
             rep.append(f"  {p['name']} not mirror-meshed: authored internal lines or settings differ")
             return False
         h = H[p['name']]
@@ -1150,3 +1240,23 @@ def _project(o, q):
     j = dist.argmin(1)
     n = np.arange(len(q))
     return o.cum[j] + t[n, j] * np.sqrt(ll[j]), dist[n, j]
+
+
+# AC9_NATIVE_MESH_DLL: the native inner loops of core/native_mesh.py. 'shipped' (set by default in a Blender with a
+# window, speed_switches.py, and inherited by its helper processes): the add-on's own DLL; a path: that DLL; unset,
+# '' or '0': the Python only
+NATIVE_EVENTS = []
+if os.environ.get('AC9_NATIVE_MESH_DLL', '') not in ('', '0'):
+    try:
+        from . import native_mesh as _NM
+        _dll = _NM.chosen_dll(os.environ['AC9_NATIVE_MESH_DLL'])
+        if _dll is None:
+            raise _NM.NativeRejected('this copy of the add-on has no native mesher')
+        _restore, NATIVE_EVENTS = _NM.install(sys.modules[__name__], _dll, kernels=_NM.SHIPPED_KERNELS)
+    except Exception as _exc:                     # noqa: BLE001 -- the Python mesher, as without the switch
+        NATIVE_EVENTS = [dict(kind='install', fallback=True, reason=repr(_exc)[:200])]
+        # in the system console: a PC that blocks the DLL (security software, an unsigned library) meshes slower
+        print("AC9 Cloth Sim: the native mesher was not loaded, the Python mesher is used:", repr(_exc)[:200])
+    else:
+        if [e for e in NATIVE_EVENTS if e.get('kind') == 'relax_block_check' and not e.get('same')]:
+            print("AC9 Cloth Sim: the native mesher's relax step did not match the Python, its Python steps are used")

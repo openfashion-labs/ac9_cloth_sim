@@ -82,6 +82,12 @@ def write(spec, path, pieces=None):
                 p = ol.at(ol.s_of(n['edge'], float(n['t'])))
                 w.point(4, p[0], p[1])
                 w.text(4, p[0], p[1], f"# AC9 {n['id']} {n.get('kind', 'slit')}")
+        from . import line_notch as LN
+        for it in pc.get('internals', []):               # a line's notches: the same layer, the line's id after
+            for n in LN.notches(it):
+                p = LN.point(it, n['u'])
+                w.point(4, p[0], p[1])
+                w.text(4, p[0], p[1], f"# AC9 {n['id']} {n.get('kind', 'slit')} {it['id']}")
         lo, hi = B.min(0), B.max(0)
         cx, cy = 0.5 * (lo + hi)
         w.line(7, (cx, cy - 90.0), (cx, cy + 90.0))

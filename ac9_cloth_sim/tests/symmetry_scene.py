@@ -22,6 +22,7 @@ def inputs(sp,h=20):
 
 
 def setup(out,action,with_result=True):
+    bpy.context.scene.ac9_cloth_sim.spec_text=None   # a fresh pattern for each case (with one there, New adds an AC9 Item)
     bpy.ops.ac9_cloth_sim.new_pattern('EXEC_DEFAULT')
     sp,n,l,targets=fixture('both_x',closed=action in ('clone','clone_sew'))
     sp['name']='Symmetry '+action

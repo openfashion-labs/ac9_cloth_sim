@@ -37,6 +37,23 @@ def clear():
     _preparing = False
 
 
+REPLACE_TRIES = 50      # x 10 ms
+
+
+def _replace(temporary, path):
+    """os.replace, again while Windows refuses it because a reader has the file open (the add-on's stop check and
+    test drivers read session_setup.json while a job runs): one refusal failed the whole job ('stage 1 failed:
+    [WinError 5]', seen twice in 30 headless presses)."""
+    for attempt in range(REPLACE_TRIES):
+        try:
+            os.replace(temporary, path)
+            return
+        except PermissionError:
+            if attempt == REPLACE_TRIES - 1:
+                raise
+            time.sleep(0.01)
+
+
 def _phase(phase):
     global _preparing, _beat
     _preparing, _beat = phase == 'preparing', time.monotonic()
@@ -44,7 +61,7 @@ def _phase(phase):
     temporary = path.with_suffix('.tmp')
     try:
         temporary.write_text(json.dumps(dict(_identity, phase=phase)), encoding='utf8')
-        os.replace(temporary, path)
+        _replace(temporary, path)
     finally:
         if temporary.exists():temporary.unlink()
 

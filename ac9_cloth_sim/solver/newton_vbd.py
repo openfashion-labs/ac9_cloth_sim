@@ -143,8 +143,14 @@ if os.environ.get('AC9_NRING_FAST', '1') != '0':
 # the collision narrow phase's kernels: made once per process, not again with every model (solver/kernel_factory_memo.py)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kernel_factory_memo as _KFM
+from nring_filter import unique_edges as _unique_edges
 import newton._src.geometry.narrow_phase as _NPH
 _KFM.install(_NPH)
+# Check before acknowledging standby, and on cold starts. AMD Warp exposes
+# HIP devices through the CUDA-compatible API, so is_cuda alone is insufficient.
+_REQUIRE_HIP = os.environ.get('AC9_REQUIRE_HIP') == '1'
+if _REQUIRE_HIP and not getattr(wp.get_device(), 'is_hip', False):
+    raise SystemExit('AC9: No HIP device available. Check ROCm and the AMD Warp installation in Newton Python.')
 if globals().get('_AC9_PREWARM'):
     # run_stages.py --standby: only the imports above (the kernels' compile-time switches come from this config)
     raise SystemExit
@@ -397,7 +403,7 @@ if len(BIND_V):
 # edges this stage starts with stretched past 3x (and 20 mm over) their pattern length (the bound vertices left out: they are put
 # back on their triangles): a vertex that fell or was dragged off its cloth. Warned at the start (start_check
 # problems, Fable 2026-10-28: a placket vertex's 3 edges at 370-794 mm went unseen over a dozen runs)
-_se = np.unique(np.sort(np.r_[F_FULL[:, [0, 1]], F_FULL[:, [1, 2]], F_FULL[:, [2, 0]]], 1), axis=0)
+_se = _unique_edges(F_FULL)
 _se = _se[~np.isin(_se, BIND_V).any(1)]
 _sfl = np.asarray(d['flat'], np.float64)
 _sl3 = np.linalg.norm(X_full[_se[:, 0]].astype(np.float64) - X_full[_se[:, 1]], axis=1)
@@ -607,6 +613,9 @@ if len(STATIC_TRI):
 _trace('gpu_init_begin')
 wp.init()
 _trace('gpu_init_end')
+if _REQUIRE_HIP:
+    device = wp.get_device()
+    log['device'] = dict(backend='hip', name=device.name, arch=device.arch_name)
 # No usable CUDA device (no NVIDIA driver, or one older than Warp accepts): Warp falls back to the CPU, where a garment
 # runs for many minutes without ending (the pants: 93 of 140 frames of one stage in 25 min, 2026-11-13) and the person
 # is told nothing. Stop instead; Blender reads this line and asks for a driver update (core/gpu_failure.py).
@@ -963,10 +972,12 @@ if N_MOVE < len(X0):
     log['ghost'] = {'pieces': list(cfg['ghost_pieces']), 'verts': int(len(X0) - N_MOVE), 'tris': int(_fg.sum())}
 else:
     if _FAST_HOST_MODEL:
-        with _HOST_MESH.bulk_cloth_edges(builder):
+        import cloth_mesh_arrays as _CLOTH_ROWS
+        with _HOST_MESH.bulk_cloth_edges(builder), _CLOTH_ROWS.bulk_cloth_mesh(builder):
             builder.add_cloth_mesh(vertices=np.asarray(X0,np.float32), indices=F.reshape(-1).tolist(), **_cloth_kw)
     else:
         builder.add_cloth_mesh(vertices=[wp.vec3(*p) for p in X0], indices=F.reshape(-1).tolist(), **_cloth_kw)
+_trace('model_cloth_added')
 for a, b in E:
     builder.add_spring(int(a), int(b), cfg['stitch_ke'], cfg['stitch_kd'], 0.0)
 for a, b in E_OFF:                  # held at no stiffness after the stiffness scaling below (KE_OFF)
@@ -994,6 +1005,7 @@ if cfg.get('anchor_ke'):
 # 0.5 ke |x - t|^2 on the vertex (t its start position or "points"), added in the solve by the patched solver
 # (ac9_accumulate_pin_force_and_hessian). Not a spring to a massless target particle (as anchor_ke): the self contact
 # picked that particle up and pushed the pinned vertex off by the contact thickness (REVIEW_fable_pin_side_effect).
+_trace('model_springs_added')
 PIN_HARD = []
 PIN_SOFT = ([], [], [])   # vertex, target (m), N/m
 PIN_OF = []               # per soft-pin spring: its pin's place in PIN_IDS (moving a pin in Live moves its targets)
@@ -1141,6 +1153,7 @@ def _path_arc(P_, a, b, t):
 #  below has n1, n2 = the pieces' winding normals, and closing face to face gives a negative angle (checked
 #  2026-10-01 on a right-angle fold).  -- a person's fold along the seams between two pieces (a collar turned down over
 #  its stand), + = mountain seen from outside as fold_deg; those hinges are kept however sharp the start is
+_trace('model_pins_added')
 N_CLOTH_EDGES = None
 SEAM_REST = None            # rest angle of every seam hinge, in the order added (restored after finalize)
 SEAM_PAIR_H = {}            # "A|B" or "seam:<id>" -> [(oA, oB, k, l)] hinges with a person's fold angle (measured at the end)
@@ -1380,12 +1393,14 @@ if cfg.get('seam_bend'):
     log['seam_bend'] = {'added': len(builder.edge_indices) - _hstar_e0 if HSTAR_ROWS else added, 'active': added, 'skipped_opposite': skipped, 'dropped_degenerate': dropped, 'hstar_rows': len(HSTAR_IDX) if HSTAR_ROWS else None,
                         'pair_hinges': {k_: len(v_) for k_, v_ in SEAM_PAIR_H.items()},
                         'rest_from_drape': len(rest_list), 'rest_deg_p90': round(float(np.degrees(np.percentile(np.abs(rest_list), 90))), 1) if rest_list else 0}
+_trace('model_seams_added')
 body_cfg = builder.default_shape_cfg.copy()
 body_cfg.mu = cfg.get('body_mu', 0.5)
 BODY_KD_LIVE = float(body_cfg.kd)      # the product Live's damping, used before sewn (PRESEWN)
 if FAST_LIVE:
     body_cfg.kd = float(cfg['body_kd'])
 BODY_SHAPE = builder.add_shape_mesh(-1, mesh=newton.Mesh(Bv, Bt), cfg=body_cfg)
+_trace('model_body_added')
 SYM_COLOR_LOG = None
 _tmark('built')
 
@@ -1537,11 +1552,26 @@ _tmark('colored')
 # the first run of a version builds its kernels here and calls nothing back (22-30 s): a session keeps its
 # preparing file moving meanwhile (job_cancel.busy_begin), so the add-on's stuck check does not fire. The statement
 # itself stays as it is: resident_runner finds it by its text.
+# the builder's long lists of rows made arrays once (solver/finalize_arrays.py): finalize converted tri_indices and
+# edge_indices three or four times each, 0.30 of its 0.48 s on a real garment. cfg 'finalize_arrays' false = as before;
+# AC9_FINALIZE_CHECK=1 finalizes again from the lists and stops if a model array differs
+# the lists are kept only for the check: a name kept past finalize is copied for begin by resident_runner (3 s of
+# deepcopy of a million-entry list, the first measurement of this)
+_FA_KEPT = {}
+if cfg.get('finalize_arrays', True) and os.environ.get('AC9_FINALIZE_ARRAYS', '1') != '0':
+    import finalize_arrays as _FA
+    _FA_KEPT = _FA.convert(builder, keep=os.environ.get('AC9_FINALIZE_CHECK') == '1')
 if globals().get('_AC9_BUSY_BEGIN') is not None:
     _AC9_BUSY_BEGIN('finalize')
 model = builder.finalize()
 if globals().get('_AC9_BUSY_END') is not None:
     _AC9_BUSY_END()
+if _FA_KEPT and os.environ.get('AC9_FINALIZE_CHECK') == '1':
+    _fa_diff = _FA.check(builder, _FA_KEPT, model)
+    log['finalize_check'] = {'arrays': sorted(_FA_KEPT), 'differ': _fa_diff}
+    if _fa_diff:
+        raise RuntimeError(f"finalize_arrays: the model differs in {_fa_diff}")
+_FA_KEPT = None                     # the lists are not kept past finalize
 _tmark('finalized')
 if MEMBRANE_BW:
     # aniso_membrane: the shear stiffness rides in tri_materials' drag column (unused by VBD); ku / kv are the
@@ -1634,6 +1664,7 @@ if cfg.get('frozen_pieces') or GHOST_P:
     log_frozen = int(fz.sum())
 else:
     log_frozen = 0
+_trace('fl_pins_done')
 _seam_rests = None
 if cfg.get('seam_bend') and cfg['seam_bend'].get('rest_from_drape'):
     _ra0 = model.edge_rest_angle.numpy(); _seam_rests = _ra0[len(_ra0) - log['seam_bend']['added']:].copy()
@@ -1861,6 +1892,7 @@ if cfg.get('iron'):
 
 # cfg 'fold_ramp' (test option, user 2026-10-07: sew the collar flat, then fold it): the fold-line hinges of the named
 # pieces (fold_deg) start at the angle they have at the stage's start and reach their set angle over frames
+_trace('fl_folds_done')
 FOLD_RAMP = None
 if cfg.get('fold_ramp') and cfg.get('fold_deg'):
     FR_ = cfg['fold_ramp']
@@ -2228,6 +2260,7 @@ def _elastic_at(f_):
 
 
 _elastic_at(0)
+_trace('fl_rest_done')
 if model.spring_count:
     model.spring_rest_length.zero_()           # stitches pull to zero length
 # stitch_rest_mm: a closed seam cannot reach 0 (contact keeps the two layers ~1 mm apart), so a zero-length stitch
@@ -2361,6 +2394,7 @@ if ONE_UNDER is not None and WELD is None:
     _bpo[_mo, 0] *= 2.0
     model.edge_bending_properties.assign(_bpo.astype(np.float32))
     log['one_layer_hinges_x2'] = int(_mo.sum())
+_trace('fl_mi_done')
 log['model'] = {'particles': model.particle_count, 'tris': model.tri_count, 'edges': model.edge_count,
                 'springs': model.spring_count, 'body_tris': len(Bt) // 3}
 
@@ -2375,6 +2409,7 @@ else:
     ring = [set() for _ in range(len(X0))]
     for i, j, k in F:
         ring[i].update((j, k)); ring[j].update((i, k)); ring[k].update((i, j))
+_trace('fl_rings_ready')
 R = int(cfg.get('filter_rings', 0))      # 0: only the stitched vertex; 1: its one-ring too
 vfilter = {}
 R_int = int(cfg.get('internal_filter_rings', R))   # for seams ending on a piece's inside (pockets on panels)
@@ -2422,6 +2457,7 @@ for a, b in E:
 # layer_order with "free_contact": the two layers do not collide with each other at all; the frame-end push (below)
 # is then the only thing between them, a one-sided contact. Pushing a vertex across a layer the contact also sees
 # tangled the cloth (crossings 5 -> 121-233 in three runs, 2026-10-01).
+_trace('fl_vfilter_done')
 efilter = {}
 # cfg 'stitch_edge_filter' (2026-10-18, sew-rethink, experiments/converge_2026-10-18): the stitch filter above takes
 # the vertex-triangle contacts across a stitch out, but the edge-edge contacts of the two sewn edges stayed in: a probe
@@ -2430,6 +2466,7 @@ efilter = {}
 # touching w's set (the same rings as the vertex filter) are taken out too.
 if cfg.get('stitch_edge_filter') and model.edge_count:
     _EIF = model.edge_indices.numpy()[:, 2:].astype(np.int64)
+    _trace('fl_edges_read')
     if _FAST_HOST_MODEL:
         _v2e = _HOST_MESH.edge_rows(_EIF,len(X0))
     else:
@@ -2439,6 +2476,7 @@ if cfg.get('stitch_edge_filter') and model.edge_count:
                 _v2e[_p].append(_e)
             if 0 <= _q < len(X0):
                 _v2e[_q].append(_e)
+    _trace('fl_edge_rows_done')
     for _i, (a, b) in enumerate(E_FILT):
         Rs = (R_int if (interior[a] or interior[b]) else R) if _i < len(E) else _RG
         for u, w in ((int(a), int(b)), (int(b), int(a))):
@@ -2449,6 +2487,7 @@ if cfg.get('stitch_edge_filter') and model.edge_count:
             for e_ in eu:
                 efilter.setdefault(int(e_), set()).update(ew)
     log['stitch_edge_filter'] = {'edge_keys': len(efilter)}
+    _trace('fl_efilter_table_done')
     # The two sewn edges may now pass each other on the seam line (the sewn partners' overlap there is the seam
     # itself, not cloth through cloth): the guard's crossing count leaves out a triangle pair touching u's set and
     # w's set of one stitch (pants crossings 8-14 -> 658-686 and Dress reporting them, 96-100 % of them such pairs,
@@ -2462,6 +2501,7 @@ if cfg.get('stitch_edge_filter') and model.edge_count:
                     SEAM_TRI.setdefault(t_, set()).add((_k, _sd))
 else:
     SEAM_TRI = None
+_trace('fl_efilter_done')
 if cfg.get('layer_order'):
     _loc = (lambda ix: remap[np.asarray(ix, np.int64)]) if SUBSET else (lambda ix: np.asarray(ix, np.int64))
     _EI = model.edge_indices.numpy()[:, 2:] if model.edge_count else np.zeros((0, 2), np.int64)
@@ -2539,6 +2579,8 @@ if BOUND_COUPLING and cfg.get('one_layer_self_contact', _ol_contact_default) and
 if cfg.get('edge_filter_symmetric', True) and cfg.get('self_contact', True) and getattr(solver, 'trimesh_collision_detector', None) is not None:
     import nring_filter as _NRF_sym
     log['edge_filter_symmetric'] = _NRF_sym.symmetrize_edge_filter(solver.trimesh_collision_detector)
+if getattr(getattr(solver, 'trimesh_collision_detector', None), '_ac9_nring_fallback', None):
+    log['nring_gpu_fallback'] = solver.trimesh_collision_detector._ac9_nring_fallback   # made by numpy instead
 log['friction_epsilon'] = float(solver.friction_epsilon)
 # cfg 'fric_anchor' (2026-10-18, sew-rethink; Fable REVIEW_fable_energy_convergence T1): the body friction measures the
 # slip from an anchor kept per particle across substeps (Cundall-Strack) instead of from the substep's start, so a
@@ -3582,7 +3624,7 @@ if (cfg.get('untangle_free') or _through_on) and cfg.get('self_contact', True):
     _ft = model.tri_indices.numpy().astype(np.int64); _fe = model.edge_indices.numpy()[:, 2:4].astype(np.int64)
     _fvp = np.asarray(v_piece[sel], np.int64)
     _fsewn = np.zeros(model.particle_count, bool); _fsewn[np.asarray(E, np.int64).ravel()] = True
-    _fEall = np.unique(np.sort(np.concatenate([_ft[:, [0, 1]], _ft[:, [1, 2]], _ft[:, [2, 0]]]), 1), axis=0)
+    _fEall = _unique_edges(_ft)
     _fE = _fEall[~(_fsewn[_fEall[:, 0]] | _fsewn[_fEall[:, 1]])]
 
     @_kernel
@@ -3968,7 +4010,8 @@ if SEWF is not None:
     _el_names = SEWF.get('eligible')
     _el = None if _el_names is None else np.isin(np.asarray(pat_names, object), list(_el_names))
     PG = {'ps': _PieceSewing(E, _vp_g, len(pat_names), gap_mm=float(SEWF.get('gap_max_mm', 3.0)),
-                             max_frames=int(SEWF.get('max_frames', 600)), eligible=_el),
+                             max_frames=int(SEWF.get('max_frames', 600)), eligible=_el,
+                             start_gap_mm=SEWF.get('start_gap_mm')),
           'np': len(pat_names), 'vp': _vp_all, 'vp_g': _vp_g, 'grav': {}, 'at_start': {}, 'quiet': {},
           'ag': wp.array(np.zeros(model.particle_count, np.float32), dtype=float),
           'last_float': np.ones(len(pat_names), bool), 'ready': np.zeros(len(pat_names), bool),
@@ -5836,11 +5879,14 @@ for f in range(_RESUME_FRAME + 1, frames + 1):
         _stall = (f - 30 in _hist and _hist[f - 30] - _sgm < 0.5 and len(_sg) and
                   float(np.percentile(_sg, 99)) < _lim)
         _hist.pop(f - 31, None)
-        if _rx is None and (_sgm < _lim or _stall or f >= int(SEWF.get('max_frames', 600))):
+        # the first frame says "sewn at the start" below start_gap_mm (5 mm, core/recipe LIVE_SEW_FIRST), later frames
+        # "closed" below gap_max_mm
+        _lim_f = float(SEWF.get('start_gap_mm', _lim)) if f <= _RESUME_FRAME + 1 else _lim
+        if _rx is None and (_sgm < _lim_f or _stall or f >= int(SEWF.get('max_frames', 600))):
             _rx = SEWS['relax_from'] = f
             SEWS['sewn_at_start'] = f <= _RESUME_FRAME + 1
             log.setdefault('sew_first', {'pieces': {}}).update(
-                mode='together', closed_frame=f, gap_mm=round(_sgm, 2), closed=_sgm < _lim, stalled=bool(_stall),
+                mode='together', closed_frame=f, gap_mm=round(_sgm, 2), closed=_sgm < _lim_f, stalled=bool(_stall),
                 sewn_at_start=SEWS['sewn_at_start'])
         if _rx is not None:
             _relax = 0 if SEWS['sewn_at_start'] else int(SEWF.get('relax_frames', 0))
@@ -6198,7 +6244,7 @@ for f in range(_RESUME_FRAME + 1, frames + 1):
         res = res[:f]
         break
     # frame 1 too: the cloth shows as soon as the loop runs, not LIVE_EVERY frames later (writing only, 2026-10-20)
-    if LIVE_EVERY and (f % LIVE_EVERY == 0 or f == frames or f == 1):
+    if LIVE_EVERY and (f % LIVE_EVERY == 0 or f == frames or f == _RESUME_FRAME + 1):
         try:
             _tmp = os.path.join(LIVE_OUT, 'live_tmp.npy')
             _full = (X_full / 1000.0).astype(np.float32).copy()
@@ -6218,6 +6264,20 @@ for f in range(_RESUME_FRAME + 1, frames + 1):
                 _trace('first_live_output', frame=f)
         except OSError:
             pass
+    if os.environ.get('AC9_TEST_STOP_AFTER'):
+        # tests only: a Stop after this many frames of the job, as if the add-on had asked for it. "M,N,...": one
+        # count per job in turn (the last one stays), counted in the file AC9_TEST_STOP_COUNT (the session gives
+        # every job the environment it started with)
+        _ts = [int(v) for v in os.environ['AC9_TEST_STOP_AFTER'].split(',')]
+        _tc = os.environ.get('AC9_TEST_STOP_COUNT')
+        try:
+            _ti = int(open(_tc).read()) if _tc else 0
+        except (OSError, ValueError):
+            _ti = 0
+        if f - _RESUME_FRAME >= _ts[min(_ti, len(_ts) - 1)]:
+            if _tc:
+                open(_tc, 'w').write(str(_ti + 1))
+            open(os.path.join(out, 'stop'), 'w').close()
     if os.path.exists(os.path.join(out, 'stop')):
         _trace('stop_detected', frame=f)
         # tells the add-on the stop was read (stop_control.PendingStop): the frames and checkpoint written from here
@@ -6501,7 +6561,7 @@ if DRIVE:
     # the far side at the stage's end: vertices inside the held pieces (within 10 mm under them), its edges' length
     # against the stage's start
     _qe = np.asarray(res[-1], np.float64)
-    _ede = np.unique(np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1), axis=0)
+    _ede = _unique_edges(F)
     for D_ in DRIVE:
         _sd, _, _, _, _ok, _ = _layer_sides(_qe, D_['far'], DRIVE_HELD[0], DRIVE_HELD[1])
         _fm = np.zeros(len(_qe), bool); _fm[D_['far']] = True

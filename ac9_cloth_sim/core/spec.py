@@ -38,6 +38,9 @@ external tool (MCP) all read and write the same thing.
                                                            # mirror line: A the mirror image of A on its partner)
                                                            # "mirror_id": shared persistent identity of authored
                                                            # counterpart lines within this document's mirror pair
+                                                           # "notches": [{"id", "u", "kind"}] optional (0.8.0,
+                                                           # core/line_notch.py): marks on the line, u its fraction
+                                                           # of the line's length; ids shared with the outline's
          "enabled": bool,
          "frozen": bool,                    # optional: stays put in the simulation (still touched, still sewn)
          "contact": bool,                   # no longer written (the Inactive state was removed, user 2026-11-30):
@@ -131,8 +134,9 @@ external tool (MCP) all read and write the same thing.
                                              # points as edge id + fraction like a seam's (never point ids)
     }
 
-A BOM piece keeps "bom": {"idx", "inst_gid", "family", "arrangement"} (arrangement: the source's arrangement point name, a
-hint for the role, core/roles.py).
+A BOM piece keeps "bom": {"idx", "inst_gid", "family", "arrangement", "ends"} (arrangement: the source's arrangement point
+name, a hint for the role, core/roles.py; ends, only once Rebuild as Curves split an edge: {read-in edge id: [[edge id, t],
+[edge id, t]] its two ends on the outline now, or null when it is gone}, core/bom_to_spec.bom_edge_t).
 
 Explicit BOM seam updates preserve geometry, placement, material settings and manual groups/seams. Only automatic
 groups are reconciled; incompatible pattern references or removal of a seam with settings/references is refused.
@@ -397,6 +401,17 @@ def run_name(key):
     return RUN_NAMES[key]
 
 
+def item_name(n):
+    """The name AC9 Item G<n> starts with, until a person renames it."""
+    return f"Item {n}"
+
+
+def is_item_name(name, n):
+    """Whether G<n> still has the name it started with ("Garment <n>", and "衣服 <n>" in a Japanese Blender, before
+    0.8.0): not renamed by a person."""
+    return name in (item_name(n), f"Garment {n}", f"衣服 {n}")
+
+
 def piece_state(pc):
     """One of PIECE_STATES (three), from the keys a piece keeps: enabled false -> off_all (not meshed, its seams
     dropped); frozen -> freeze (stays put, touched); else active. An old Inactive piece (frozen, contact false) not yet
@@ -551,6 +566,15 @@ def check(spec):
         for n in p.get('notches') or []:
             if n.get('edge') not in ids:
                 out.append(f"{p['name']}: notch {n.get('id')} on no edge {n.get('edge')}")
+        seen = [n.get('id') for n in p.get('notches') or []]
+        for it in p.get('internals') or []:
+            for n in it.get('notches') or []:
+                seen.append(n.get('id'))
+                if it.get('kind') == 'baseline' or not 0.0 <= float(n.get('u', -1)) <= 1.0 or \
+                        n.get('kind', 'slit') not in ('slit', 'v', 't'):
+                    out.append(f"{p['name']}: notch {n.get('id')} on line {it.get('id')} is not a mark")
+        if len(seen) != len(set(seen)):
+            out.append(f"{p['name']}: notch ids are not unique")
     for sm in spec['seams']:
         for k in ('a', 'b'):
             sd = sm[k]

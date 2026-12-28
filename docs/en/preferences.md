@@ -1,6 +1,6 @@
 ---
 title: Add-on settings reference
-sidebar_position: 6.5
+sidebar_position: 6.6
 ---
 
 # Add-on settings reference
@@ -8,6 +8,10 @@ sidebar_position: 6.5
 Use this page to look up a setting or change it for your workflow. First-time users can follow [Before you start](before-start.md) without changing everything here.
 
 Open **Edit > Preferences > Add-ons > AC9 Cloth Sim**. These are mainly settings of the add-on **on this computer**. Garment-specific fabrics and seams are edited in the Work Screen.
+
+Above the settings are two buttons. **AC9 Cloth Sim Docs** opens these docs. **Open AI Notes Folder** opens the `LLM` folder with the files to give your AI when you [ask an AI about using the add-on](before-start.md#ask-ai).
+
+![AC9 Cloth Sim in Preferences: the two buttons at the top, then the settings](img/d_preferences.png)
 
 ## Regular settings
 
@@ -28,6 +32,20 @@ The rows follow the screen order. Defaults refer to a fresh installation; settin
 | <a id="experimental"></a>**Experimental Features** | Shows features still being tried and diagnostic settings | **Off**. Leave it off for the regular tutorial. Enable only when trying those features, following their [specific instructions](features/roles.md) |
 
 Keep Simulate Frames also appears under **AC9 Run > Settings** in the Properties editor. **Both places change the same value.**
+
+## Display Settings {#display-settings}
+
+Use **Display Settings** in the Work Screen sidebar for these per-user settings. They are not stored per garment. See [Appearance](features/appearance.md).
+
+![Display Settings in the N sidebar](img/d_display_panel.png)
+
+| Display setting | Default and purpose |
+|---|---|
+| <a id="display-name-size"></a>Piece Name Size | **13**. Font size for pattern piece names |
+| <a id="display-shadow"></a>Silhouette Strength | **1.0**. Strength of the reference silhouette |
+| <a id="display-shadow-on-pieces"></a>Over Pattern Pieces | **On**. Draw the reference silhouette over pattern pieces |
+| <a id="display-seam-width"></a>3D Seam Line Width | **2.0** px. Width of 3D seam lines |
+| <a id="display-rung-px"></a>3D Seam Cross-Line Spacing | **15.0** px. Use 0 to show every cross-line. Selected seams always show every cross-line |
 
 ## Hotkeys {#hotkeys}
 

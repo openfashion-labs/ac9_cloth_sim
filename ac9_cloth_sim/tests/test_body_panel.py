@@ -116,9 +116,12 @@ class BodyPanel(unittest.TestCase):
 
     def test_body_then_garment(self):
         self.assertEqual(bpy.ops.ac9_cloth_sim.add_avatar(), {'FINISHED'})
-        log, _ms = draw_body(self.C)                 # no garment: the body and Add Avatar, no Detect
+        # no garment: the body and Add Avatar; the guides' rows stay, grayed by their polls (rows by kind,
+        # docs/design/DESIGN_ui_rules_2026-12-17.md §1)
+        log, _ms = draw_body(self.C)
         self.assertIn(('prop', 'body'), log)
-        self.assertNotIn('ac9_cloth_sim.detect_guides', [e[1] for e in log])
+        self.assertIn('ac9_cloth_sim.detect_guides', [e[1] for e in log])
+        self.assertFalse(bpy.ops.ac9_cloth_sim.detect_guides.poll())
         self.assertEqual(bpy.ops.ac9_cloth_sim.new_pattern(name="G"), {'FINISHED'})
         self.assertTrue(store.get(self.C)[0].get('guides'), "guides found when the garment came in")
 
@@ -172,6 +175,7 @@ class BodyPanel(unittest.TestCase):
         store.put(self.C, dict(g1, guides=edited))
         self.assertTrue(GE._remember_on_body(self.C))
         g1_text = store.get(self.C)[0]['name']
+        self.C.scene.ac9_cloth_sim.spec_text = None    # a next pattern (with one there, New adds an AC9 Item)
         bpy.ops.ac9_cloth_sim.new_pattern(name="G2")
         g2 = store.get(self.C)[0]
         self.assertNotEqual(g2['name'], g1_text)
@@ -180,6 +184,7 @@ class BodyPanel(unittest.TestCase):
         # the body moved: its kept guides are world mm of the old place, so they are found again
         body.location.y += 0.1
         self.C.view_layer.update()
+        self.C.scene.ac9_cloth_sim.spec_text = None    # a next pattern (with one there, New adds an AC9 Item)
         bpy.ops.ac9_cloth_sim.new_pattern(name="G3")
         g3 = store.get(self.C)[0]
         self.assertNotEqual(json.dumps(g3['guides'], sort_keys=True), json.dumps(edited, sort_keys=True))
@@ -222,6 +227,33 @@ class BodyPanel(unittest.TestCase):
         height = body.dimensions.z
         self.assertAlmostEqual(hi[1] - lo[1], height, delta=0.02)
         self.assertGreater(hi[0] - lo[0], 1.5 * body.dimensions.x)      # three columns side by side
+
+    def test_a_body_shows_in_the_pattern_view_before_a_piece_is_drawn(self):
+        from ac9_cloth_sim import silhouette as SI, work_screen as WS, pattern_view as PV
+        win = self.C.window_manager.windows[0]
+        area = next(a for a in win.screen.areas if a.type == 'VIEW_3D')
+        rv3d, name = area.spaces.active.region_3d, win.workspace.name
+        was = (rv3d.view_perspective, rv3d.view_rotation.copy(), rv3d.lock_rotation)
+        region = next(r for r in area.regions if r.type == 'WINDOW')
+        try:
+            bpy.ops.ac9_cloth_sim.add_avatar()
+            self.assertIsNone(PV.layout_empty(self.C))
+            rv3d.view_perspective, rv3d.view_rotation, rv3d.lock_rotation = 'ORTHO', (1, 0, 0, 0), True
+            with self.C.temp_override(window=win, area=area, region=region):
+                self.assertFalse(SI.pattern_view(bpy.context))      # any other view from the top: no silhouettes
+                win.workspace.name = WS.NAME
+                self.assertTrue(SI.pattern_view(bpy.context))
+                rv3d.lock_rotation = False                          # the Work Screen's 3D view
+                self.assertFalse(SI.pattern_view(bpy.context))
+            p = self.C.scene.ac9_cloth_sim
+            at = tuple(p.silhouette_position)
+            PV.layout_empty(self.C, create=True)                    # the first piece drawn: they stay
+            self.C.view_layer.update()
+            self.assertEqual(tuple(p.silhouette_position), at)
+            self.assertTrue(PV.layout_matrix(self.C).is_identity)
+        finally:
+            win.workspace.name = name
+            rv3d.view_perspective, rv3d.view_rotation, rv3d.lock_rotation = was
 
     def test_draw_is_quick(self):
         bpy.ops.ac9_cloth_sim.add_avatar()

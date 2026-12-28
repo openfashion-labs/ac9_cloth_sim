@@ -291,6 +291,51 @@ class FoldHand(unittest.TestCase):
         self.assertFalse(any(t and t in hint for t in idle_text + live_text))
         self.assertIn('ac9_iline_elastic', waits)                                # the rest of the tab still draws
 
+    def test_taper_on_every_line(self):
+        """Taper is on every line, grayed where it cannot work (an end can be moved in or out of the piece: a state);
+        its own mark only when the angle is not the reason (user 2026-12-24)."""
+        from ac9_cloth_sim import draft_tool as DT
+
+        class Lay:
+            def __init__(self, out, parent=None):
+                self.out, self.parent, self.enabled = out, parent, True
+
+            def on(self):
+                return self.enabled and (self.parent is None or self.parent.on())
+
+            def __getattr__(self, name):
+                if name == 'panel':
+                    return lambda *a, **k: (Lay(self.out, self), Lay(self.out, self))
+                return lambda *a, **k: Lay(self.out, self)
+
+            def prop(self, _d, name, **_k):
+                self.out.append((name, self))
+
+            def operator(self, idname, **_k):
+                made = Lay(self.out, self)
+                self.out.append((idname, made))
+                return made
+
+        seen = {}
+        for where, y in (('edge', 300), ('inside', 200)):
+            for deg in (0.0, 30.0):
+                sp = S.new_spec('taper')
+                p = rect(sp, 'P', 0)
+                lid = DR.add_internal(sp, p, [[NARROW_X, 0], [NARROW_X, y]])
+                sp['folds'] = [{'piece': p, 'line': lid, 'deg': deg}] if deg else []
+                load(sp)
+                DT.select_internal(bpy.context, p, lid)
+                out = []
+                DT.draw_internal_tab(Lay(out), bpy.context)
+                rows = [r for n, r in out if n == 'ac9_iline_end_taper']
+                self.assertEqual(len(rows), 1, (where, deg))
+                marks = [r for n, r in out if n == 'ac9_cloth_sim.row_info']
+                self.assertTrue(all(m.on() for m in marks))
+                seen[where, deg] = rows[0].on(), [m.note for m in marks]
+        RESULTS['taper_rows'] = {f'{w} {d:g}': v for (w, d), v in seen.items()}
+        self.assertEqual(seen, {('edge', 0.0): (False, ['fold_angle']), ('edge', 30.0): (False, ['line_end']),
+                                ('inside', 0.0): (False, ['fold_angle']), ('inside', 30.0): (True, [])})
+
     def test_raw_side_to_the_other_half(self):
         """A placed object's saved fold keeps a mesh side index: the other half's index is the mirror image's, by
         where the sides lie (not through letters)."""

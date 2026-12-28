@@ -49,8 +49,16 @@ def sources(context):
 def pattern_view(context):
     space = context.space_data
     layout = PV.layout_empty(context)
-    if (not space or space.type != 'VIEW_3D' or layout is None
-            or context.scene.objects.get(layout.name) != layout):
+    if not space or space.type != 'VIEW_3D':
+        return False
+    if layout is None:
+        # nothing drawn yet: the Work Screen says which view is the pattern's, so a body shows in it as soon as it is
+        # set (user 2026-12-25: the first piece had to be drawn without it). Drawn first, the layout is made at the
+        # origin too (layout_matrix), so they stay where they are
+        from . import toolbar as TB
+        if TB._work_view(context) != 'PATTERN':
+            return False
+    elif context.scene.objects.get(layout.name) != layout:
         return False
     rv = space.region_3d
     if not rv or rv.view_perspective != 'ORTHO' or not VV.allows_pattern(context):
@@ -293,13 +301,14 @@ def _image_shader():
         interface.smooth('VEC2', 'uv')
         info = gpu.types.GPUShaderCreateInfo()
         info.push_constant('MAT4', 'mvp')
+        info.push_constant('VEC4', 'ink')
         info.sampler(0, 'FLOAT_2D', 'mask')
         info.vertex_in(0, 'VEC3', 'position')
         info.vertex_in(1, 'VEC2', 'texcoord')
         info.vertex_out(interface)
         info.fragment_out(0, 'VEC4', 'fragColor')
         info.vertex_source('void main(){uv=texcoord;gl_Position=mvp*vec4(position,1.0);}')
-        info.fragment_source('void main(){fragColor=vec4(0.45,0.45,0.45,0.18*texture(mask,uv).r);}')
+        info.fragment_source('void main(){fragColor=vec4(ink.rgb,ink.a*texture(mask,uv).r);}')
         _shader = gpu.shader.create_from_info(info)
     return _shader
 
@@ -322,8 +331,13 @@ def draw():
             pos = _active['pos']
         m = PV.layout_matrix(context)
         shader = _image_shader()
+        from . import display_style as DS
+        trial = DS.enabled(context)
+        light = OV.light_paper(context)
+        ink = ((0.23, 0.30, 0.40, 0.22) if light else (0.45, 0.45, 0.45, 0.18)) if trial else (0.45, 0.45, 0.45, 0.18)
+        ink = (*ink[:3], ink[3] * DS.value(context, 'display_shadow')) if trial else ink
         gpu.state.blend_set('ALPHA')
-        gpu.state.depth_test_set('LESS_EQUAL')
+        gpu.state.depth_test_set('NONE' if trial and DS.value(context, 'display_shadow_on_pieces') else 'LESS_EQUAL')
         gpu.state.depth_mask_set(False)
         for direction, (off, bounds) in shadow.items():
             world = [m @ Vector(v) for v in C.quad(bounds, pos, data['columns'][direction])]
@@ -331,6 +345,7 @@ def draw():
                                      'texcoord': ((0, 0), (1, 0), (1, 1), (0, 1))}, indices=((0, 1, 2), (0, 2, 3)))
             shader.bind()
             shader.uniform_float('mvp', context.region_data.perspective_matrix)
+            shader.uniform_float('ink', ink)
             shader.uniform_sampler('mask', off.texture_color)
             batch.draw(shader)
         stats['error'] = None
@@ -370,7 +385,7 @@ class AC9_OT_SilhouettePosition(bpy.types.Operator):
     def poll(cls, context):
         p = getattr(context.scene, 'ac9_cloth_sim', None)
         if _active is not None:
-            cls.poll_message_set(tx("The silhouettes are being moved"))
+            cls.poll_message_set(tx("Finish moving the silhouettes first"))
             return False
         if not (p and _eye(p) and (p.show_silhouette_avatar or p.show_silhouette_collisions)):
             cls.poll_message_set(tx("Show a silhouette in Overlays first"))
@@ -379,7 +394,7 @@ class AC9_OT_SilhouettePosition(bpy.types.Operator):
             cls.poll_message_set(tx("Use the pattern view to move silhouettes"))
             return False
         if not any(sources(context)):
-            cls.poll_message_set(tx("No avatar or collision to show as a silhouette"))
+            cls.poll_message_set(tx("Choose the body or add a collision object first"))
             return False
         return True
 

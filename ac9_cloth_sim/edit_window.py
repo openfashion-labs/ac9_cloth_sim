@@ -19,7 +19,7 @@ from gpu_extras.batch import batch_for_shader
 from . import units as U
 from .core.edit_text import Text, number
 from .core.unit_expression import length
-from .i18n import tx
+from .i18n import tx, wrap
 
 
 def hit(rect, x, y):
@@ -38,8 +38,9 @@ def canvas(area, region=None):
     left, bottom, right, top = 0, 0, region.width, region.height
     for r in area.regions:
         if r.width <= 1 or r.height <= 1: continue
-        if r.type == 'TOOLS': left = max(left, r.x+r.width-region.x)
-        elif r.type == 'UI': right = min(right, r.x-region.x)
+        # a toolbar flipped to the right side (the Work Screen's 3D view) bounds the right, as the sidebar does
+        if r.type == 'TOOLS' and getattr(r, 'alignment', 'LEFT') != 'RIGHT': left = max(left, r.x+r.width-region.x)
+        elif r.type in ('TOOLS', 'UI'): right = min(right, r.x-region.x)
         elif r.type in ('HEADER', 'TOOL_HEADER'):
             if r.y > region.y+region.height/2: top = min(top, r.y-region.y)
             else: bottom = max(bottom, r.y+r.height-region.y)
@@ -49,11 +50,19 @@ def canvas(area, region=None):
 
 
 class Layout:
-    """The small subset used by the three operators' existing draw_fields."""
+    """The small subset used by operators' existing draw_fields."""
     def __init__(self, items=None, parent=None):
         self.items = [] if items is None else items
         self.parent = parent
         self.enabled = True
+        self.notes = None
+
+    def details(self):
+        if self.parent is not None:
+            return self.parent.details()
+        if self.notes is None:
+            self.notes = Layout()
+        return self.notes
 
     def column(self, **kwargs): return Layout(self.items, self)
     def row(self, **kwargs): return Layout(self.items, self)
@@ -104,6 +113,9 @@ class Field:
                 factor, symbol = U.unit(context)
                 return f'{value*1000/factor:.12g} {symbol}'
             return U.fmt(context, value*1000)
+        decimals = getattr(self.owner, 'parameter_decimals', None)
+        if decimals is not None and not editing:
+            return f'{value:.{decimals}f}'.rstrip('0').rstrip('.') or '0'
         return f'{value:.12g}'
 
     def parse(self, context, expression):
@@ -120,10 +132,15 @@ class Field:
 
     def step(self, context):
         if self.prop.type=='INT':return 1
+        if self.prop.unit == 'NONE' and hasattr(self.owner, 'parameter_number_step'):
+            return self.owner.parameter_number_step
         return .0000254 if context.scene.unit_settings.system=='IMPERIAL' else .001
 
 
 class Window:
+    notes = None
+    note_rows = ()
+
     def __init__(self, context, op):
         self.window, self.area = context.window, context.area
         self.region = op._parameter_region
@@ -134,6 +151,7 @@ class Window:
         self.error = ''
         self.changed = False
         self.scroll = 0
+        self.note_scroll = 0
         self.drag = self.selecting = None
         self.position = None
         self.bounds = (0, 0, 0, 0)
@@ -181,6 +199,10 @@ class Window:
         layout = Layout()
         self.op.draw_fields(context, layout)
         self.items, self.key = layout.items, key
+        notes = None if layout.notes is None else [(i[2], i[3]) for i in layout.notes.items]
+        if notes != self.notes:
+            self.note_scroll = 0
+        self.notes = notes
         self.blocked = any(i[0]=='LABEL' and i[3]=='ERROR' for i in self.items)
 
     def field(self, key):
@@ -198,7 +220,9 @@ class Window:
         try:
             field.set(field.parse(context, self.edit.text))
         except (ValueError, TypeError, SyntaxError, ZeroDivisionError, OverflowError):
-            self.error = tx('Invalid value'); return False
+            self.error = tx('Invalid value')
+            self.note_scroll = 0
+            return False
         self.edit = self.edit_key = None
         self.error = ''; self.changed = True
         return True
@@ -243,22 +267,30 @@ class Window:
                 h=max(v['h'] for v in group)
                 for v in group:v['h']=h
         height=sum(v['h'] for v in rows if v['kind']!='ENUM' or v['column']==0)
-        if self.error:
+        if self.error and self.notes is None:
             lines = self._wrap(self.error, self.width-2*pad)
             h = (len(lines)*17+8)*s
             rows.append(dict(kind='ERROR', field=None, extra=None, lines=lines, enabled=True, h=h)); height += h
         head, foot = 43*s, 36*s
-        self.height = max(1, min(height+head+foot+pad, max(160*s,t-b-130*s),t-b-12*s))
+        note_height = 60*s if self.notes is not None else 0
+        # Leave room for the first controls before setting aside space for details.
+        min_controls = min(height, 4*self.line)
+        height_limit = max(160*s, t-b-130*s, head+foot+min_controls+note_height)
+        self.height = max(1, min(height+head+foot+pad+note_height, height_limit, t-b-12*s))
         if self.position is None:
             # The title can be dragged. Initial placement stays inside this viewport.
-            self.position = (r-self.width-42*s, t-115*s)
+            self.position = (r-self.width-42*s, t-getattr(self.op, 'parameter_top_margin', 115)*s)
         x, top = self.position
         x = min(max(x, l+4*s), max(l+4*s, r-self.width-4*s))
         top = min(max(top, b+self.height+4*s), t-4*s)
         self.position = x, top
         y = top-self.height
         self.bounds = (x, y, self.width, self.height)
-        self.body = (x+pad, y+foot, self.width-2*pad, max(0, self.height-head-foot))
+        inner_height = max(0, self.height-head-foot)
+        # In a short view retain one readable line below a scrollable controls area.
+        note_min = min(24*s, max(0, inner_height-self.line))
+        note_height = min(note_height, max(note_min, inner_height-min_controls))
+        self.body = (x+pad, y+foot+note_height, self.width-2*pad, inner_height-note_height)
         self.scroll = max(0, min(self.scroll, max(0, height-self.body[3])))
         cy = top-head+self.scroll
         for row in rows:
@@ -269,6 +301,28 @@ class Window:
         self.title = (x, top-head, self.width, head)
         self.cancel = (x+self.width/2+3*s, y+8*s, self.width/2-13*s, 20*s)
         self.apply = (x+10*s, y+8*s, self.width/2-13*s, 20*s)
+        if self.notes is not None:
+            self.note_body = (x+pad, y+foot, self.width-2*pad, note_height)
+            self._place_notes()
+
+    def _place_notes(self):
+        x, y, width, height = self.note_body
+        s = self.scale
+        notes = ([(self.error, 'ERROR')] if self.error else []) + self.notes
+        measure = lambda text: blf.dimensions(self.font, text)[0]
+        text_width = width-8*s
+        lines = [(line, icon) for value, icon in notes for paragraph in value.splitlines()
+                 for wrapped in wrap(paragraph, text_width, measure) for line in self._wrap(wrapped, text_width)]
+        line_height = 17*s
+        content_height = len(lines)*line_height+7*s
+        overflow = max(0, content_height-height)
+        self.note_scroll = max(0, min(self.note_scroll, overflow))
+        top = y+height+self.note_scroll
+        self.note_rows = [(line, icon, top-(i+1)*line_height) for i, (line, icon) in enumerate(lines)]
+        self.note_scrollbar = None
+        if overflow and height > 0:
+            thumb = min(height, max(8*s, height*height/content_height))
+            self.note_scrollbar = (x+width-3*s, y+height-thumb-(height-thumb)*self.note_scroll/overflow, 2*s, thumb)
 
     def _colors(self, context):
         ui = context.preferences.themes[0].user_interface
@@ -324,6 +378,16 @@ class Window:
         x,y,w,h=row['rect']
         return x,y+self.scale,w,h-2*self.scale
 
+    def stepper_buttons(self, row):
+        x, y, width, height = self.value_rect(row)
+        size = 22 * self.scale
+        return ((-1, '−', (x + width - 2 * size, y, size, height)),
+                (1, '+', (x + width - size, y, size, height)))
+
+    @staticmethod
+    def uses_stepper(field):
+        return field.name in getattr(field.owner, 'parameter_steppers', ())
+
     def draw(self):
         if self.closed: return
         context = bpy.context
@@ -367,7 +431,14 @@ class Window:
                     color=c['field_text_sel'] if editing else c['field_text']
                     if not row['enabled']:color=tuple((a+b)/2 for a,b in zip(color,c['field']))
                     if not editing:self.text(rx+6*s,ry+rh-16*s,f.label,color,intersect((rx+4*s,ry,rw*.5-8*s,rh),self.body))
-                    a,b,vw,vh=vr; clip=intersect((a+4*s,b,vw-8*s,vh),self.body)
+                    a,b,vw,vh=vr
+                    if self.uses_stepper(f):
+                        for delta, sign, rect in self.stepper_buttons(row):
+                            bx, by, bw, bh = rect
+                            self.box((bx+s, by+s, bw-2*s, bh-2*s),c['button'],self.body,radius=3*s)
+                            self.text(bx+(bw-blf.dimensions(self.font,sign)[0])/2,by+5*s,sign,color,self.body)
+                        vw -= 44*s
+                    clip=intersect((a+4*s,b,vw-8*s,vh),self.body)
                     if editing:
                         caret=blf.dimensions(self.font,self.edit.text[:self.edit.cursor])[0]
                         self.text_offset=max(0,min(self.text_offset,caret))
@@ -380,6 +451,14 @@ class Window:
                     else:
                         value=f.display(context);tw=blf.dimensions(self.font,value)[0]
                         self.text(max(a+vw*.5,a+vw-7*s-tw),b+5*s,value,color,intersect((a+vw*.5,b,vw*.5-4*s,vh),self.body))
+            if self.note_rows:
+                nx, ny, nw, nh = self.note_body
+                self.box((nx, ny+nh-s, nw, s), c['outline'])
+                for line, icon, baseline in self.note_rows:
+                    color = (1,.4,.3,1) if icon == 'ERROR' else c['text']
+                    self.text(nx, baseline, line, color, self.note_body)
+                if self.note_scrollbar is not None:
+                    self.box(self.note_scrollbar, c['button'], self.note_body)
             for rect,label in ((self.apply,tx('Apply')),(self.cancel,tx('Cancel'))):
                 active=rect==self.apply and not self.blocked
                 self.box(rect,c['selected'] if active else c['button'],radius=3*s)
@@ -407,6 +486,9 @@ class Window:
             if event.type=='LEFTMOUSE' and event.value=='PRESS':self.commit(context)
             return None
         if event.type in ('MIDDLEMOUSE','WHEELUPMOUSE','WHEELDOWNMOUSE'):
+            if event.type != 'MIDDLEMOUSE' and self.notes is not None and hit(self.note_body,x,y):
+                self.note_scroll += self.line*(1 if event.type=='WHEELDOWNMOUSE' else -1)
+                return 'EDIT'
             if event.type!='MIDDLEMOUSE' and hit(self.body,x,y):
                 self.scroll+=self.line*(1 if event.type=='WHEELDOWNMOUSE' else -1);return 'EDIT'
             self.commit(context);return None
@@ -443,6 +525,14 @@ class Window:
             if hit(self.apply,x,y):return 'APPLY' if self.commit(context) else 'EDIT'
             if row and row['enabled'] and row['kind'] in ('FIELD','ENUM'):
                 field=row['field']
+                if self.uses_stepper(field):
+                    delta = next((d for d, _, rect in self.stepper_buttons(row) if hit(rect,x,y)), 0)
+                    if delta:
+                        if self.commit(context):
+                            value = max(field.prop.hard_min, min(field.prop.hard_max, field.get()+delta))
+                            field.set(value)
+                            self.changed = True
+                        return 'EDIT'
                 if self.edit is not None and field.key==self.edit_key:
                     if event.value=='DOUBLE_CLICK':self.begin(context,field);return 'EDIT'
                     self.edit.cursor=self._caret(row,x)
@@ -451,6 +541,7 @@ class Window:
                 if not self.commit(context):return 'EDIT'
                 if row['kind']=='ENUM':field.set(row['extra'][0]);self.changed=True
                 elif field.prop.type=='BOOLEAN':field.set(not field.get());self.changed=True
+                elif self.uses_stepper(field):self.begin(context,field)
                 else:self.drag=('VALUE',(field,event.mouse_x,field.get()))
                 return 'EDIT'
             self.commit(context)

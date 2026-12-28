@@ -151,6 +151,63 @@ class JobArchive(unittest.TestCase):
         self.assertTrue(other.filepath.endswith(os.path.join('another_job','drape.pc2')))    # another run's: kept
         self.assertEqual(self.cleaned,[self.obj])
 
+    # an edit carried to 3D (draft_tool.carry_to_3d): written whole on the main thread in the fast recovery root,
+    # never beside the .blend (on a slow disk one makedirs there held the screen 3.5-17 s), then sealed and copied
+    # beside the .blend on the archive's thread as a run's result is
+
+    def written(self):
+        with patch.object(self.J.tempfile,'gettempdir',return_value=str(self.root/'tmp')):
+            d=self.J.written_dir(self.context,'_edit')
+        for name in W.REQUIRED:(Path(d)/name).write_text('{}')
+        (Path(d)/'s1').mkdir();(Path(d)/'s1'/'frames.npy').write_bytes(b'carried-shape')
+        return d
+
+    def test_written_result_is_made_in_the_recovery_root_not_beside_the_blend(self):
+        d=self.written()
+        self.assertEqual(Path(d).parent,(self.root/'tmp'/'AC9_ClothSim_recovery'/'AC9_ClothSim_jobs').resolve())
+        self.assertTrue(Path(d).name.endswith('_edit'))
+        with patch.object(self.J.tempfile,'gettempdir',return_value=str(self.root/'tmp')):
+            self.assertNotEqual(self.J.written_dir(self.context,'_edit'),d)     # never the same folder twice
+
+    def test_written_result_is_sealed_pointed_at_and_copied_beside_the_saved_blend(self):
+        d=self.written()
+        self.J.finish_written(self.context,self.obj,d)
+        generation=self.obj['ac9_job_generation']
+        self.assertEqual(self.obj['ac9_job'],d)
+        self.assertEqual(self.obj['ac9_job_recovery'],str(Path(d).resolve()))
+        self.assertTrue(W.saved_generation(d,generation))                       # sealed with its own receipt
+        source,target=self.J._WRITER.requests[-1]
+        self.assertEqual(Path(target),self.root/'saved'/'AC9_ClothSim_jobs'/Path(d).name)
+        self.assertFalse(Path(target).exists())                                 # not on the main thread
+        W.archive_finished(source,target)
+        self.J._WRITER.results.put(dict(source=source,target=target,error=None));self.J.collect()
+        self.assertEqual(self.obj['ac9_job'],target)
+        self.assertTrue(W.saved_generation(target,generation))
+
+    def test_written_result_of_an_unsaved_blend_stays_in_the_recovery_root(self):
+        self.fake.data.filepath=''
+        d=self.written()
+        self.J.finish_written(self.context,self.obj,d)
+        self.assertEqual(self.obj['ac9_job'],d)
+        self.assertEqual(self.J._WRITER.requests,[])
+
+    def test_written_result_saved_before_its_copy_is_copied_again_on_reopen(self):
+        d=self.written()
+        self.J.finish_written(self.context,self.obj,d)
+        saved=dict(self.obj);target=self.J._WRITER.requests[-1][1]
+        self.obj.clear();self.obj.update(saved)
+        self.J._WRITER=Writer();self.J.resume(self.context)
+        self.assertEqual(self.obj['ac9_job'],d)
+        self.assertEqual(self.J._WRITER.requests,[(str(Path(d).resolve()),target)])
+
+    def test_a_folder_another_process_reads_is_busy_until_released(self):
+        # Build Ahead's preparation reads the result it goes on from: the clean-up after its copy must not delete it
+        owner=object();folder=str(self.root/'durable'/'AC9_ClothSim_jobs'/'read_now')
+        self.J.hold_reader(owner,folder)
+        self.assertIn(folder,self.J.busy_paths())
+        self.J.release_reader(owner)
+        self.assertNotIn(folder,self.J.busy_paths())
+
     def test_new_job_is_not_replaced_by_old_notification(self):
         self.finish();self.obj['ac9_job']='next-job';self.publish();self.J.collect()
         self.assertEqual(self.obj['ac9_job'],'next-job')

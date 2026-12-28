@@ -29,7 +29,8 @@ class SewingVisibility(unittest.TestCase):
         self.p=Props(show_overlays_pattern=True,show_overlay=True,show_pattern_seams_always=False,
                   show_lengths=False,show_names=False,show_guides=False,show_internal_3d=False)
         self.ctx=NS(scene=NS(ac9_cloth_sim=self.p),region=NS(width=500,height=500),space_data=None,window=None,
-                    region_data=NS(view_matrix=np.eye(4),is_perspective=False))
+                    preferences=bpy.context.preferences,
+                    region_data=NS(view_matrix=np.eye(4),perspective_matrix=np.eye(4),is_perspective=False))
         self.g=dict(pos=[],col=[],apos=[],guides=[],placed=[],join=[],fills={})
         def bind(obj,key,value):self.stack.enter_context(patch.object(obj,key,value))
         bind(O,'bpy',NS(context=self.ctx))
@@ -58,6 +59,17 @@ class SewingVisibility(unittest.TestCase):
              patch.object(O.VV,'allows_world',return_value=not pattern), \
              patch.object(O.VV,'pattern_names',return_value=frozenset({'P'}) if pattern else frozenset()):
             O._draw_view();O._draw_px()
+    def test_direction_marks_follow_the_same_gates_as_the_working_seam(self):
+        self.g['decor']=[(0.,0.,0.),(.1,0.,0.)];self.g['dcol']=[(1.,1.,1.,1.)]*2
+        for tool in ('EDIT_SEAMS','ADD_SEAM','ADD_SEAM_MN','EDIT_PATTERN'):
+            for master in (False,True):
+                for seams in (False,True):
+                    for always in (False,True):
+                        self.p.show_overlays,self.p.show_overlay,self.p.show_pattern_seams_always=master,seams,always
+                        self.draw(tool,True)
+                        self.assertEqual('decor' in self.draws,'pos' in self.draws,(tool,master,seams,always))
+        self.draw('EDIT_SEAMS',False);self.assertNotIn('decor',self.draws)
+
     def test_edit_and_both_add_tools_keep_working_lines_and_AB_in_all_switch_states(self):
         for tool in ('EDIT_SEAMS','ADD_SEAM','ADD_SEAM_MN'):
             for master in (False,True):

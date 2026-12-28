@@ -51,6 +51,39 @@ class MaterialFrames(unittest.TestCase):
                                    D.piece(old, 'B')['edges'][0]['pts'], atol=1e-9)
         np.testing.assert_array_equal(pat2['V0'], pat['V0'])
 
+    def test_unchanged_gives_what_the_three_steps_give(self):
+        # one remembered answer for (mapping, whole-piece move) instead of correspondence -> map_piece ->
+        # legacy_translation on every press, twice: the same values on a piece kept, moved, turned, edited, legacy
+        from importlib import import_module
+        mf = import_module(PACKAGE + '.core.material_frame')
+        def by_steps(old, new):
+            mapping = mf.correspondence(old, new)
+            return mapping, mf.legacy_translation(old, mf.map_piece(new, mapping) if mapping is not None else new)
+        base, *_ = fixture()
+        D.add_polygon(base, [(50, 0), (80, 0), (80, 20), (50, 20)], name='B')
+        base = S.loads(S.dumps(base))
+        cases = {'kept': S.loads(S.dumps(base))}
+        moved = S.loads(S.dumps(base)); D.move_piece(moved, 'B', shift=(20.0, -5.0)); cases['moved'] = moved
+        turned = S.loads(S.dumps(base)); D.move_piece(turned, 'B', deg=90, shift=(10.0, 0.0)); cases['turned'] = turned
+        edited = S.loads(S.dumps(base)); D.piece(edited, 'B')['edges'][0]['pts'][0][0] -= 5; cases['edited'] = edited
+        legacy = copy.deepcopy(base)
+        for e in D.piece(legacy, 'B')['edges']:
+            e['pts'] = (np.asarray(e['pts']) + [3.5, -2.0]).tolist()
+        cases['legacy'] = legacy
+        for name, new in cases.items():
+            for piece in ('A', 'B'):
+                old_pc, new_pc = D.piece(base, piece), D.piece(new, piece)
+                for _ in range(2):                      # the second time from what is remembered
+                    want, got = by_steps(old_pc, new_pc), mf.unchanged(old_pc, new_pc)
+                    for w, g in zip(want, got):
+                        if w is None or g is None:
+                            self.assertIs(w, g, (name, piece))
+                        elif isinstance(w, tuple):
+                            for a, b in zip(w, g):
+                                np.testing.assert_allclose(a, b, atol=0, err_msg=f'{name} {piece}')
+                        else:
+                            np.testing.assert_allclose(w, g, atol=0, err_msg=f'{name} {piece}')
+
     def test_cut_ownership_uses_the_nearest_published_region_after_reopen(self):
         from importlib import import_module
         mf = import_module(PACKAGE + '.core.material_frame')
@@ -70,6 +103,39 @@ class MaterialFrames(unittest.TestCase):
         second['pieces'].append(dict(copy.deepcopy(D.piece(second, 'C')), name='Copy'))
         self.assertNotIn('Copy', mf.split_sources(second, {'A': None}))
 
+    def test_references_read_blocks_and_ragged_lists_as_point_by_point(self):
+        # a plain list of points is read as one block (2026-12-22); a ragged one (an internal line's ctrl mixes None
+        # and handle pairs, core/iline.py) still point by point, and the move found is the same either way
+        mf = __import__(PACKAGE + '.core.material_frame', fromlist=['material_frame'])
+        old = {'name': 'A', 'edges': [{'id': 'E1', 'pts': [[0.0, 0.0], [30.0, 0.0], [30.0, 20.0]]}],
+               'internals': [{'id': 'L1', 'pts': [[5.0, 5.0], [10.0, 8.0], [15.0, 5.0]],
+                              'ctrl': [None, [[6.0, 7.0], [9.0, 9.0]]]}]}
+        new = copy.deepcopy(old)
+        for item in new['edges'] + new['internals']:
+            item['pts'] = [[x + 3.0, y - 2.0] for x, y in item['pts']]
+        new['internals'][0]['ctrl'][1] = [[x + 3.0, y - 2.0] for x, y in new['internals'][0]['ctrl'][1]]
+        np.testing.assert_array_equal(mf.legacy_translation(old, new), [3.0, -2.0])
+        new['internals'][0]['ctrl'][1][0][0] += 0.5                    # one handle moved: not a whole-piece move
+        self.assertIsNone(mf.legacy_translation(old, new))
+
+    def test_kept_answers_belong_to_their_thread(self):
+        # the carry worked out ahead runs in a thread beside the press's carry: neither may leave the other's
+        # remembered answers on after it ends
+        import threading
+        mf = __import__(PACKAGE + '.core.material_frame', fromlist=['material_frame'])
+        inside, outside = threading.Event(), threading.Event()
+        def other():
+            with mf.kept_answers():
+                inside.set(); outside.wait(5)
+        t = threading.Thread(target=other); t.start(); inside.wait(5)
+        with mf.kept_answers():
+            pass
+        outside.set(); t.join(5)
+        self.assertIsNone(mf._kept())
+        with mf.kept_answers():
+            self.assertEqual(mf._kept(), {})
+        self.assertIsNone(mf._kept())
+
     def test_legacy_translation_is_proven_by_all_material_references(self):
         s, p, idx, x, tris = fixture()
         n = copy.deepcopy(s)
@@ -81,6 +147,27 @@ class MaterialFrames(unittest.TestCase):
         nt = [np.array([[0, 1, 5], [1, 2, 5], [2, 3, 5], [3, 0, 5]])]
         result, _ = TR.carry(s, n, p, idx, x, q, nt)
         np.testing.assert_allclose(result['A'][[0, 1, 2, 3, 5]], x, atol=1e-6)
+
+    def test_a_carry_leaves_the_callers_specs_as_they_were(self):
+        # normalized_target shares the caller's lines (no deep copy, 2026-12-22): nothing in a carry may write them
+        s, p, idx, x, tris = fixture()
+        D.add_polygon(s, [(50, 0), (80, 0), (80, 20), (50, 20)], name='B')
+        s = json.loads(json.dumps(s))
+        n = copy.deepcopy(s)
+        D.move_piece(n, 'B', shift=(20.0, 0.0))
+        e = D.piece(n, 'A')['edges'][0]
+        e['pts'] = [e['pts'][0], [15.0, -3.0], e['pts'][-1]]          # a shape edit on A, a move of B
+        n = json.loads(json.dumps(n))
+        before = (json.dumps(s, sort_keys=True), json.dumps(n, sort_keys=True))
+        v = np.vstack([p['V0'], [[50, 0], [80, 0], [80, 20], [50, 20], [65, 10]]])
+        t = np.vstack([tris[0], tris[0] + 5])
+        p2 = {'names': np.array(['A', 'B']), 'V0': p['V0'], 'V1': v[5:], 'nb': np.array([4, 4])}
+        idx2 = {'flat': v, 'F': t, 'fp': np.r_[np.zeros(4, int), np.ones(4, int)], 'offs': np.array([0, 5])}
+        x2 = np.c_[v, np.full(len(v), 100.0)]
+        q = dict(p2, V1=v[5:] + [20.0, 0.0])
+        out, rep = TR.carry(s, n, p2, idx2, x2, q, [tris[0], tris[0]])
+        self.assertEqual(sorted(out), ['A', 'B'])
+        self.assertEqual((json.dumps(s, sort_keys=True), json.dumps(n, sort_keys=True)), before)
 
     def test_global_move_persists_across_save_and_remesh(self):
         s, p, idx, x, tris = fixture()
@@ -143,8 +230,25 @@ class MaterialFrames(unittest.TestCase):
         nt = [np.array([[0, 1, 5], [1, 2, 5], [2, 3, 5], [3, 0, 5]])]
         real = TR.bind
         with patch.object(TR, 'bind', side_effect=lambda *args: real(*args) + [20, 0, 0]):
-            with self.assertRaisesRegex(ValueError, 'material points'):
+            with self.assertRaisesRegex(ValueError, 'internal check stopped the 3D update'):
                 TR.carry(s, n, p, idx, x, q, nt)
+
+    def test_a_piece_carried_along_whole_passes_and_a_bent_one_does_not(self):
+        # a cuff carried along with the hem let down (followers) moves whole: the check fits it first, as it
+        # stopped every cuffed hem let down (20 mm off, DECISIONS cloth-sim-carry-followers-always-2026-12-22)
+        MF = __import__(PACKAGE + '.core.material_frame', fromlist=['material_frame'])
+        v = np.array([[0, 0], [30, 0], [30, 20], [0, 20], [15, 10]], float)
+        x = np.c_[v, [100, 100, 100, 100, 105]]
+        c, s_ = np.cos(0.4), np.sin(0.4)
+        R = np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1]])
+        moved = x @ R.T + [0, -100, 20]
+        self.assertGreater(MF.landmarks(v, x, v, moved)['max_mm'], 50)
+        self.assertLess(MF.landmarks(v, x, v, moved, rigid=True)['max_mm'], 1e-6)
+        bent = moved.copy()
+        bent[4, 2] += 3.0
+        self.assertGreater(MF.landmarks(v, x, v, bent, rigid=True)['max_mm'], 1.0)
+        # too few shared points to fit a motion to: nothing compared, not a stop
+        self.assertEqual(MF.landmarks(v[:2], x[:2], v[:2], moved[:2], rigid=True)['count'], 0)
 
     def test_rotated_twins_record_opposite_layout_directions(self):
         s, *_ = fixture()

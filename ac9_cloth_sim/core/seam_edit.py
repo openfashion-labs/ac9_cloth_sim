@@ -154,7 +154,7 @@ def color(sm):
     """A seam's color from its group (or its id): stays the same when other seams are added or deleted."""
     key = group_of(sm) or sm['id']
     h = (zlib.crc32(key.encode('utf-8')) % 1000) / 1000.0
-    r, g, b = colorsys.hsv_to_rgb(h, 0.65, 0.95)
+    r, g, b = colorsys.hsv_to_rgb(h, 0.53, 0.81)
     return (r, g, b, 1.0)
 
 

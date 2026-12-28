@@ -9,6 +9,56 @@ from ac9_cloth_sim.core import spec as S,draft as D,iline as IL,boundary_connect
 
 
 class VertexPicker(unittest.TestCase):
+    def test_the_tool_tab_opens_the_choice_over_the_pattern_view(self):
+        # user 2026-12-25: grayed in the Properties editor, the right-click ran
+        from ac9_cloth_sim import store as ST,pattern_view as PV
+        ctx=bpy.context;old_text=ST.text(ctx);old_spec=ST.get(ctx)[0]
+        view=next(a for a in ctx.screen.areas if a.type=='VIEW_3D');region=next(r for r in view.regions if r.type=='WINDOW')
+        props=next(a for a in ctx.screen.areas if a.type=='PROPERTIES')
+        op=VP.AC9_OT_SimSeparateVertex
+        try:
+            ST.new_text(ctx,self.sp['name']);ST.write(ctx,copy.deepcopy(self.sp),keep=True);PV.rebuild(ctx,*ST.get(ctx))
+            seen=[];began=lambda context:seen.append((context.area,context.region)) or {'FINISHED'}
+            with patch.object(T.TB,'tool_policy',return_value={'domain':'element'}),ctx.temp_override(area=props,region=props.regions[-1]):
+                self.assertTrue(op.poll(bpy.context))
+                fake=NS(_begin=began,report=Mock(),as_pointer=lambda:0)
+                with patch.object(T,'_pattern_area',return_value=(view,region)):
+                    self.assertEqual(op.invoke(fake,bpy.context,NS()),{'FINISHED'})
+                self.assertEqual(seen,[(view,region)])
+                with patch.object(T,'_pattern_area',return_value=None):
+                    self.assertEqual(op.invoke(fake,bpy.context,NS()),{'CANCELLED'})
+                fake.report.assert_called_once()
+            with patch.object(T.TB,'tool_policy',return_value={'domain':'piece'}),ctx.temp_override(area=props,region=props.regions[-1]):
+                self.assertFalse(op.poll(bpy.context))
+        finally:
+            for obj in list(PV.piece_objects().values()):bpy.data.objects.remove(obj,do_unlink=True)
+            ctx.scene.ac9_cloth_sim.spec_text=old_text;ST.invalidate()
+            if old_spec is not None:PV.rebuild(ctx,*ST.get(ctx))
+    def test_a_dragged_notch_is_drawn_where_it_goes(self):
+        # user 2026-12-25: the mark stayed where it was until the release
+        from ac9_cloth_sim import store as ST,pattern_view as PV,walk_ui as WU
+        ctx=bpy.context;old_text=ST.text(ctx);old_spec=ST.get(ctx)[0]
+        view=next(a for a in ctx.screen.areas if a.type=='VIEW_3D');region=next(r for r in view.regions if r.type=='WINDOW')
+        sp=copy.deepcopy(self.sp);nid=D.add_notch(sp,'P','E1',.25,twins=False)['P'];before=T._state['drag']
+        try:
+            ST.new_text(ctx,sp['name']);ST.write(ctx,sp,keep=True);PV.rebuild(ctx,*ST.get(ctx))
+            with ctx.temp_override(area=view,region=region):
+                c=bpy.context;spec,outlines=ST.get(c);T._state['drag']=None;WU.invalidate()
+                start=list(WU._build(c,spec,outlines)['ticks'])
+                preview=T.light_copy(spec,{'P'});D.move_notch(preview,'P',nid,'E1',.75)
+                want=S.Outline(D.piece(preview,'P'));want=want.at(want.s_of('E1',.75))*PV.MM
+                T._state['drag']=dict(spec=spec,preview=preview,names=['P'],grab=('notch','P',nid),area=view.as_pointer(),bad=[])
+                moved=list(WU._build(c,spec,outlines)['ticks'])
+                M=np.array(PV.layout_matrix(c))
+                np.testing.assert_allclose(moved[0],(np.array([*want,0,1])@M.T)[:3],atol=1e-6)
+                self.assertGreater(np.linalg.norm(np.subtract(moved[0],start[0])),.01)
+                T._state['drag']=None                       # canceled: back where it was
+                self.assertEqual(list(WU._build(c,spec,outlines)['ticks']),start)
+        finally:
+            T._state['drag']=before;WU.invalidate()
+            for obj in list(PV.piece_objects().values()):bpy.data.objects.remove(obj,do_unlink=True)
+            ctx.scene.ac9_cloth_sim.spec_text=old_text;ST.invalidate()
+            if old_spec is not None:PV.rebuild(ctx,*ST.get(ctx))
     def test_internal_only_overlap_has_no_outline_separation_menu(self):
         pc=D.piece(self.sp,'P')
         for lid in self.ls:D.internal(pc,lid).update(pts=[[80,80],[150,140]],vertex_groups={'0':'legacy'})

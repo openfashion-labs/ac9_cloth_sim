@@ -17,9 +17,13 @@ import bpy
 NORMAL, GUIDE_EDIT = 'NORMAL', 'GUIDE_EDIT'
 
 # what a tool's key does in the 3D view (not the pattern view) while editing guides:
-PICK = 'PICK'            # a guide near the click is picked; else Blender's own select (the other objects cannot be
-#                          picked, guide_edit._lock_others)
-PICK_RUN = 'PICK_RUN'    # a guide near the click is picked; else the tool as usual (Measure, 3D Placement)
+PICK = 'PICK'            # the guide clicked is picked, by a line or anywhere on its shape; a click on none unpicks
+#                          (user 2026-12-24) but on or beside the gizmo the one picked stays, then Blender's own (the other objects cannot be picked,
+#                          guide_edit._lock_others)
+PICK_RUN = 'PICK_RUN'    # a guide's line near the click picks it; else the tool as usual (Measure, 3D Placement: a
+#                          guide's shape is where a piece is placed)
+MENU = 'MENU'            # the right-click menu of the guide clicked (picked first), or of a click on none; Blender's own
+#                          was shown, whose Duplicate, Set Origin... know nothing of guides (user 2026-12-24)
 PASS = 'PASS'            # Blender's own key: G / R / S move the picked cylinder, A selects the guides, menus
 REMOVE = 'REMOVE'        # X / Del: the picked guide and its partner (Remove Guide)
 DUPLICATE = 'DUPLICATE'  # Shift+D: Duplicate Guide (Blender's copy of the object is never made: Fable A-6)
@@ -29,7 +33,7 @@ IN_3D = {
     # Whole Pieces (the tool Edit Guides sets)
     'pattern_drag': PICK, 'pick_piece_under': PICK, 'pattern_transform': PASS, 'pattern_edit': PASS,
     'pattern_hover': RUN, 'delete_selected': REMOVE, 'duplicate_pieces': DUPLICATE, 'piece_label': PASS,
-    'select_all_pieces': PASS, 'context_menu': PASS, 'context_do': PASS, 'set_gap': PASS,
+    'select_all_pieces': PASS, 'context_menu': MENU, 'context_do': PASS, 'set_gap': PASS,
     # the tools of the toolbar module (Measure, tapes, Edit Measure, 3D Placement): a guide first, then the tool
     'tool_click': PICK_RUN, 'tool_hover': RUN, 'place': RUN, 'place_escape': RUN, 'tape_tilt': RUN, 'tape_plane': RUN,
     'measure_tilt_ring': RUN, 'measure_tape': RUN, 'measure_pattern': RUN, 'measure_move_level': RUN,
@@ -46,7 +50,8 @@ IN_3D = {
 # what may run while editing guides; any other AC9 operation that changes the file ends the edit first (Done), in its
 # own undo step (user 2026-12-11 b-1: started by mistake, the cylinders and the pattern went apart)
 KEEPS_EDIT = frozenset((
-    'edit_guides', 'guide_remove_picked', 'guide_make_pair', 'guide_set_shape', 'guide_duplicate',
+    'edit_guides', 'guide_remove_picked', 'guide_make_pair', 'guide_unpair', 'guide_center', 'guide_set_shape',
+    'guide_duplicate',
     'add_guide_cursor', 'add_guide_points', 'add_guide_bones', 'remove_guide', 'detect_guides', 'use_tool',
 ))
 
@@ -117,11 +122,23 @@ def take(op, context, event, cls):
     if kind in (PICK, PICK_RUN):
         if getattr(op, 'move_only', 'BOTH') not in ('BOTH', None):
             return None                     # a drag of the gizmo's own (Whole Pieces' move-only drag)
-        name = GE.pick(context, event.mouse_region_x, event.mouse_region_y)
+        if kind == PICK and GE.on_gizmo(context, event.mouse_region_x, event.mouse_region_y):
+            return {'PASS_THROUGH'}         # the gizmo's, or a miss of it: the picked guide stays
+        name = GE.pick(context, event.mouse_region_x, event.mouse_region_y, shapes=kind == PICK)
         if name is not None:
             GE.select(context, name, extend=event.shift)
             return {'CANCELLED'}            # a pick leaves no undo step (a click is not work to undo)
-        return None if kind == PICK_RUN else {'PASS_THROUGH'}
+        if kind == PICK_RUN:
+            return None
+        if not (event.shift or event.ctrl or event.alt):
+            GE.unpick(context)
+        return {'PASS_THROUGH'}
+    if kind == MENU:
+        from . import toolbar as TB
+        if getattr(op, 'tool', '') == 'PLACE' and TB.holding(context):
+            return None                     # 3D Placement: a right click lets the pieces held go
+        GE.open_menu(context, event.mouse_region_x, event.mouse_region_y)
+        return {'FINISHED'}
     if kind == PASS:
         return {'PASS_THROUGH'}
     if len(GE.picked()) != 1:

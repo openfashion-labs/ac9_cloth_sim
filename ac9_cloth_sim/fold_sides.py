@@ -36,7 +36,7 @@ _world = {}                 # (piece, line) -> (key, [tris A, tris B], [hatch A,
 
 def _skey(context):
     props = context.scene.ac9_cloth_sim
-    return store._cache['key'], float(props.mesh_size), getattr(props, 'preset', '')
+    return store._cache['key'], float(props.sim_mm), getattr(props, 'preset', '')
 
 
 def _hatch(V, T):
@@ -76,7 +76,7 @@ def piece_mesh(context, js, piece):
     """(pat, names, i, T) of the garment's mesh as Simulate makes it (kept: dress._build_cached), T piece i's
     triangles alone (the others are not triangulated), or None when the piece is not meshed."""
     from . import dress as D
-    pat, _rep = D._build_cached(js, context.scene.ac9_cloth_sim.mesh_size)
+    pat, _rep = D._build_cached(js, context.scene.ac9_cloth_sim.sim_mm)
     names = [str(n) for n in pat['names']]
     if piece not in names:
         return None
@@ -101,7 +101,7 @@ def compute(context, spec, piece, line):
     # the fold lines running on from it are one fold (place_fold.chain): their points in the key too
     L = PF.chain_path(js, piece, PF.chain(js, piece, line)) if il is not None else np.zeros((0, 2))
     from .core import fold_hand as FH
-    bkey = (D._build_key(js, props.mesh_size), piece, str(line), L.round(4).tobytes(), FH.hand(il),
+    bkey = (D._build_key(js, props.sim_mm), piece, str(line), L.round(4).tobytes(), FH.hand(il),
             tuple(PF.chain(js, piece, line)))
     old = _data.get((piece, line))
     if old is not None and old.get('bkey') == bkey:

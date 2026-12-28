@@ -68,6 +68,18 @@ class LiveSewFirst(unittest.TestCase):
         stg[0][1]['sew_first']['gap_max_mm'] = 99.0
         self.assertEqual(recipe.LIVE_SEW_FIRST['gap_max_mm'], 3.0)
 
+    def test_start_line_apart_from_the_closing_line(self):
+        """"Sewn at the start" is judged on the first frame below 5 mm (a garment carried to another particle distance
+        starts 3.1-3.3 mm apart); later frames still call the stitches closed only below 3 mm. The recovery's own
+        "sewn at the start" (untangle_free gap_mm) uses the same 5 mm, so a garment the sewing counts as sewn is not
+        also freed by the recovery, and one placed apart (5 mm and more) starts as before."""
+        _kind, stg = self._live()
+        cfg = stg[0][1]
+        self.assertEqual(cfg['sew_first']['start_gap_mm'], 5.0)
+        self.assertEqual(cfg['sew_first']['gap_max_mm'], 3.0)
+        self.assertEqual(cfg['untangle_free']['gap_mm'], cfg['sew_first']['start_gap_mm'])
+        self.assertGreater(cfg['sew_first']['start_gap_mm'], cfg['sew_first']['gap_max_mm'])
+
     def test_phase_stages_have_no_sew_first(self):
         _kind, stg = recipe.continue_stages(_spec(), ['A', 'B'], 'p.npz', [0.0, 1.0, 1.0], new=['B'])
         self.assertFalse(any('sew_first' in c for _n, c in stg))

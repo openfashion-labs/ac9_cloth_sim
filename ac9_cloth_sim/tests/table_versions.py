@@ -37,7 +37,7 @@ def carry(prev, changed, first_table=False):
 
 def stamp(path, version):
     """Replace UNRELEASED with version in the version columns of the markdown table at path. Returns the number of
-    cells replaced. Touches nothing else (other cells may hold the same word)."""
+    cells replaced. Of the rest, only the summary line's count changes (other cells may hold the same word)."""
     if not re.fullmatch(r'\d+\.\d+\.\d+', version):
         raise ValueError(f'a release version is X.Y.Z, not {version!r}')
     lines = open(path, encoding='utf-8').read().split('\n')
@@ -58,6 +58,9 @@ def stamp(path, version):
                 cells[k] = version
             lines[i] = '| ' + ' | '.join(c.replace('|', '\\|') for c in cells) + ' |'
             n += len(hit)
+    # the UI text table's summary line counts the rows whose last version is UNRELEASED: none is left
+    count = re.compile(rf'({re.escape(LAST)}が{re.escape(UNRELEASED)} )\d+$')
+    lines = [line if line.startswith('|') else count.sub(r'\g<1>0', line) for line in lines]
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines))
     return n

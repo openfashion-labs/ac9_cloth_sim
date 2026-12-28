@@ -60,6 +60,11 @@ class WorkerProtocol(unittest.TestCase):
         ctx.scene.frame_current=11;self.assertFalse(self.task.matches(ctx));ctx.scene.frame_current=10
         g['ac9_job_generation']='two';self.assertFalse(self.task.matches(ctx))
         g['ac9_job_generation']='one'
+        # the same result copied beside the .blend (same folder name and generation): still this snapshot's; another
+        # folder is another result even with the same generation
+        g['ac9_job']=os.path.join('beside','old');self.assertTrue(self.task.matches(ctx))
+        g['ac9_job']='new';self.assertFalse(self.task.matches(ctx))
+        g['ac9_job']='old'
         for name in AP.PREPARE_SCALARS:
             old=getattr(props,name,None);setattr(props,name,'changed')
             self.assertFalse(self.task.matches(ctx),name);setattr(props,name,old)

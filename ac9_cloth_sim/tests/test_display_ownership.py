@@ -79,6 +79,7 @@ class Ownership(unittest.TestCase):
         t,sp=self.doc();g=self.g(sp);ob=self.placed(sp);DS.apply(self.ctx,sp)
         before=self.co(g);uid=g.data.session_uid;obuid=ob.session_uid
         self.assertEqual(self.faces(g),1);self.assertFalse(ob.hide_get())
+        bpy.context.scene.ac9_cloth_sim.spec_text=None   # another pattern of the file (with one, New adds an AC9 Item)
         self.assertEqual(bpy.ops.ac9_cloth_sim.new_pattern('EXEC_DEFAULT',name=sp['name']),{'FINISHED'})
         self.docs.append(ST.text(self.ctx));self.assertEqual(self.faces(g),1);self.assertFalse(ob.hide_get())
         self.assertEqual(len(D.garment_specs()[g.name]['pieces']),2)
@@ -239,6 +240,7 @@ class Ownership(unittest.TestCase):
         t,sp=self.doc();g=self.g(sp);ob=self.placed(sp);DS.apply(self.ctx,sp)
         names=(t.name,g.name,ob.name)
         self.ctx.preferences.edit.use_global_undo=True;bpy.ops.ed.undo_push(message='Ownership before new')
+        bpy.context.scene.ac9_cloth_sim.spec_text=None   # another pattern of the file (with one, New adds an AC9 Item)
         self.assertEqual(bpy.ops.ac9_cloth_sim.new_pattern('EXEC_DEFAULT',True,name=sp['name']),{'FINISHED'})
         newname=ST.text(self.ctx).name
         self.assertEqual(bpy.ops.ed.undo(),{'FINISHED'})

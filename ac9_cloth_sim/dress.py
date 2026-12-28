@@ -274,8 +274,8 @@ def garment_records():
     out = []
     seen = set()
     for t in bpy.data.texts:
-        if not t.name.startswith(store.TEXT_NAME) and not t.users:
-            continue
+        if (not t.name.startswith(store.TEXT_NAME) and not t.users) or t.get('merged_into'):
+            continue                    # merged into another pattern (item_ops.merge): no longer a garment
         seen.add(t.name)
         s = t.as_string()
         k = (t.as_pointer(), hash(s))
@@ -402,8 +402,9 @@ class FrameDropPlan:
             raise ValueError('An obstacle changed during preparation; its result was kept')
 
 
-def plan_frame_drop(context, g):
-    """Resolve the existing last-frame/hand-edit precedence without retiring any cache or writing a file."""
+def plan_frame_drop(context, g, shown=False):
+    """Resolve the existing last-frame/hand-edit precedence without retiring any cache or writing a file.
+    shown: keep the frame on screen, not the last one (Delete Frames, user 2026-12-22)."""
     job = job_of(g)
     if not job:
         return None
@@ -413,7 +414,11 @@ def plan_frame_drop(context, g):
     if not caches and not files:
         return None
     playing = any(m.show_viewport for m in caches)
-    X = job_last_frame(job) if playing else None
+    m = _drape(g) if shown and playing else None
+    if m is not None and os.path.exists(bpy.path.abspath(m.filepath)):   # file lost: the mesh on screen is no frame
+        X = shown_shape(context, g) * 0.001
+    else:
+        X = job_last_frame(job) if playing else None
     if X is not None and len(X) != len(g.data.vertices):
         X = None
     if X is None:
@@ -464,9 +469,10 @@ def apply_frame_drop(plan, later=False):
     return n
 
 
-def drop_frames(context, g, later=False):
-    """Keep the existing last shape and retire its frames at an explicit operation boundary."""
-    plan = plan_frame_drop(context, g)
+def drop_frames(context, g, later=False, shown=False):
+    """Keep the existing last shape (shown: the one on screen) and retire its frames at an explicit operation
+    boundary."""
+    plan = plan_frame_drop(context, g, shown)
     return apply_frame_drop(plan, later=later) if plan is not None else 0
 
 
@@ -565,22 +571,17 @@ def _abnormal_exit(code):
 def _stage_failure_text(k, sd, proc, job_dir):
     """The failure line for a stage that left no run_log.json, told apart by how it ended (Fable review
     REVIEW_fable_crash_audit_2026-11-22 R3): the process died in native code (it may pass when pressed again: the
-    11/21 heap corruption did), or a Python error with its message. None: nothing more than 'see stdout.txt'."""
-    code, message = None, None
+    11/21 heap corruption did), or a Python error with its message. None: nothing more than its log."""
+    code = None
     try:
         code = proc.poll() if proc is not None else None
     except OSError:
         pass
-    sf = os.path.join(sd, 'session_failure.json')
-    if os.path.exists(sf):                          # a kept-solver job: the worker's own exit code and message
-        try:
-            row = json.load(open(sf, encoding='utf-8'))
-            if row.get('process_code') is not None:
-                code = row['process_code']
-            message = (row.get('receipt') or {}).get('message')
-        except (OSError, ValueError, AttributeError):
-            pass
-    out = os.path.join(sd, 'stdout.txt')
+    from .core import stage_failure as SF
+    kept, message = SF.reason(sd)                   # a kept-solver job: the worker's own exit code and message
+    if kept is not None:
+        code = kept
+    out = SF.log_path(sd, job_dir)
     if _abnormal_exit(code):
         return MSG.message("The solver process ended abnormally (code 0x{0:08X}) in stage {1}. Press again: it may "
                   "run the second time. If it keeps happening, please send the folder {2} to the developers "
@@ -666,9 +667,11 @@ def newton_python(context):
                 and session.process.poll() is None):
             return path
         if os.path.exists(path):return path
+    if sys.platform == 'win32' and (runtime.hip_runtime_active() or os.environ.get('AC9_REQUIRE_HIP') == '1'):
+        return None
     # Resolving a development junction can touch the remote checkout. Only
     # inspect that fallback when neither explicit interpreter is available.
-    p=os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', 'sim_spike', 'newton_env', 'Scripts', 'python.exe')
+    p=_session_acquire.development_python(__file__)
     if os.path.exists(bpy.path.abspath(p)):
         return os.path.normpath(bpy.path.abspath(p))
     if solver_path() is not None and os.path.exists(sys.executable):
@@ -723,14 +726,20 @@ from .core import triangulation_cache as _triangulation_cache
 _TRIANGULATION_CACHE = _triangulation_cache.Cache()
 
 
+_TRIANGULATE_LOCK = __import__('threading').Lock()
+
+
 def triangulate(pat):
-    key = _triangulation_cache.input_key(pat)
-    saved = _TRIANGULATION_CACHE.get(key)
-    if saved is not None:
-        return saved
-    faces, bad = _triangulate_fresh(pat)
-    _TRIANGULATION_CACHE.put(key, faces, bad)
-    return faces, bad
+    # one at a time: the mesh thread triangulates too (prewarm_build), and the caches are plain dicts whose get /
+    # evict in two threads could raise KeyError (Fable REVIEW_fable_late_night M2)
+    with _TRIANGULATE_LOCK:
+        key = _triangulation_cache.input_key(pat)
+        saved = _TRIANGULATION_CACHE.get(key)
+        if saved is not None:
+            return saved
+        faces, bad = _triangulate_fresh(pat)
+        _TRIANGULATION_CACHE.put(key, faces, bad)
+        return faces, bad
 
 
 # one piece's triangles by the piece's own inputs (layout, outline count, constrained edges, holes): after a pattern
@@ -960,23 +969,23 @@ def _layers_met(g, Xa, Xb):
         return (np.floor(np.degrees(np.arctan2(rel[:, 1], rel[:, 0])) / LAYER_BIN_DEG).astype(int),
                 np.floor(rel[:, 2] / LAYER_BIN_MM).astype(int), np.hypot(rel[:, 0], rel[:, 1]))
     ab, zb, rb = polar(Xb)
-    near = {}
-    for a_, z_, r_ in zip(ab, zb, rb):
-        lo, hi = near.get((a_, z_), (r_, r_))
-        near[(a_, z_)] = (min(lo, r_), max(hi, r_))
     aa, za, ra = polar(Xa)
-    hits, deeper = 0, []
-    for a_, z_, r_ in zip(aa, za, ra):
-        m = near.get((a_, z_))
-        if m is None:
-            continue
-        if m[0] - LAYER < r_ < m[1] + LAYER:
-            hits += 1
-        else:
-            deeper.append(m[0] - r_)
-    if hits >= LAYER_MIN_HITS:
+    if not len(rb) or not len(ra):
+        return None
+    # the cells (angle, height) of both, numbered together; per cell the nearest and farthest radius of Xb
+    # (was a dict and two Python loops over every point: 17 calls on a press of a 49k-point garment)
+    nb = len(rb)
+    _, cell = np.unique(np.stack([np.r_[ab, aa], np.r_[zb, za]], 1), axis=0, return_inverse=True)
+    cell = cell.reshape(-1)
+    lo = np.full(cell.max() + 1, np.inf); hi = np.full(cell.max() + 1, -np.inf)
+    np.minimum.at(lo, cell[:nb], rb); np.maximum.at(hi, cell[:nb], rb)
+    m_lo, m_hi = lo[cell[nb:]], hi[cell[nb:]]
+    met = np.isfinite(m_lo)
+    on = met & (m_lo - LAYER < ra) & (ra < m_hi + LAYER)
+    if int(on.sum()) >= LAYER_MIN_HITS:
         return 'through'
-    if deeper and float(np.median(deeper)) >= LAYER:
+    deeper = (m_lo - ra)[met & ~on]
+    if len(deeper) and float(np.median(deeper)) >= LAYER:
         return 'inside'
     return None
 
@@ -1001,6 +1010,7 @@ LAP_LAST = {}                   # lapped piece -> its ends' overlap as laid (mm)
 IN_BODY_LAST = {}               # band -> its vertices in the body at a Ring Size set by hand (the last shapes made)
 SPLIT_LAST = {}                 # piece -> its vertices put back to its side of the center plane (_own_side, last shapes)
 OVER_CENTER_LAST = {}           # piece -> its vertices across the center plane on a left / right pair not split (last shapes)
+TRIM_OFF_LAST = {}              # the same, on a pair with Trim Guides at Center turned off (user 2026-12-18; last shapes)
 
 
 def _own_side(X, plane):
@@ -1159,6 +1169,7 @@ def initial_shape(spec, pat, body_bvh, body, cs=None, in_body=True):
     LAP_LAST.clear()
     SPLIT_LAST.clear()
     OVER_CENTER_LAST.clear()
+    TRIM_OFF_LAST.clear()
     from . import closure as CL
     cx_ = PLV.center_x(spec)                      # the body's center plane (which end of a closed band is on top)
     placed_on = {str(q.get('guide')) for q in pl.values() if isinstance(q, dict)}   # guides with pieces on them
@@ -1330,7 +1341,8 @@ def initial_shape(spec, pat, body_bvh, body, cs=None, in_body=True):
         # into the bodice (171 crossing pairs at the start, Fable r2 2026-10-09). Still one cylinder each
         gw, th_w, h_w = g, p['theta'], p['h']
         # one of a left / right pair of guides near vertical and mirrored: the piece keeps to its side (_own_side)
-        split = None if band else GK.split_plane(guides, p['guide'], cx_)
+        trim_ = None if band else GK.split_status(guides, p['guide'], cx_)
+        split = None if trim_ is None else trim_['plane']
         split_n = [0]
         if GK.kind(p['guide']) == 'arm' and g.get('full'):
             gf = dict(g, o=g['full']['o'], R=g['full']['R'])
@@ -1414,10 +1426,14 @@ def initial_shape(spec, pat, body_bvh, body, cs=None, in_body=True):
             # said only where it can be true (Fable 2026-12-16): pieces on the partner guide too, the piece not moved
             # by hand (its pose is not what is counted here), and lying mostly on its own side (a gusset spanning the
             # center is meant to)
-            side_ = float(np.sign(float(np.asarray(g['o'], float)[0]) - cx_))
+            side_ = GK.guide_side(g, cx_)        # the axis' middle, as split_status judges (Fable 2026-12-17)
             k_over = (int((side_ * (Xi[:, 0] - cx_) < 0).sum())
                       if side_ and GK.mostly_on_side(Xi, (cx_, side_)) else 0)
-            if k_over:
+            if k_over and trim_['state'] == 'off':
+                # turned off by the person (user 2026-12-18): said as off, not as guides to adjust
+                TRIM_OFF_LAST[name] = k_over
+                rep.append(f"  {name}: {k_over} vertices across the center plane (Trim Guides at Center is off)")
+            elif k_over:
                 OVER_CENTER_LAST[name] = k_over
                 rep.append(f"  {name}: {k_over} vertices across the center plane (its guides are not a mirrored pair "
                            f"near vertical: not split)")
@@ -1877,7 +1893,14 @@ def log(context, job_dir, kind, text, **data):
     line = simlog.write(job_dir, kind, str(text), **data)
     from . import build_ahead
     if build_ahead._QUIET['on']:                # an input made ahead of a press writes nothing into the scene
+        build_ahead._QUIET.setdefault('lines', []).append(line)     # (resume_ahead shows them at the press)
         return line
+    return log_shown(context, line)
+
+
+def log_shown(context, line):
+    """A log line into the Text block AC9_ClothSim_Log and the Dress panel's last lines (log() does it, and a press
+    that takes a folder made ahead for the lines prepare() wrote then)."""
     try:
         tb = bpy.data.texts.get(LOG_TEXT) or bpy.data.texts.new(LOG_TEXT)
         tb.cursor_set(len(tb.lines) - 1, character=len(tb.lines[-1].body))
@@ -1986,11 +2009,11 @@ def _from_last_result(job, pat, X, shown=None, redo=(), redo_shown=False, *, tar
         Xr = last[offs[j]:offs[j + 1]]
         T = F[fp == j] - offs[j]
         V = pat[f"V{i}"]
-        mapping = MF.correspondence(previous[n], current[n]) if n in previous and n in current else None
+        mapping, moved = MF.unchanged(previous[n], current[n]) if n in previous and n in current else (None, None)
         query = MF.map_points(V, mapping)
         out[i] = carry_shape(query, Vr, T, Xr)
         if mapping is not None:
-            if MF.legacy_translation(previous[n], MF.map_piece(current[n], mapping)) is not None:
+            if moved is not None:
                 expected = Xr
                 check = MF.landmarks(Vr, expected, query, out[i])
                 if check['count'] and check['max_mm'] > 0.01:
@@ -2200,6 +2223,9 @@ def _build_key(spec, h):
     if spec.get('fold_rows'):
         sub['folded_lines'] = sorted([f['piece'], f['line']] for f in spec.get('folds', [])
                                      if f.get('line') and f.get('deg'))
+    from .core import draft_mesh as DM
+    if DM.FINE[0] and float(h) > DM.FINE[0] + 1e-9:
+        sub['draft_fine'] = DM.FINE[0]        # the draft's small pieces at the finish distance (pattern_build)
     txt = json.dumps(sub, ensure_ascii=False, separators=(',', ':'), default=str)
     return hashlib.sha1(txt.encode('utf-8')).hexdigest(), float(h)
 
@@ -2305,10 +2331,29 @@ def prewarm_build(spec, h):
     stop = threading.Event()
 
     def run():
+        import time as _t
+        mark = globals().get('_trace') or (lambda *a, **k: None)   # (the tests run this function on its own)
+        t0, c0 = _t.perf_counter(), _t.thread_time()
+        try:
+            from .core import pcore as _pc
+        except Exception:                           # noqa: BLE001 -- the tests run this function on its own
+            _pc = None
+        if _pc is not None:
+            _pc.pin_here()
+        mark('mesh_prewarm_begin', cpu=_pc.cpu() if _pc else -1)
         try:
             v = pattern_build.build(sp, h, stop=stop)
         except Exception:                           # stopped, or the press will build it and say what is wrong
             v = None
+        tri = globals().get('triangulate')
+        if v is not None and tri is not None and not stop.is_set():
+            try:                                    # the carry's triangulation too: the press reads it from the cache
+                tri(v[0])                           # (0.16 s of a press that came before the mesh, 2026-12-21)
+                mark('mesh_prewarm_triangulated', s=round(_t.perf_counter() - t0, 3))
+            except Exception:                       # noqa: BLE001 -- the press triangulates
+                pass
+        mark('mesh_prewarm_end', s=round(_t.perf_counter() - t0, 3), cpu_s=round(_t.thread_time() - c0, 3),
+               made=v is not None, cpu=_pc.cpu() if _pc else -1)
         if _PREWARM['stop'] is stop:                # this thread's own entry (an edit undone back to the same key
             #                                         started another thread for it: never written by the older one)
             _PREWARM['result'] = v
@@ -2323,6 +2368,15 @@ def prewarm_running():
     """A background mesh (prewarm_build) still being made."""
     t = _PREWARM['thread']
     return t is not None and t.is_alive()
+
+
+def mesh_ready(spec, h):
+    """The mesh of `spec` is made already (kept, or a finished background build): reading it does not wait."""
+    key = _build_key(spec, h)
+    if any(k == key for k, _ in _BUILD_CACHE):
+        return True
+    t = _PREWARM['thread']
+    return _PREWARM['key'] == key and t is not None and not t.is_alive() and _PREWARM['result'] is not None
 
 
 def _prewarmed(key):
@@ -2360,9 +2414,71 @@ def _shapes_spec_key(spec):
     rest = {k: v for k, v in spec.items() if k != 'folds'}
     fk = [f for f in spec.get('folds', []) if keep_all or big(f)]
     from .core import internal_sync as IS
-    shared = [(a, b, IS.compatible(spec, a, b)) for a, b in S.twins(spec)]
+    shared = [(a, b, _compatible_kept(spec, a, b, IS)) for a, b in S.twins(spec)]   # as _build_key reads them
     txt = json.dumps([rest, fk, shared], ensure_ascii=False, separators=(',', ':'), default=str)
     return hashlib.sha1(txt.encode('utf-8')).hexdigest()
+
+
+_INITIAL_KEEP = {}
+INITIAL_LAST = ('IN_BODY_LAST', 'CLOSURE_LAST', 'ENDS_LAST', 'LAP_LAST', 'SPLIT_LAST', 'OVER_CENTER_LAST', 'TRIM_OFF_LAST')
+
+
+def _same_value(a, b):
+    """a and b equal all the way down (arrays by their values, bitwise, with their shapes and types)."""
+    if isinstance(a, np.ndarray) or isinstance(b, np.ndarray):
+        return (isinstance(a, np.ndarray) and isinstance(b, np.ndarray) and a.shape == b.shape and a.dtype == b.dtype
+                and np.array_equal(a, b, equal_nan=a.dtype.kind in 'fc'))
+    if isinstance(a, dict):
+        return isinstance(b, dict) and a.keys() == b.keys() and all(_same_value(a[x], b[x]) for x in a)
+    if isinstance(a, (list, tuple)):
+        return type(a) is type(b) and len(a) == len(b) and all(_same_value(x, y) for x, y in zip(a, b))
+    if isinstance(a, float) and isinstance(b, float) and a != a and b != b:
+        return True
+    return type(a) is type(b) and a == b
+
+
+def _initial_kept(spec, pat, h, bvh, body, cs, in_body):
+    """initial_shape, the same answer again while what it reads is the same: the job spec as the start shapes read it
+    (_shapes_spec_key), the pattern (_build_key), the settings, and the body / BVH kept by _body_kept / _bvh_kept (the
+    same objects while the body and obstacles are the same). It also fills the *_LAST tables and RING_USED that the
+    panels show: those are put back as it left them. 120 ms of a press on a 49k-point garment went on the same
+    shapes, most of them then replaced by the last result's."""
+    import copy
+    names = tuple(str(n) for n in pat['names'])
+    key = (_shapes_spec_key(spec), _build_key(spec, h), float(h), json.dumps(cs, sort_keys=True, default=str),
+           bool(in_body), names)
+    k = _INITIAL_KEEP
+    if os.environ.get('AC9_EDIT_AHEAD_SPLIT') == '1':          # measuring: does the warm turn's answer get taken
+        _trace('initial_kept', hit=bool(k.get('key') == key and k.get('bvh') is bvh and k.get('body') is body),
+               parts=[i for i, (a, b) in enumerate(zip(k.get('key') or (), key)) if a != b],
+               bvh=k.get('bvh') is bvh, body=k.get('body') is body)
+    if k.get('key') == key and k.get('bvh') is bvh and k.get('body') is body:
+        for name, value in k['last'].items():
+            table = globals()[name]; table.clear(); table.update(copy.deepcopy(value))
+        for n, v in k['ring'].items():
+            if v is None:
+                RING_USED.pop(n, None)
+            else:
+                RING_USED[n] = v
+        kept = copy.deepcopy(k['out'])
+        if os.environ.get('AC9_VERIFY_KEPT'):
+            # test-only: the answer worked out again and compared, the tables as initial_shape leaves them
+            shown = ({name: copy.deepcopy(dict(globals()[name])) for name in INITIAL_LAST},
+                     {n: RING_USED.get(n) for n in names})
+            again = initial_shape(spec, pat, bvh, body, cs=cs, in_body=in_body)
+            now = ({name: copy.deepcopy(dict(globals()[name])) for name in INITIAL_LAST},
+                   {n: RING_USED.get(n) for n in names})
+            same = _same_value(kept, again) and _same_value(shown, now)
+            _trace('initial_kept_verify', same=same)
+            if not same:
+                raise AssertionError('the kept start shapes differ from initial_shape worked out again')
+        return kept
+    out = initial_shape(spec, pat, bvh, body, cs=cs, in_body=in_body)
+    k.clear()
+    k.update(key=key, bvh=bvh, body=body, out=copy.deepcopy(out),
+             last={name: copy.deepcopy(dict(globals()[name])) for name in INITIAL_LAST},
+             ring={n: RING_USED.get(n) for n in names})
+    return out
 
 
 def _shapes_get(pkey):
@@ -2835,7 +2951,7 @@ def _start_shapes_result(pat, tris, X, pairs, rep, short, overlaps):
             'overlaps': overlaps, 'in_body': dict(IN_BODY_LAST), 'closures': dict(CLOSURE_LAST),
             'ring_used': {str(n): RING_USED[str(n)] for n in pat['names'] if str(n) in RING_USED},
             'ends_used': dict(ENDS_LAST), 'lap_used': dict(LAP_LAST), 'split': dict(SPLIT_LAST),
-            'over_center': dict(OVER_CENTER_LAST)}
+            'over_center': dict(OVER_CENTER_LAST), 'trim_off': dict(TRIM_OFF_LAST)}
 
 
 def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=None, live=False, shapes_only=False,
@@ -2883,6 +2999,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     spec = _preview_spec if _preview_spec is not None else store.get(context)[0]
     _build.bind_source(spec, store.edit_owner(context))
     props = context.scene.ac9_cloth_sim
+    _trace('prep_resolve')
     inputs = PP.resolve(spec, props, environ=None if bpy.app.background else {}, local=local)
     spec, cs, fab_mig, rep_tw, cx = (inputs.spec, inputs.settings, inputs.fabric_notes,
                                       inputs.twin_notes, inputs.center_x)
@@ -2936,12 +3053,14 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
             RING_USED.update(hit.get('ring_used', {}))   # the ring those shapes have (AC9 Piece's Stretch shows it)
             # and the Ends / overlap / closure they were laid with (AC9 Piece shows them on Auto)
             for last, key in ((ENDS_LAST, 'ends_used'), (LAP_LAST, 'lap_used'), (CLOSURE_LAST, 'closures'),
-                              (SPLIT_LAST, 'split'), (OVER_CENTER_LAST, 'over_center')):
+                              (SPLIT_LAST, 'split'), (OVER_CENTER_LAST, 'over_center'),
+                              (TRIM_OFF_LAST, 'trim_off')):
                 if key in hit:
                     last.clear()
                     last.update(hit[key])
             return hit
         pre = (co, tri, col_arr, obst_g, rep_o)
+    _trace('prep_build_cached')
     pat, rep = _build_cached(spec, h)
     tris, bad = triangulate(pat)
     if bad:
@@ -2968,8 +3087,8 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
         _preview_cache['inputs'] = dict(spec=spec, pat=pat, tris=tris, cs=cs, bvh=bvh, body=body_only,
                                          rep_o=rep_o, cx=cx)
     # the hover's first outline after a pick asks no start-in-body report either (_preview_in_body)
-    X, rings, rep2, short_bands, overlaps = initial_shape(spec, pat, bvh, body_only, cs=cs,
-                                                          in_body=_preview_in_body)
+    _trace('prep_initial_shape')
+    X, rings, rep2, short_bands, overlaps = _initial_kept(spec, pat, h, bvh, body_only, cs, _preview_in_body)
     rep2 = rep_pose + rep_tw + rep_o + rep2
     # pieces whose placed object the user moved start from it (placed_view): before the folds and the small parts
     # placed sewn on, so a cuff follows a sleeve moved by hand; a piece so taken is not folded or moved again. Not on
@@ -3010,6 +3129,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
                         DG.mark(ob_, 'hand', None, ', '.join(warn_))
                 except Exception:                     # noqa: BLE001
                     pass
+    _trace('prep_finish_start')
     X, rep2, mpairs, shown_pairs = _finish_start_shapes(
         spec, pat, tris, X, rings, cs, took, front, front_placed, rep2, cx)
     # the same mirror settings the rest of the run reads (the solver's every-frame pairs, pattern.npz's twin_src)
@@ -3048,6 +3168,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     from . import control_basis as CB
     from .core import material_frame as MF
     from_h = None
+    _trace('prep_continue_steps')
     if continue_job:
         X, carried = _from_last_result(continue_job, pat, X, continue_shown, redo=set(redo),
                                        redo_shown=redo_shown and continue_shown is not None, target_spec=spec)
@@ -3113,8 +3234,10 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
                         pass
     # the pieces sew_first may hold still while another is sewn on (core/hold_eligible.py): only the ones that start
     # untouched from the result this run goes on from -- a closed seam alone is not a garment that is done
+    _trace('prep_hold_eligible')
     hold_eligible = _hold_eligible(spec, pat, carried, set(sp_taken) | {str(pat['names'][i_]) for i_ in front},
                                    continue_job)
+    _trace('prep_assemble')
     arrays = PP.assemble(pat, tris, X)
     names, offs, F_all, fp, flat, Xinit, E_st = (arrays.names, arrays.offsets, arrays.triangles,
                                               arrays.face_pieces, arrays.flat, arrays.initial, arrays.stitches)
@@ -3141,6 +3264,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
                                 "the piece and run again", ", ".join(f"{n_} ({squashed[n_]})" for n_ in from_result_))
         raise MSG.error(ValueError, "the start of {0} has triangles squashed flat, which the solver cannot take: put it back "
                             "with Back to Placed Shape (a simulated piece: Back to Adjusted Shape first) and place it again", ", ".join(f"{n_} ({k_})" for n_, k_ in squashed.items()))
+    _trace('prep_stitch')
     st = pat['stitch']
     working = bool(live and local is None and cs.get('native_three'))
     d = _build.job_dir(allocator=(lambda ctx: job_dir(ctx, owned=True, working=True)) if working else None)
@@ -3171,6 +3295,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
         so_ = pat['stitch_off']
         extra['E_st_off'] = np.stack([np.array(offs)[so_[:, 0]] + so_[:, 1], np.array(offs)[so_[:, 2]] + so_[:, 3]], 1)
         extra['E_seam_off'] = pat['stitch_off_seam']
+    _trace('prep_save_idx')
     np.savez(os.path.join(d, 'scene.idx.npz'), offs=np.array(offs), E_st=E_st, fp=fp, Xclo=Xinit, Xinit=Xinit,
              flat=flat, F=F_all, **extra)
     # nothing to land on (no body, Collision object, floor or other garment; user 2026-11-10): the solver still gets
@@ -3181,6 +3306,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
         co = np.array([[0.0, 0.0, -1e5], [1.0, 0.0, -1e5], [0.0, 1.0, -1e5]])
         tri = np.array([[0, 1, 2]], np.int64)
     np.savez(os.path.join(d, 'avatar.npz'), body_co=(co * 0.001).astype(np.float64), body_tri=tri)
+    _trace('prep_crop')
     crop = [float(co[:, 2].min() - 10), float(co[:, 2].max() + 10), 10000.0]
 
     # spec['tacks'] (TEST, 2026-10-09): points held together that are not seams -- a waistband's two ends buttoned at
@@ -3229,6 +3355,7 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
 
     # spec['attach'] (2026-10-18, core/attach.py): garment lines pulled to tapes on the body
     att_path, att_on = None, []
+    _trace('prep_attach')
     att_rows = attach_rows(spec, names, pat, offs, E_st, props.body, co_body, tri_body, rep2)
     if att_rows:
         att_path = os.path.join(d, 'attach.npz')
@@ -3522,6 +3649,8 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
     # it arrived (measured before the solver runs, as a placement is: Fable r3 §1-2)
     h_now = _mesh_h(flat, F_all)
     mesh = {'h_mm': round(float(h), 3), 'h_measured_mm': round(h_now, 3), 'mesher': pattern_build.MESHER_VERSION}
+    from .core import draft_mesh as DM_
+    DM_.mark(mesh, h)                               # a Draft's run: its finish distance (the 3D view's "Draft N mm")
     if 'h_by_piece' in pat and float(np.ptp(pat['h_by_piece'])) > 1e-9:
         mesh['by_piece_mm'] = {n_: float(v_) for n_, v_ in zip(names, pat['h_by_piece']) if abs(v_ - h) > 1e-9}
     changed = from_h is not None and abs(from_h - h_now) > 0.05 * max(from_h, h_now)
@@ -3733,6 +3862,56 @@ def mark_layer_short(ob, reach, F, fp, names):
             detail=", ".join(f"{n_} {r_}/{t_}" for n_, r_, t_ in short_))
 
 
+TOPOLOGY_PROP = 'ac9_topology'               # on the garment mesh garment_object made: its faces, UVs and pieces
+TOPOLOGY_ATTRS_PROP = 'ac9_topology_attrs'    # and the attributes it had then
+# the custom properties garment_object writes on the mesh (here and by control_basis.publish); any other: made anew
+GARMENT_MESH_KEYS = {TOPOLOGY_PROP, TOPOLOGY_ATTRS_PROP, 'ac9_material_owner', 'ac9_material_frames',
+                     'ac9_control_basis', 'ac9_control_owner'}
+
+
+def _garment_topology(flat, F, fp):
+    import hashlib
+    h = hashlib.sha256()
+    for a in (np.ascontiguousarray(F, np.int64), np.ascontiguousarray(flat, np.float64),
+              np.ascontiguousarray(fp, np.int64)):
+        h.update(str(a.shape).encode()); h.update(a.tobytes())
+    return h.hexdigest()
+
+
+def _attribute_names(me):
+    # material_index comes and goes with the looks (apply_garment writes it after this check's stamp): not compared
+    return json.dumps(sorted(at.name for at in me.attributes if at.name != 'material_index'))
+
+
+def _same_garment_mesh(ob, topology, F, points):
+    """ob's mesh when it is the one garment_object last made for these faces, UVs and pieces and nothing has been
+    added to it since (no shape keys, no other attribute or custom property, one user) and its points and faces are
+    still F (a person may delete points, apply a modifier or join while the stamp stays): then only the positions,
+    UVs and pieces need writing. Else None."""
+    try:
+        me = ob.data if ob is not None and ob.type == 'MESH' else None
+        if (me is None or me.get(TOPOLOGY_PROP) != topology or me.shape_keys is not None or me.users != 1
+                or me.get(TOPOLOGY_ATTRS_PROP) != _attribute_names(me)
+                or not set(me.keys()) <= GARMENT_MESH_KEYS):
+            return None
+        F = np.asarray(F)
+        if len(me.vertices) != points or len(me.polygons) != len(F) or len(me.loops) != F.size:
+            return None
+        lv = np.empty(len(me.loops), np.int32)
+        me.loops.foreach_get('vertex_index', lv)
+        if not np.array_equal(lv, F.ravel()):
+            return None
+        return me
+    except ReferenceError:
+        return None
+
+
+# Set while a timer writes the garment (draft_tool._show_ahead_tick): a new mesh is written into the garment's own
+# mesh datablock (cleared), not swapped in, so no datablock is made, swapped or freed outside an operator (the
+# add-on's CLAUDE.md, Undo). Only for a garment mesh with one user and no shape keys; else the write is refused.
+_IN_PLACE_WRITE = [False]
+
+
 def garment_object(context, name, flat, F, fp, X_mm, names, *, editing_basis=None):
     """The dressed garment with a new mesh. The object is kept when it is there (user 2026-10-20: a person's
     modifiers, parent, user collections and materials stay; legacy scene-root results use the AC9 results collection.
@@ -3746,19 +3925,67 @@ def garment_object(context, name, flat, F, fp, X_mm, names, *, editing_basis=Non
     managed = spec is not None and (name == garment_name(spec) or existing is not None and name == existing.name)
     previous = existing if managed else bpy.data.objects.get(name)
     previous_basis = CB.basis(previous, context)
-    me = bpy.data.meshes.new(name)
-    me.from_pydata((X_mm * 0.001).tolist(), [], F.tolist())
-    me.update()
-    me.shade_smooth()           # cloth is drawn smooth (flat shading showed every triangle, user 2026-10-15)
-    uv = me.uv_layers.new(name='UVMap')
-    lv = np.empty(len(me.loops), np.int32)
-    me.loops.foreach_get('vertex_index', lv)
-    uv.data.foreach_set('uv', (flat[lv] / 1000.0).astype(np.float32).ravel())
-    a = me.attributes.new('ac9_piece', 'INT', 'FACE')
-    a.data.foreach_set('value', fp.astype(np.int32))
-    ob = previous
-    mats = []
-    if ob is not None and ob.type == 'MESH':
+    topology = _garment_topology(flat, F, fp)
+    kept = _same_garment_mesh(previous, topology, F, len(X_mm))
+    if kept is not None:
+        # the mesh this function made last, with the same points and faces and nothing added: the positions, UVs
+        # and pieces are written into it (no new datablock; 115 ms of a 49k-point garment's press)
+        kept.vertices.foreach_set('co', (np.asarray(X_mm, np.float64) * 0.001).astype(np.float32).ravel())
+        uv = kept.uv_layers.get('UVMap') or kept.uv_layers.new(name='UVMap')
+        uv.data.foreach_set('uv', (flat[np.asarray(F).ravel()] / 1000.0).astype(np.float32).ravel())
+        kept.attributes['ac9_piece'].data.foreach_set('value', fp.astype(np.int32))
+        kept.update()
+        me, ob, mats = kept, previous, []
+        _clean_garment(ob)
+    elif _IN_PLACE_WRITE[0]:
+        if previous is None or previous.type != 'MESH' or previous.data.users != 1 or previous.data.shape_keys is not None:
+            raise ValueError("the garment's mesh cannot be written in place")
+        me = previous.data
+        me.clear_geometry()
+        for layer in list(me.uv_layers):
+            me.uv_layers.remove(layer)
+        if me.attributes.get('ac9_piece') is not None:
+            me.attributes.remove(me.attributes['ac9_piece'])
+        # the arrays straight in (from_pydata's lists and its flat shading, undone by shade_smooth at once: 0.15 s of
+        # a 49k-point garment on the screen's wait); tests/test_garment_write_same.py: the same mesh as from_pydata
+        F3 = np.asarray(F, np.int32).reshape(-1, 3)
+        me.vertices.add(len(X_mm))
+        me.vertices.foreach_set('co', (np.asarray(X_mm, np.float64) * 0.001).astype(np.float32).ravel())
+        me.loops.add(len(F3) * 3)
+        me.loops.foreach_set('vertex_index', F3.ravel())
+        me.polygons.add(len(F3))
+        me.polygons.foreach_set('loop_start', np.arange(0, len(F3) * 3, 3, dtype=np.int32))
+        me.update(calc_edges=True)
+        me.shade_smooth()
+        uv = me.uv_layers.new(name='UVMap')
+        lv = np.empty(len(me.loops), np.int32)
+        me.loops.foreach_get('vertex_index', lv)
+        uv.data.foreach_set('uv', (flat[lv] / 1000.0).astype(np.float32).ravel())
+        a = me.attributes.new('ac9_piece', 'INT', 'FACE')
+        a.data.foreach_set('value', fp.astype(np.int32))
+        me[TOPOLOGY_PROP] = topology
+        me[TOPOLOGY_ATTRS_PROP] = _attribute_names(me)
+        kept = me                                   # from here on as a mesh written in place
+        ob, mats = previous, []
+        _clean_garment(ob)
+    else:
+        me = bpy.data.meshes.new(name)
+        me.from_pydata((X_mm * 0.001).tolist(), [], F.tolist(), shade_flat=False)   # smooth below: no flat first
+        me.update()
+        me.shade_smooth()           # cloth is drawn smooth (flat shading showed every triangle, user 2026-10-15)
+        uv = me.uv_layers.new(name='UVMap')
+        lv = np.empty(len(me.loops), np.int32)
+        me.loops.foreach_get('vertex_index', lv)
+        uv.data.foreach_set('uv', (flat[lv] / 1000.0).astype(np.float32).ravel())
+        a = me.attributes.new('ac9_piece', 'INT', 'FACE')
+        a.data.foreach_set('value', fp.astype(np.int32))
+        me[TOPOLOGY_PROP] = topology
+        me[TOPOLOGY_ATTRS_PROP] = _attribute_names(me)
+        ob = previous
+        mats = []
+    if kept is not None:
+        pass
+    elif ob is not None and ob.type == 'MESH':
         old = ob.data
         mats = list(old.materials)
         ob.data = me
@@ -3786,6 +4013,9 @@ def garment_object(context, name, flat, F, fp, X_mm, names, *, editing_basis=Non
     if not (spec is not None and LA.apply_garment(ob, spec)):
         for m in mats:
             me.materials.append(m)
+        if kept is not None:
+            # as a new mesh has it: all faces on the first slot (a look taken off since the last press)
+            LA.set_slots(me, list(me.materials))
     if managed:
         from . import display_state
         display_state.apply(context, spec)
@@ -4057,7 +4287,12 @@ def _session_end():
         bpy.app.timers.register(_session_collect,first_interval=.25,persistent=True)
 
 
-def _session_get(python,env,cfg):
+# a session already running hands its lease over in about 20 ms (a 49k-point garment): waited for here, not at the
+# operator's next timer tick (0.05 s in the window, 0.2 s headless)
+SESSION_ACQUIRE_WAIT_S = 0.1
+
+
+def _session_get(python,env,cfg,_again=True):
     from . import distribution as runtime
     if runtime.worker_blocked():
         _session_invalidate();return None
@@ -4084,6 +4319,12 @@ def _session_get(python,env,cfg):
         effective=runtime.apply_runtime_environment(python,dict(env),snapshot)
         return _session_acquire.acquire((python,effective,cfg),existing,_gpu_free_mb,0)
     _session_request(key,acquire)
+    pending=_SESSION_ACQUIRE
+    lease=getattr(existing,'lease',None)
+    # not while the last job still holds the lease: it will not be free in 0.1 s, and every timer tick would wait
+    if (_again and existing is not None and (lease is None or lease.poll() is not None) and pending is not None
+            and pending.done.wait(SESSION_ACQUIRE_WAIT_S)):
+        return _session_get(python,env,cfg,_again=False)
     return None
 
 
@@ -4402,15 +4643,27 @@ _GPU_FREE = {'t': -1e9, 'mb': None}
 
 
 def _gpu_free_mb():
-    """Free memory (MB) of the first GPU by nvidia-smi (about 50 ms), kept 60 s; None when it cannot be read."""
+    """Free VRAM for the optional standby worker, cached for sixty seconds."""
+    from . import distribution
+    if sys.platform == 'win32' and (distribution.hip_runtime_active() or os.environ.get('AC9_REQUIRE_HIP') == '1'):
+        return None
     if time.time() - _GPU_FREE['t'] < 60.0:
         return _GPU_FREE['mb']
     mb = None
     try:
-        r = subprocess.run(['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'],
-                           capture_output=True, text=True, timeout=3,
-                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-        mb = float(r.stdout.split()[0]) if r.returncode == 0 and r.stdout.split() else None
+        if sys.platform.startswith('linux'):
+            # With multiple devices the HIP visible ordinal may be remapped.
+            # Only report a value when the amdgpu card is unambiguous.
+            totals = list(Path('/sys/class/drm').glob('card[0-9]*/device/mem_info_vram_total'))
+            if len(totals) == 1:
+                total = totals[0]
+                used = total.with_name('mem_info_vram_used')
+                mb = (int(total.read_text()) - int(used.read_text())) / (1024 * 1024)
+        else:
+            r = subprocess.run(['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'],
+                               capture_output=True, text=True, timeout=3,
+                               creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            mb = float(r.stdout.split()[0]) if r.returncode == 0 and r.stdout.split() else None
     except (OSError, ValueError, subprocess.TimeoutExpired):
         pass
     _GPU_FREE.update(t=time.time(), mb=mb)
@@ -4728,20 +4981,14 @@ def job_from_mesh(context, g, was=None):
     X = np.empty(n_v * 3, np.float32)
     me.vertices.foreach_get('co', X)
     X = X.reshape(-1, 3).astype(np.float64) * 1000.0
-    d = None
-    # next to the .blend; where that cannot be written (a shared or read-only folder), the system temp folder
-    for base in ([os.path.dirname(bpy.data.filepath)] if bpy.data.filepath else []) + [tempfile.gettempdir()]:
-        try:
-            # Recovery can happen twice within one second (or in two Blender instances).
-            # Never overwrite a folder another saved shape or Undo still reads.
-            parent = os.path.join(base, "AC9_ClothSim_jobs")
-            os.makedirs(parent, exist_ok=True)
-            d = tempfile.mkdtemp(prefix=time.strftime("%Y%m%d_%H%M%S") + "_blend_", dir=parent)
-            os.makedirs(os.path.join(d, 's1'))
-            break
-        except OSError:
-            d = None
-    if d is None:
+    # in the fast working place (a new folder each time: never one another saved shape or Undo still reads), its
+    # copy beside the .blend made on the archive's thread (job_archive.finish_written): beside a .blend on a slow
+    # disk, making the folder there on the main thread held the screen for seconds
+    from . import job_archive as JA
+    try:
+        d = JA.written_dir(context, "_blend")
+        os.makedirs(os.path.join(d, 's1'))
+    except OSError:
         return None
     spec = store.get(context)[0]
     # the stitches are not in the mesh: taken from the pattern meshed now when it is the garment's mesh (same pieces,
@@ -4785,7 +5032,7 @@ def job_from_mesh(context, g, was=None):
                     S.dumps(dressed) if kept is not None or spec is not None else None,
                     pattern=pat, stitches=extra.get('E_st'), seams=extra.get('E_seam'),
                     info={'from': was, 'edited_since': laid, 'edited_not_carried': failed})
-    g['ac9_job'] = d
+    JA.finish_written(context, g, d)
     g.pop(JOB_MISSING_PROP, None)
     BR.note(g, d)
     return d
@@ -4806,7 +5053,7 @@ def _stitches_from_pattern(context, spec, names, offs, flat, tol_mm=0.05):
         for pc in sp['pieces']:
             if pc['name'] in names:
                 pc['enabled'] = True
-        pat, _ = _build_cached(sp, context.scene.ac9_cloth_sim.mesh_size)
+        pat, _ = _build_cached(sp, context.scene.ac9_cloth_sim.sim_mm)
         pn = [str(n) for n in pat['names']]
         ends = list(offs) + [len(flat)]
         st = np.asarray(pat['stitch']).reshape(-1, 4)
@@ -5434,7 +5681,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
                 or any(S.is_flat(p) or not _on_body_guide(spec, p) for p in spec.get('placement', {}).values())):
             return True
         if not spec.get('placement'):
-            cls.poll_message_set(tx("No placed shape yet (Place it)"))
+            cls.poll_message_set(tx("Works on a piece placed in 3D: place it first"))
         else:
             cls.poll_message_set(tx("Pieces on the body's guides need the body and its guides (Body)"))
         return False
@@ -5537,6 +5784,8 @@ class AC9_OT_SimDress(bpy.types.Operator):
         self.info['start_check'] = {n: {k: r[k] for k in ('source', 'checked', 'dmax_mm', 'note')}
                                     for n, r in res.items()}
         self.info['start_check_status'] = {'state': 'checked' if all(r['checked'] for r in res.values()) else 'partial'}
+        _trace('start_check_result', state=self.info['start_check_status']['state'], pieces=len(res), off=len(off),
+               dmax_mm=max([float(r['dmax_mm'] or 0) for r in res.values() if r['checked']] or [0.0]))
         try:
             log(context, self.info['dir'], 'start' if not off else 'start_warning', head,
                 off={n: r['lost'] or r.get('unread') or r['dmax_mm'] for n, r in off.items()})
@@ -5570,6 +5819,8 @@ class AC9_OT_SimDress(bpy.types.Operator):
         if type(self).running():
             type(self).request_stop(context)
             return {'CANCELLED'}
+        from . import build_ahead as _BA
+        _BA.press_started()                         # this press's own writes do not stop a model built ahead
         from . import distribution
         runtime_error = distribution.launch_error()
         if runtime_error:
@@ -5584,11 +5835,15 @@ class AC9_OT_SimDress(bpy.types.Operator):
         if not self.python:
             self.report({'ERROR'}, MSG.message("Set the Newton Python in the add-on preferences"))
             return {'CANCELLED'}
+        conflict = distribution.engine_conflict(self.python)
+        if conflict:
+            self.report({'ERROR'}, conflict)
+            return {'CANCELLED'}
         props = context.scene.ac9_cloth_sim
         # an NVIDIA driver missing or older than the bundled CUDA: said at the press, before minutes of building the
         # GPU programs end in a failure; the run goes on (core/driver_check.py)
         from .core import driver_check
-        dw = driver_check.warning()
+        dw = driver_check.bundled_warning(hip=distribution.hip_runtime_active() or os.environ.get('AC9_REQUIRE_HIP') == '1')
         if dw is not None:
             self.report({'WARNING'}, MSG.message(dw[0], *dw[1]))
         if self.mode == 'LIVE' and getattr(props, 'accurate_research', False):
@@ -5626,7 +5881,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
                 self.report({'ERROR'}, MSG.current_message(props))
                 return {'CANCELLED'}
         if not bpy.app.background and (getattr(props, 'sync_pending', False) or _prewarm_running()
-                                       or _BUILT_H.get('h') != float(props.mesh_size)):
+                                       or _BUILT_H.get('h') != float(props.sim_mm)):
             # a pattern edit or a new particle distance to take first (a second or more): said and drawn now,
             # before the screen waits for it, so the press is not taken for a freeze
             MSG.set_status(props, MSG.message("Preparing the garment..."))
@@ -5640,104 +5895,136 @@ class AC9_OT_SimDress(bpy.types.Operator):
         self._esc = False
         from . import piece_move as PM                    # a Move Piece handle: the moved shape stays, the handle goes
         PM.clear(context)
+        # a Live press with nothing changed since the last run stopped: the folder prepare() made ahead
+        # (resume_ahead.py); with AC9_VERIFY_RESUME the press also runs as before and the two are compared
+        from . import resume_ahead as RA
+        ahead = RA.take(context) if self.mode == 'LIVE' else None
         try:
             ref = json.loads(self.xinit_from) if self.xinit_from else None
-            cj = None
-            new_placed = {}
-            g = garment(store.get(context)[0])
-            # the pieces switched Off this run leaves out of the result: their shape on screen now, kept below
-            off_kept = off_shapes(context, g, store.get(context)[0])
-            from . import control_basis as CB
-            if self.mode == 'START' and self.button == 'SIMULATE' and g is not None and g.get(JOB_MISSING_PROP):
-                # Simulate on a .blend opened without its job folder: on from the dressed garment (user 2026-10-23)
-                if job_or_from_mesh(context, g):
-                    self.mode = 'CONTINUE'
-            if self.mode == 'CONTINUE' and phase_point(context, g) == 'start':
-                # the first frame of a Phase Sim on screen, nothing changed on the garment by hand: the same run again
-                # from the placement (user 2026-11-04: the sleeves were sewn at once, not after the bodice)
-                self.mode = 'START'
-            # a pattern edit the dressed garment has not taken (3D Follows Edits off): carried onto the garment
-            # before the screen is read, so the shape seen is the start. Read after the screen, the run started from
-            # the edited pattern and its start check painted the edited pieces red as "did not start as shown" (a
-            # coat's front hem lengthened 16.1 mm: two pieces red all over). The carry below is then a no-op
-            # (draft_tool._carry_pending: the garment's pattern is already the spec's). Not for START: it drops the
-            # result, the carry would be time thrown away
-            frozen_pre = None
-            if self.mode in ('CONTINUE', 'LIVE', 'LOCAL') and g is not None:
-                job_or_from_mesh(context, g)
-                if job_of(g):
-                    frozen_pre = frozen(g)                # a carry remakes the object: read before it
+            if ahead is not None and not ahead.get('verify'):
+                g = garment(store.get(context)[0])
+                off_kept = off_shapes(context, g, store.get(context)[0])
+                cj, screen0, sources0 = job_of(g), ahead['screen0'], ahead['sources0']
+                if ahead.get('carried'):
+                    # a pattern edit with 3D Follows Edits off, carried ahead into its own folder: the garment
+                    # written from it now, before the screen is read (cloth-sim-carry-before-screen-read-2026-11-16)
                     from . import draft_tool
-                    try:
-                        carried_ = draft_tool._carry_pending(context, g, store.get(context)[0])
-                    except ValueError as exc:
-                        raise MSG.error(ValueError, draft_tool.pending_refused(exc))
+                    from . import start_check as SC
+                    carried_ = draft_tool.carry_object(context, ahead['carried'])
+                    ahead['carried_taken'] = True
+                    draft_tool.drop_pending(context)
                     if carried_:
                         self.report({'INFO'}, carried_)
-                    else:
-                        frozen_pre = None                 # nothing carried: read as before, below
                     g = garment(store.get(context)[0])
-            from . import garment_view as GV
-            for note_v in dict.fromkeys(GV.NOTES):
-                self.report({'WARNING'}, MSG.message(note_v))
-            GV.NOTES.clear()
-            # the shapes on screen now, before anything is written into the garment or taken away: each piece's
-            # start is compared with them after prepare (start_check; a check only, it never stops the run)
-            try:
-                note_r = screen_ready(context, g, only=local, mode=self.mode)
-                if note_r:
-                    self.report({'INFO'}, note_r)
-            except Exception as exc:                  # noqa: BLE001 -- the run goes on as before
-                _trace('screen_ready_failed', error=repr(exc))
-                from .shape_sync import SyncError
-                if isinstance(exc, SyncError):raise
-            try:
-                from . import start_check as SC
-                sources0 = {}
-                screen0 = SC.read_screen(context, store.get(context)[0], g, self.mode, sources0)
-            except Exception as exc:                  # noqa: BLE001 -- the check must not stop a run
-                screen0 = None
-                _trace('start_check_read_failed', error=repr(exc))
-            pt = None
-            if self.mode in ('CONTINUE', 'LIVE', 'LOCAL'):
-                job_or_from_mesh(context, g)
-                # pieces Reset and shown as placed objects: their shapes now (moved or not) into the garment first
-                flush_placed(context, g, props.mesh_size, new_placed=new_placed)
-                # read first: a carry remakes the object. A Reset now writes the adjusted shapes into the frozen garment
-                # (write_placed): they start from the shape on screen then (moved on it or not), sewn on as before
-                redo = reset_pieces(g)
-                # carried above: the remade object has no frames, so it reads frozen whatever it was; flush_placed
-                # freezes it when pieces were Reset, as it did before
-                redo_shown = frozen(g) if frozen_pre is None else (frozen_pre or bool(redo))
-                if job_of(g):                             # a pattern edit the garment has not taken: carry it now
-                    from . import draft_tool              # or stop (draft_tool._carry_pending, 2026-10-10)
+                    cj, sources0 = job_of(g), {}
                     try:
-                        carried_ = draft_tool._carry_pending(context, g, store.get(context)[0])
-                        if carried_:                  # what the carry did, said (Phase Sim said it before 2026-11-04)
-                            self.report({'INFO'}, carried_)
-                    except ValueError as exc:
-                        raise MSG.error(ValueError, draft_tool.pending_refused(exc))
-                    g = garment(store.get(context)[0])   # a carry remakes the object
-                cj = job_of(g)
-                if not cj and self.mode in LIVE_MODES:
-                    # Live before any result (user 2026-10-22): one stage with gravity from the placement, the seams
-                    # closing over its first frames (presets.build_stages); Esc keeps what it reached
-                    redo, redo_shown = [], False
-                elif not cj:
-                    raise MSG.error(ValueError, "Nothing to go on from: this garment has no finished result"
-                                     if g is not None else "Nothing to go on from: no dressed garment")
-                shown = shown_shape(context, g) if cj else None
-                if self.mode == 'CONTINUE' and cj:
-                    pt = phase_point(context, g)          # read after flush_placed froze it at that frame
-                    pt = pt if isinstance(pt, dict) else None
+                        screen0 = SC.read_screen(context, store.get(context)[0], g, self.mode, sources0)
+                    except Exception as exc:          # noqa: BLE001 -- the check must not stop a run
+                        screen0 = None
+                        _trace('start_check_read_failed', error=repr(exc))
+                self.info, (flat, F, fp, Xinit, E_st) = ahead['info'], ahead['arrays']
+                for line_ in ahead.get('lines', ()):      # written quietly when it was made
+                    log_shown(context, line_)
+                _trace('prepare_begin', mode=self.mode, ahead=True)
             else:
-                redo, redo_shown = [], False
-            _trace('prepare_begin', mode=self.mode)
-            self.info, (flat, F, fp, Xinit, E_st) = prepare(context, props.mesh_size, ref, cj,
-                                                            shown if self.mode in ('CONTINUE', 'LIVE', 'LOCAL') else None,
-                                                            live=self.mode in LIVE_MODES, redo=redo, redo_shown=redo_shown,
-                                                            local=local, new_placed=new_placed, phase_at=pt,
-                                                            screen=(screen0, sources0) if screen0 is not None else None)
+                cj = None
+                new_placed = {}
+                g = garment(store.get(context)[0])
+                # the pieces switched Off this run leaves out of the result: their shape on screen now, kept below
+                off_kept = off_shapes(context, g, store.get(context)[0])
+                from . import control_basis as CB
+                if self.mode == 'START' and self.button == 'SIMULATE' and g is not None and g.get(JOB_MISSING_PROP):
+                    # Simulate on a .blend opened without its job folder: on from the dressed garment (user 2026-10-23)
+                    if job_or_from_mesh(context, g):
+                        self.mode = 'CONTINUE'
+                if self.mode == 'CONTINUE' and phase_point(context, g) == 'start':
+                    # the first frame of a Phase Sim on screen, nothing changed on the garment by hand: the same run again
+                    # from the placement (user 2026-11-04: the sleeves were sewn at once, not after the bodice)
+                    self.mode = 'START'
+                # a pattern edit the dressed garment has not taken (3D Follows Edits off): carried onto the garment
+                # before the screen is read, so the shape seen is the start. Read after the screen, the run started from
+                # the edited pattern and its start check painted the edited pieces red as "did not start as shown" (a
+                # coat's front hem lengthened 16.1 mm: two pieces red all over). The carry below is then a no-op
+                # (draft_tool._carry_pending: the garment's pattern is already the spec's). Not for START: it drops the
+                # result, the carry would be time thrown away
+                frozen_pre = None
+                if self.mode in ('CONTINUE', 'LIVE', 'LOCAL') and g is not None:
+                    job_or_from_mesh(context, g)
+                    if job_of(g):
+                        frozen_pre = frozen(g)                # a carry remakes the object: read before it
+                        from . import draft_tool
+                        try:
+                            carried_ = draft_tool._carry_pending(context, g, store.get(context)[0])
+                        except ValueError as exc:
+                            raise MSG.error(ValueError, draft_tool.pending_refused(exc))
+                        if carried_:
+                            self.report({'INFO'}, carried_)
+                        else:
+                            frozen_pre = None                 # nothing carried: read as before, below
+                        g = garment(store.get(context)[0])
+                from . import garment_view as GV
+                for note_v in dict.fromkeys(GV.NOTES):
+                    self.report({'WARNING'}, MSG.message(note_v))
+                GV.NOTES.clear()
+                # the shapes on screen now, before anything is written into the garment or taken away: each piece's
+                # start is compared with them after prepare (start_check; a check only, it never stops the run)
+                try:
+                    note_r = screen_ready(context, g, only=local, mode=self.mode)
+                    if note_r:
+                        self.report({'INFO'}, note_r)
+                except Exception as exc:                  # noqa: BLE001 -- the run goes on as before
+                    _trace('screen_ready_failed', error=repr(exc))
+                    from .shape_sync import SyncError
+                    if isinstance(exc, SyncError):raise
+                try:
+                    from . import start_check as SC
+                    sources0 = {}
+                    screen0 = SC.read_screen(context, store.get(context)[0], g, self.mode, sources0)
+                except Exception as exc:                  # noqa: BLE001 -- the check must not stop a run
+                    screen0 = None
+                    _trace('start_check_read_failed', error=repr(exc))
+                pt = None
+                if self.mode in ('CONTINUE', 'LIVE', 'LOCAL'):
+                    job_or_from_mesh(context, g)
+                    # pieces Reset and shown as placed objects: their shapes now (moved or not) into the garment first
+                    flush_placed(context, g, props.sim_mm, new_placed=new_placed)
+                    # read first: a carry remakes the object. A Reset now writes the adjusted shapes into the frozen garment
+                    # (write_placed): they start from the shape on screen then (moved on it or not), sewn on as before
+                    redo = reset_pieces(g)
+                    # carried above: the remade object has no frames, so it reads frozen whatever it was; flush_placed
+                    # freezes it when pieces were Reset, as it did before
+                    redo_shown = frozen(g) if frozen_pre is None else (frozen_pre or bool(redo))
+                    if job_of(g):                             # a pattern edit the garment has not taken: carry it now
+                        from . import draft_tool              # or stop (draft_tool._carry_pending, 2026-10-10)
+                        try:
+                            carried_ = draft_tool._carry_pending(context, g, store.get(context)[0])
+                            if carried_:                  # what the carry did, said (Phase Sim said it before 2026-11-04)
+                                self.report({'INFO'}, carried_)
+                        except ValueError as exc:
+                            raise MSG.error(ValueError, draft_tool.pending_refused(exc))
+                        g = garment(store.get(context)[0])   # a carry remakes the object
+                    cj = job_of(g)
+                    if not cj and self.mode in LIVE_MODES:
+                        # Live before any result (user 2026-10-22): one stage with gravity from the placement, the seams
+                        # closing over its first frames (presets.build_stages); Esc keeps what it reached
+                        redo, redo_shown = [], False
+                    elif not cj:
+                        raise MSG.error(ValueError, "Nothing to go on from: this garment has no finished result"
+                                         if g is not None else "Nothing to go on from: no dressed garment")
+                    shown = shown_shape(context, g) if cj else None
+                    if self.mode == 'CONTINUE' and cj:
+                        pt = phase_point(context, g)          # read after flush_placed froze it at that frame
+                        pt = pt if isinstance(pt, dict) else None
+                else:
+                    redo, redo_shown = [], False
+                _trace('prepare_begin', mode=self.mode)
+                self.info, (flat, F, fp, Xinit, E_st) = prepare(context, props.sim_mm, ref, cj,
+                                                                shown if self.mode in ('CONTINUE', 'LIVE', 'LOCAL') else None,
+                                                                live=self.mode in LIVE_MODES, redo=redo, redo_shown=redo_shown,
+                                                                local=local, new_placed=new_placed, phase_at=pt,
+                                                                screen=(screen0, sources0) if screen0 is not None else None)
+                if ahead is not None:
+                    RA.verify(ahead, self.info, (flat, F, fp, Xinit, E_st))
             _trace('prepare_end', job=self.info['dir'])
         except Exception as exc:                         # noqa: BLE001 -- any failure here is a refusal, undone
             # kept on the panel and in the log, not only in the status bar for a moment: a refused Live looked as
@@ -5761,8 +6048,10 @@ class AC9_OT_SimDress(bpy.types.Operator):
         sc_off = self._start_check(context, screen0, flat, Xinit)
         from . import control_basis as CB
         self._basis_before = {n: c['basis'] for n, c in CB.contexts(context, spec).items()}
+        _trace('garment_object_begin')
         self.ob = garment_object(context, garment_name(spec), flat, F, fp, Xinit, self.info['names'],
                                  editing_basis=self._basis_before)
+        _trace('garment_object_end')
         self.ob_name = self.ob.name
         self._control_binding = (store.text(context), self.ob.session_uid, self.ob.data.session_uid)
         self._displayed_output = False
@@ -5873,6 +6162,10 @@ class AC9_OT_SimDress(bpy.types.Operator):
         cls._running_job = (self.ob_name, self.info['dir'])
         cls._running_button = self.button or {'START': 'REDRESS', 'CONTINUE': 'SIMULATE', 'LIVE': 'LIVE',
                                               'LOCAL': 'LOCAL'}[self.mode]
+        if self.mode == 'LIVE':
+            RA.arm(getattr(self, '_archive_lease', None))   # once it stops, is saved and all is still: the next press's folder
+            from . import plan_ahead as PA_
+            PA_.warm(context)                    # the kept plan process started before the first edit's plan
         return {'RUNNING_MODAL'}
 
     failed = False
@@ -6351,6 +6644,8 @@ class AC9_OT_SimDress(bpy.types.Operator):
                 mt = os.path.getmtime(live)
                 if mt != getattr(self, '_live_mt', None):
                     set_positions(self._garment(context), np.load(live))
+                    if not self._displayed_output:
+                        _trace('first_live_shown')
                     self._displayed_output = True
                     self._live_mt = mt
                     # how often the screen took a new shape, per stage (in the log at the stage's end): the user saw
@@ -6410,47 +6705,49 @@ class AC9_OT_SimDress(bpy.types.Operator):
         for k, sd in enumerate(self.stage_dirs):
             rl = os.path.join(sd, 'run_log.json')
             if not os.path.exists(rl):
-                err = MSG.message("stage {0} failed (see {1})", k + 1, os.path.join(sd, 'stdout.txt'))
+                from .core.stage_failure import log_path
+                log = log_path(sd, self.info['dir'])
+                err = MSG.message("stage {0} failed (see {1})", k + 1, log)
                 from .core.gpu_failure import diagnose, out_of_memory, version_text
                 outs = [os.path.join(sd, 'stdout.txt'), os.path.join(self.info['dir'], 'solver_stdout.txt')]
                 gpu = diagnose(outs)
                 if out_of_memory(outs):
                     err = MSG.message("The GPU ran out of memory. Close other programs that use the GPU, or turn off {1} in "
                              "the add-on's Preferences, or make Particle Distance larger, and try again (details: {0})",
-                             os.path.join(sd, 'stdout.txt'), MSG.message(FAST_START_NAME))
+                             log, MSG.message(FAST_START_NAME))
                 elif gpu is not None and gpu.get('no_gpu'):
                     err = MSG.message("No NVIDIA GPU could be used: the NVIDIA driver is missing or too old for this add-on. "
                              "Install or update the NVIDIA driver and try again (details: {0})",
-                             os.path.join(sd, 'stdout.txt'))
+                             log)
                 elif gpu is not None and gpu.get('path') == 'runtime':
                     # the extension's site-packages (Warp's headers) has no ASCII spelling: solver/compiler_paths.py
                     err = MSG.message("The GPU could not prepare the simulation: the folder where Blender keeps its "
                              "add-ons has characters other than English letters and digits in its path, which the "
                              "NVIDIA compiler cannot open. Put a portable Blender (a folder named portable next to "
                              "blender.exe) in a folder whose path has only English letters and digits, and install the "
-                             "add-on there (details: {0})", os.path.join(sd, 'stdout.txt'))
+                             "add-on there (details: {0})", log)
                 elif gpu is not None and gpu.get('path') == 'temp':
                     err = MSG.message("The GPU could not prepare the simulation: the temporary folder has characters other "
                              "than English letters and digits in its path, which the NVIDIA compiler cannot open. Set "
                              "{1} in the add-on's Preferences to a folder whose path has only English letters and "
                              "digits, and try again (details: {0})",
-                             os.path.join(sd, 'stdout.txt'), MSG.message(JA.WORK_LABEL))
+                             log, MSG.message(JA.WORK_LABEL))
                 elif gpu is not None and gpu.get('path') == 'cache':
                     from .core.kernel_cache import cache_root
                     err = MSG.message("The GPU could not prepare the simulation: the compiled-program folder {1} has "
                              "characters other than English letters and digits in its path, which the NVIDIA compiler "
                              "cannot open. Set the environment variable WARP_CACHE_PATH to a folder whose path has only "
                              "English letters and digits, restart Blender and try again (details: {0})",
-                             os.path.join(sd, 'stdout.txt'), cache_root())
+                             log, cache_root())
                 elif gpu is not None and gpu['old_driver']:
                     err = MSG.message("The GPU could not prepare the simulation: the NVIDIA driver (CUDA {0}) is older than "
                              "the CUDA {1} this add-on uses. Update the NVIDIA driver and try again (details: {2})",
                              version_text(gpu['driver']), version_text(gpu['toolkit']),
-                             os.path.join(sd, 'stdout.txt'))
+                             log)
                 elif gpu is not None:
                     err = MSG.message("The GPU could not prepare the simulation. This is a problem in the add-on, not in "
                              "your PC: please send the folder {0} to the developers (details: {1})",
-                             self.info['dir'], os.path.join(sd, 'stdout.txt'))
+                             self.info['dir'], log)
                 else:
                     err = _stage_failure_text(k, sd, self.proc, self.info['dir']) or err
                 break
@@ -6707,7 +7004,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
         g = bpy.data.objects.get(self.ob_name)
         if g is not None:
             preparation.retire_after_commit(g)
-        r = prepare(context, context.scene.ac9_cloth_sim.mesh_size, shapes_only=True, local=self.local, preparation=preparation)
+        r = prepare(context, context.scene.ac9_cloth_sim.sim_mm, shapes_only=True, local=self.local, preparation=preparation)
         PLV.build(context, spec, r['pat'], r['tris'], r['X'], r['pairs'])
         PLV.detach_result_pairs(context, spec, self.local)
         obs = PLV.objects(spec)
@@ -6942,8 +7239,8 @@ class AC9_OT_SimDress(bpy.types.Operator):
             p = recipe.live_params(spec, self.info['names'],
                                    (props.local_gravity if self.mode == 'LOCAL' else props.live_gravity)
                                    and not self.info.get('no_support'),
-                                   active_pieces=self.local)
-        except ValueError:                         # an End Taper the pattern cannot take yet: the rest goes on
+                                   active_pieces=self.local, last=self._params)
+        except ValueError:                         # an End Taper the pattern cannot take, before anything was sent
             return
         if p.get('fold_terminal'):
             # the tapers this run can take (2026-11-01: one the solver refuses stopped the run where it was): the
@@ -7944,7 +8241,7 @@ def _reset_shapes(context, names, to_guide, report, restored_out, preparation):
     if names and g is not None and (not has_result(g) or any(CB.basis(g).get(n) == CB.UNKNOWN for n in names)):
         # An explicit return resolves only its selected pieces, even in an unclassified legacy merged shape.
         from . import placement as PL_
-        res = prepare(context, props.mesh_size, shapes_only=True, placed_only=True, preparation=preparation)
+        res = prepare(context, props.sim_mm, shapes_only=True, placed_only=True, preparation=preparation)
         PLV.build(context, spec, res['pat'], res['tris'], res['X'], res['pairs'], only=set(names))
         set_shown_as_placed(g, spec, set(reset_pieces(g)) | set(names))
         return {'FINISHED'}
@@ -7957,7 +8254,7 @@ def _reset_shapes(context, names, to_guide, report, restored_out, preparation):
         spec, given = PL.give_shape(context, spec, names, preparation=preparation)
         names = [n for n in names if n not in given]
         try:
-            done = reset_to_placed(context, g, spec, names, props.mesh_size, preparation=preparation) if names else []
+            done = reset_to_placed(context, g, spec, names, props.sim_mm, preparation=preparation) if names else []
         except ValueError as exc:
             report({'ERROR'}, MSG.exception_message(exc))
             return {'CANCELLED'}
@@ -7999,7 +8296,7 @@ class AC9_OT_SimReset(bpy.types.Operator):
             cls.poll_message_set(tx("No pattern yet: Import BOM, or draw a piece"))
             return False
         if AC9_OT_SimDress.running():
-            cls.poll_message_set(tx("Not while a simulation runs"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         if garment(spec) is None and not PLV.objects(spec):
             cls.poll_message_set(tx("Nothing to go back from: no simulated garment or placed piece"))
@@ -8073,13 +8370,27 @@ def _experimental_changed(self, context):
 class AC9ClothSimPreferences(bpy.types.AddonPreferences):
     bl_idname = __package__
 
+    from .display_style import changed as _display_changed
+    display_trial: bpy.props.BoolProperty(name='Display Adjustments', default=True, options={'HIDDEN'}, update=_display_changed)
+    display_name_size: bpy.props.IntProperty(name='Piece Name Size', default=13, min=10, max=18, update=_display_changed)
+    display_shadow: bpy.props.FloatProperty(name='Silhouette Strength', default=1.0, min=0.5, max=1.5,
+        description='Strength of the reference silhouette over the pattern. Does not change the transparency of the pattern pieces', update=_display_changed)
+    display_rung_px: bpy.props.FloatProperty(name='3D Seam Cross-Line Spacing', default=15.0, min=0.0, max=32.0,
+        description='Approximate cross-line spacing on screen. Use 0 to show every line. Selected seams, endpoints and curves keep every line', update=_display_changed)
+    display_seam_width: bpy.props.FloatProperty(name='3D Seam Line Width', default=2.0, min=1.0, max=4.0,
+        description='Width of the 3D seam display. Does not change the sewing calculation or fabric thickness', update=_display_changed)
+    display_shadow_on_pieces: bpy.props.BoolProperty(name='Silhouette Over Pattern Pieces', default=True,
+        description='On: draw the reference silhouette over the pieces. Off: draw it behind the pieces', update=_display_changed)
+
     simulation_work_dir: bpy.props.StringProperty(
         name=JA.WORK_LABEL, description=JA.WORK_HELP, subtype='DIR_PATH', default='')
 
     newton_python: bpy.props.StringProperty(
         name="Newton Python", subtype='FILE_PATH',
-        description="python.exe of an environment with newton and warp-lang (development setup; empty: the "
-                    "release's bundled ones in Blender's own Python)",
+        description=("Path to the Python executable in the HIP environment with Newton and AMD Warp"
+                     if sys.platform.startswith('linux') else
+                     "python.exe of an environment with newton and warp-lang (development setup; empty: the "
+                     "release's bundled ones in Blender's own Python)"),
         default="")
 
     # the frames on the timeline after a run (the job's drape.pc2 and the stages' frames), or only the shape when it
@@ -8224,7 +8535,10 @@ class AC9_OT_SimDeleteCache(bpy.types.Operator):
         spec, _ = store.get(context)
         g = garment(spec)
         had = any(m.type == 'MESH_CACHE' for m in g.modifiers)
-        n = drop_frames(context, g)
+        playing = not frozen(g)
+        n = drop_frames(context, g, shown=True)     # the shape shown, as its tooltip and question say
+        if playing and not any(m.type == 'MESH_CACHE' for m in g.modifiers):
+            g[FROM_FRAME_PROP] = int(context.scene.frame_current)   # the next Phase Sim goes on from it (freeze)
         # a cache whose files are gone already (a copy of the file, its job folder shared): the modifier goes, 0 files
         if not n and any(m.type == 'MESH_CACHE' for m in g.modifiers) or not had:
             self.report({'WARNING'}, MSG.message("Nothing deleted"))
@@ -8245,7 +8559,7 @@ class AC9_OT_SimCleanUp(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         if AC9_OT_SimDress.running():
-            cls.poll_message_set(tx("A simulation is running"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         return True
 
@@ -8294,7 +8608,7 @@ class AC9_OT_SimLog(bpy.types.Operator):
             col.label(text_ctxt=CTX, text="No log yet (Simulate writes it)")
         for r in rows:
             for i, ln in enumerate(wrap(r, 80) or ['']):
-                col.label(text=ln if i == 0 else '    ' + ln)
+                col.label(translate=False, text=ln if i == 0 else '    ' + ln)
 
     def execute(self, context):
         return {'FINISHED'}

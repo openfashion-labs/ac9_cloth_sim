@@ -35,7 +35,7 @@ def objects(context):
     return [ob for ob in vl.objects.selected if ob is not None] if vl is not None else []
 
 
-def owns(context, ob):
+def owns(context, ob, *, _pattern_objects=None):
     """Validate an input object's document before interpreting its logical IDs."""
     from . import store, piece_move as PM
     spec = store.get(context)[0]
@@ -47,7 +47,8 @@ def owns(context, ob):
     if HANDLE_NAMES in ob:
         return (ob in PM.handles() and ob.get('ac9_handle_garment', spec['name']) == spec['name']
                 and ob.get('ac9_handle_spec', store.text(context)) == store.text(context))
-    return (PV.PIECE_PROP in ob and PV.piece_objects().get(ob[PV.PIECE_PROP]) == ob
+    return (PV.PIECE_PROP in ob
+            and (PV.piece_objects() if _pattern_objects is None else _pattern_objects).get(ob[PV.PIECE_PROP]) == ob
             and ob.get('ac9_pattern_spec', store.text(context)) == store.text(context))
 
 
@@ -63,8 +64,12 @@ def facts(context):
         return []
     valid = {pc['name'] for pc in spec['pieces']}
     out = []
+    pattern_objects = None
     for ob in objects(context):
-        if not owns(context, ob):
+        # Reuse the identity lookup only within this read. Placed objects and handles keep their own checks.
+        if (pattern_objects is None and PLV.PROP not in ob and HANDLE_NAMES not in ob and PV.PIECE_PROP in ob):
+            pattern_objects = PV.piece_objects()
+        if not owns(context, ob, _pattern_objects=pattern_objects):
             continue
         f = _fact(ob, active)
         if f is not None:
@@ -525,7 +530,10 @@ def watch(scene, depsgraph):
     if scene != ctx.scene or (depsgraph is not None and depsgraph.view_layer.name != vl.name):
         return
     first = _ensure_owner(ctx)
-    membership = tuple(ob.as_pointer() for ob in vl.objects if ob is not None)
+    # The pin canvas coming or going is no rebuild: projecting then made the selected piece active again and the brush
+    # painted that piece instead of the pin (2026-12-24)
+    from .pin_paint import CANVAS_PROP
+    membership = tuple(ob.as_pointer() for ob in vl.objects if ob is not None and CANVAS_PROP not in ob)
     previous_membership = _seen.get('membership')
     if previous_membership is not None and membership != previous_membership and _logical_record(ctx) is not None:
         # Excluding/rebuilding a collection changes visible flags, not the user's logical selection.

@@ -159,6 +159,35 @@ def unregister_handlers():
             lst.remove(f)
 
 
+def saved(context):
+    """The pattern as its Text holds it (an edit made in the spec get() returned has not reached it), or None."""
+    t = text(context)
+    try:
+        return S.loads(t.as_string()) if t is not None else None
+    except ValueError:
+        return None
+
+
+_notes = []
+
+
+def tell(context, lines):
+    """Lines a write has to say (an edit refused, clones not followed): in the pattern's status now, and as a warning
+    when the operator writing ends (undo_guard), whatever that operator does with commit's return value. A write from a
+    timer or a property has the status only."""
+    if lines:
+        from . import undo_guard
+        if undo_guard._running[0]:
+            _notes.extend(lines)
+        MSG.set_status(context.scene.ac9_cloth_sim, MSG.join('; ', lines))
+
+
+def take_notes():
+    out = list(_notes)
+    _notes.clear()
+    return out
+
+
 def write(context, spec, keep=False, owner=None):
     """Write the spec to its Text. keep: the caller hands the spec over (it does not change it after), so get()
     returns it instead of parsing the text again (a pants' spec is 3.6 M characters: 40 ms to parse and 35 ms of
@@ -170,11 +199,18 @@ def write(context, spec, keep=False, owner=None):
     current, _ = get(context)
     if current is not None:
         PV.require_integrity(context, current)
+    # the last net for clones (core/clones.py; draft_tool.commit syncs first and redraws the siblings): an edited
+    # member's siblings take its shape before it is saved
+    cloned = []
+    if spec.get('clones') and current is not None:
+        from .core import clones as CL
+        cloned, said = CL.sync(spec, saved(context) if current is spec else current)
+        tell(context, said)
     old_spec, old_out = _cache['spec'], _cache['outlines']
     try:
         body = S.dumps(spec)
         outlines = (old_out if old_spec is not None and old_out is not None
-                    and old_spec.get('pieces') is spec.get('pieces')
+                    and old_spec.get('pieces') is spec.get('pieces') and not cloned
                     else {pc['name']: S.Outline(pc) for pc in spec['pieces']}) if keep else None
         if owner is not None:
             owner.require(context)
@@ -234,6 +270,13 @@ def commit(context, spec, keep=False, seams=True, owner=None):
 _seam_sync = [0]
 
 
+def seam_color(sm, context=None):
+    """The two sides, their 3D links, the hover stroke and the list share one display choice."""
+    from .core import seam_edit as SE
+    props = getattr((context or bpy.context).scene, 'ac9_cloth_sim', None)
+    return SE.color(sm) if getattr(props, 'color_by_seam', False) else (0.13, 0.43, 0.55, 1.0)
+
+
 def sync_seam_list(context, spec=None):
     """Rebuild a derived list without publishing user input; retain the selected stable seam ID."""
     props = context.scene.ac9_cloth_sim
@@ -281,7 +324,7 @@ def _fill_seam_list(context, spec=None):
         it.group = g
         st = SE.stretches(spec, sm) if g else [sm['id']]
         it.in_group = len(st) > 1 and st[0] != sm['id']      # a later stretch of an M:N seam
-        it.color_ref = (0.5, 0.5, 0.5, 1.0) if not sm.get('enabled', True) else SE.color(sm)
+        it.color_ref = (0.5, 0.5, 0.5, 1.0) if not sm.get('enabled', True) else seam_color(sm, context)
         it.color = it.color_ref
         try:
             it.len_a = S.side_length(spec, sm['a'], outlines)

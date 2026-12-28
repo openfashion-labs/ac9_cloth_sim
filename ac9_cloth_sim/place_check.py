@@ -323,7 +323,7 @@ class AC9_OT_SimDiagnosePlaced(bpy.types.Operator):
             return False
         from . import dress as D
         if D.AC9_OT_SimDress.running():
-            cls.poll_message_set(tx("Not while a simulation runs"))
+            cls.poll_message_set(tx("Stop the simulation to use this"))
             return False
         if context.mode != 'OBJECT':
             cls.poll_message_set(tx("Finish editing before Diagnose"))

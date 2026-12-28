@@ -77,6 +77,48 @@ def xform_internal(it, f):
     return it
 
 
+class sides_held:
+    """with sides_held(spec, [(piece, line id), ...], mapping=None): the stretches held on those internal lines
+    (seams, elastic, held lines: refs.line_sides) keep their place between the same vertices across an edit that
+    moves the lines' points other than through iline._edit (a scale, a group transform, a slash, a join). Their
+    fractions are of the line's whole length, so a scale that is not the same along x and y, a part of the line moved
+    or a line made longer would move them (stage 3a, Fable review 2026-12-18). mapping {(piece, line id): {old vertex:
+    new vertex}} where the vertices are not one to one (a join); else vertex k stays vertex k (refs.restate_line)."""
+
+    def __init__(self, spec, lines, mapping=None):
+        self.spec, self.mapping = spec, mapping or {}
+        self.lines = list(dict.fromkeys(tuple(x) for x in lines))
+
+    def __enter__(self):
+        from . import refs
+        self.before, self.held = {}, []
+        for n, l in self.lines:
+            sides = list(refs.line_sides(self.spec, n, l))
+            marks = list(refs.line_notches(self.spec, n, l))
+            if sides or marks:
+                self.before[(n, l)] = refs.node_fractions(internal(piece(self.spec, n), l))
+                self.held += [(sd, {k: sd[k] for k in ('from', 'to', 'wrap') if k in sd}) for sd in sides]
+                self.held += [(m, {'u': m['u']}) for m in marks]
+        return self
+
+    def __exit__(self, kind, value, tb):
+        if kind is not None:
+            return False
+        from . import refs
+        for sd, was in self.held:          # a point edit inside restated some already: restate once, from the start
+            sd.pop('wrap', None)
+            sd.update(was)
+        for (n, l), before in self.before.items():
+            pc = next((p for p in self.spec['pieces'] if p['name'] == n), None)
+            if pc is None or not any(it['id'] == l for it in pc.get('internals', [])):
+                continue
+            mapping = self.mapping.get((n, l))
+            if mapping is None and len(refs.node_fractions(internal(pc, l))[0]) != len(before[0]):
+                continue        # the vertices changed with no map from old to new: leave the fractions as they were
+            refs.restate_line(self.spec, n, l, before, mapping)
+        return False
+
+
 def _similarity(a0, b0, a1, b1):
     """The map z -> A z + B (complex: rotate, scale, shift) taking a0 to a1 and b0 to b1; for a0 == b0 a shift."""
     za0, zb0, za1, zb1 = complex(*a0), complex(*b0), complex(*a1), complex(*b1)
@@ -281,11 +323,11 @@ def _store_axis(pc, c=None):
     pc['mirror_axis'] = [round(float(c[0]), 4), round(float(c[1]), 4), round(axis_angle(pc), 6)]
 
 
-def self_mirror_map(pc):
+def self_mirror_map(pc, c=None):
     """{corner k: corner j} of a piece symmetric about its center line (a front cut as one piece; the line through its
     centroid, upright or turned as 'mirror_axis' says), when every corner mirrors onto a corner within SELF_TOL; else
-    None. A corner on the line maps to itself."""
-    M = self_reflect(pc)
+    None. A corner on the line maps to itself. c: the centroid when the caller has it."""
+    M = self_reflect(pc, c)
     C = corners(pc)
     d = np.linalg.norm(M(C)[:, None, :] - C[None], axis=-1)
     j = d.argmin(1)
@@ -428,6 +470,15 @@ def move_corners(spec, name, deltas, twins=True, merge=False):
 
 
 def _move_corners_native(spec, name, deltas, twins=True, merge=False):
+    # the internal lines with a vertex on a moved corner follow it (point_connection.carry): the seams on them keep
+    # their vertices (3a; also when a line's point on a corner is grabbed, point_connection._move_boundary)
+    tw = twin_of(spec, name) if twins else None
+    lines = [(p['name'], it['id']) for p in spec['pieces'] if p['name'] in (name, tw) for it in p.get('internals', [])]
+    with sides_held(spec, lines):
+        return _move_corners_body(spec, name, deltas, twins, merge)
+
+
+def _move_corners_body(spec, name, deltas, twins=True, merge=False):
     """Move corners of piece `name` by deltas {k: (dx, dy)} mm; the twin gets the mirror-image move. A seam end
     inside an edge with one end moved keeps its distance from the end that stayed (_keep_seam_ends). merge: one corner
     moved onto a corner next to it (within MIN_EDGE) becomes that corner (user 2026-10-27, _merge_dropped).
@@ -741,14 +792,19 @@ def edit_copy(spec, names, memo=None):
     out['seams'] = copy.deepcopy(spec.get('seams', []), memo)
     # the placement too: transform_piece / scale_piece move a piece's anchor in place, and a drag edits a fresh copy
     # on every redraw, so a shared placement took the move again each time (an anchor 135 m off its piece)
-    for feature in ('placement', 'measure', 'elastic', 'attach', 'zippers', 'buttons', 'tacks'):
+    for feature in ('placement', 'measure', 'elastic', 'attach', 'zippers', 'buttons', 'tacks', 'clones'):
         if feature in spec:
             out[feature] = copy.deepcopy(spec[feature], memo)
     return out
 
 
-def outline_sides(spec, name):
-    """Saved outline intervals, using each feature's actual owner convention."""
+def outline_sides(spec, name, clones=True):
+    """Saved outline intervals, using each feature's actual owner convention. A clone's (core/clones.py): its
+    siblings' too, held on the same edge ids, so an edit re-states theirs by the rule it applies to its own."""
+    if clones:
+        from . import clones as CL
+        for n in CL.siblings(spec, name):
+            yield from outline_sides(spec, n, clones=False)
     for sm in spec.get('seams', []):
         for key in ('a', 'b'):
             side = sm[key]
@@ -788,8 +844,17 @@ def point_refs(spec, name):
         return get, put
     for side in outline_sides(spec, name):
         out += [seam_end(side, 'from'), seam_end(side, 'to')]
+    from . import clones as CL
+    sib = set(CL.siblings(spec, name))
+    for m in (spec.get('measure') or {}).get('pattern') or [] if sib else []:   # a clone's siblings' measures too
+        for k in ('a', 'b'):
+            q = m.get(k)
+            if isinstance(q, dict) and q.get('piece') in sib and 'edge' in q and 't' in q:
+                out.append(held(q))
     pc = piece(spec, name)
     out += [held(n) for n in pc.get('notches') or []]
+    # the ends of a BOM edge rebuilt as curves (core/trace.py): the BOM's seams are found on the spans between them
+    out += [seam_end(x, k) for x in ((pc.get('bom') or {}).get('ends') or {}).values() if x for k in (0, 1)]
     for m in (spec.get('measure') or {}).get('pattern') or []:
         for k in ('a', 'b'):
             q = m.get(k)
@@ -988,8 +1053,21 @@ def unique_label(spec, pc):
     return _next_free(pc['label'], {p.get('label') or p['name'] for p in spec['pieces']})
 
 
-def add_polygon(spec, P, name="Piece", fabric=""):
-    """A new piece with straight edges through the corners P (any winding; stored counter-clockwise)."""
+def drawn_item(spec, picked=None):
+    """The AC9 Item a piece drawn now joins (core/item.py): picked, the item whose row was pressed last
+    (item_ops.draw_item, user 2026-12-25: with a row pressed, the piece went to another item), while it is there;
+    else the last item when a person made it (drawn, New), else none (unsorted)."""
+    if picked and any(g['id'] == picked for g in spec.get('garments') or []):
+        return picked
+    g = (spec.get('garments') or [None])[-1]
+    if not g or 'sources' not in spec:
+        return None
+    src = spec['sources'].get(g.get('src'))
+    return g['id'] if src is not None and src.get('kind', 'manual') == 'manual' else None
+
+
+def add_polygon(spec, P, name="Piece", fabric="", item=None):
+    """A new piece with straight edges through the corners P (any winding; stored counter-clockwise). item: drawn_item's picked."""
     P = np.asarray(P, float)
     if len(P) < 3:
         raise ValueError(rpt("a piece needs at least 3 corners"))
@@ -999,6 +1077,8 @@ def add_polygon(spec, P, name="Piece", fabric=""):
     nm = unique_name(spec, name)
     spec['pieces'].append({'name': nm, 'fabric': fabric, 'enabled': True, 'role': 'auto', 'internals': [],
                            'edges': [{'id': f"E{k + 1}", 'pts': _r([P[k], P[(k + 1) % n]])} for k in range(n)]})
+    if drawn_item(spec, item):
+        spec['pieces'][-1]['garment'] = drawn_item(spec, item)
     return nm
 
 
@@ -1027,7 +1107,7 @@ def ellipse_points(center, rx, ry, step=STEP):
     return np.vstack([P, P[:1]])
 
 
-def add_ellipse(spec, center, rx, ry, name="Ellipse", fabric=""):
+def add_ellipse(spec, center, rx, ry, name="Ellipse", fabric="", item=None):
     """A new piece: an ellipse of radii rx, ry (mm), 4 curved edges (E1..E4 from its right, top, left and bottom
     points), so seams, notches and K (split) work as on any curved edge."""
     if rx <= 0 or ry <= 0:
@@ -1040,6 +1120,8 @@ def add_ellipse(spec, center, rx, ry, name="Ellipse", fabric=""):
         edges.append(e)
     spec['pieces'].append({'name': nm, 'fabric': fabric, 'enabled': True, 'role': 'auto', 'internals': [],
                            'edges': edges})
+    if drawn_item(spec, item):
+        spec['pieces'][-1]['garment'] = drawn_item(spec, item)
     return nm
 
 
@@ -1171,6 +1253,10 @@ def mirror_copy(spec, name, gap=50.0, x_axis=None, plane='x'):
     by default just right of the piece (mirror_group: right of every piece). What the piece buttons onto (closes_onto) is not copied: mirror_group sets
     the copy's. plane 'y' (front / back, user 2026-11-11): the copy turned upside down above the piece (x_axis is
     then the horizontal line, its y; the Mirror Copy operator then moves the copies beside the originals), and both pieces hold mirror_plane 'y'."""
+    from . import clones as CL
+    why = CL.refuse(spec, name, rpt("Mirror Copy"))
+    if why:
+        raise ValueError(why)
     if any(name in p for p in S.pair_relations(spec, any_state=True)):
         raise ValueError(rpt('A piece belongs to another pattern family'))
     pc = piece(spec, name)
@@ -1345,6 +1431,7 @@ def transform_piece(spec, name, deg=0.0, shift=(0.0, 0.0), center=None, spin=Fal
     a = np.radians(deg)
     R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
     t = c - R @ c + np.asarray(shift, float)
+    ax = pc.get('mirror_axis') or ([*outline_centroid(pc), 0.0] if pc.get('mirror_edit') else None)   # before the move
 
     if spin and (abs(deg) > 1e-9 or np.max(np.abs(t)) > 1e-9):
         from . import material_frame as MF
@@ -1365,8 +1452,7 @@ def transform_piece(spec, name, deg=0.0, shift=(0.0, 0.0), center=None, spin=Fal
         # Preserve the saved baseline; never migrate an old frame angle into spin.
         if spin and abs(deg) > 1e-9:
             pl['spin'] = round(float(pl.get('spin', 0.0)) + deg, 6)
-    if pc.get('mirror_axis') or pc.get('mirror_edit'):   # the center line turns with it (user 2026-10-27)
-        ax = pc.get('mirror_axis') or [*outline_centroid(pc), 0.0]
+    if ax:                                           # the center line turns with it (user 2026-10-27)
         q = R @ np.asarray(ax[:2], float) + t
         pc['mirror_axis'] = [round(float(q[0]), 4), round(float(q[1]), 4), round(float(ax[2]) + deg, 6)]
     return R, t
@@ -1393,8 +1479,10 @@ def scale_piece(spec, name, sx, sy=None, center=None, twins=True):
     if sx <= 0 or sy <= 0:
         raise ValueError(rpt("a scale must be above 0"))
     out = []
+    from . import clones as CL
     for nm in [name] + ([twin_of(spec, name)] if twins and twin_of(spec, name) else []):
         pc = piece(spec, nm)
+        sib = CL.frames(spec, nm)                   # its clones' buttons and tacks scale as its own do
         c = piece_center(pc) if (center is None or nm != name) else np.asarray(center, float)
         k = np.array([sx, sy], float)
 
@@ -1407,9 +1495,13 @@ def scale_piece(spec, name, sx, sy=None, center=None, twins=True):
                 refresh_curve(e)
             if S.polyline_len(e['pts']) < MIN_EDGE:
                 raise ValueError(rpt("edge {0} would be shorter than {1}", e['id'], len_text(MIN_EDGE)))
-        for it in pc.get('internals', []):
-            xform_internal(it, f)
+        with sides_held(spec, [(nm, it['id']) for it in pc.get('internals', [])]):
+            for it in pc.get('internals', []):
+                xform_internal(it, f)
         _transform_material_points(spec, nm, f)
+        for s, R, t in sib:
+            g = CL.conjugate(f, R, t)
+            _transform_material_points(spec, s, lambda P, g=g: _r(g(P)))
         pl = spec.get('placement', {}).get(nm)
         if pl and 'anchor' in pl:
             pl['anchor'] = f([pl['anchor']])[0]
@@ -1496,15 +1588,16 @@ def transform_group(spec, pieces=(), lines=(), deg=0.0, k=(1.0, 1.0), shift=(0.0
         source = internal(piece(spec, n), l)
         from . import point_connection as PC, iline as IL
         N = IL.shape(source)[0]; wanted = IL.shape(target)[0]
-        applied = PC.move(spec, n, l, {j: tuple(v) for j, v in enumerate(wanted - N)})
-        if applied is not None:
-            changed += applied
-        # Copy the one precomputed target, including transformed curve handles.
-        IS.copy_geometry(target, source, lambda P: np.asarray(P, float), False)
-        changed.append(n)
-        for p, q, M, rev in copies:
-            IS.copy_geometry(source, internal(piece(spec, p), q), M, rev)
-            changed.append(p)
+        with sides_held(spec, [(n, l)] + [(p, q) for p, q, _, _ in copies]):
+            applied = PC.move(spec, n, l, {j: tuple(v) for j, v in enumerate(wanted - N)})
+            if applied is not None:
+                changed += applied
+            # Copy the one precomputed target, including transformed curve handles.
+            IS.copy_geometry(target, source, lambda P: np.asarray(P, float), False)
+            changed.append(n)
+            for p, q, M, rev in copies:
+                IS.copy_geometry(source, internal(piece(spec, p), q), M, rev)
+                changed.append(p)
     connected_changed=BC.propagate(spec,connection_before)
     changed+=connected_changed
     return list(dict.fromkeys(changed)), (rigid if not scaled and not jobs and not connected_changed else None)
@@ -1514,66 +1607,30 @@ DUP_SKIP = ('name', 'bom', 'family', 'mirrored', 'closes_onto', 'material_frame'
 
 
 def duplicate_group(spec, names, gap=50.0):
-    """Copies of the pieces `names` as they are (not mirrored, not twins; user 2026-10-26: a back from the front),
+    """Copies of the pieces `names` as they are (not mirrored, not twins of their originals; a pair held inside the group pairs the copies; user 2026-10-26: a back from the front),
     laid together right of every piece. A copy keeps the outline, internal lines, notches, fabric, look and role; it
     is not placed. The seams between two of the copied pieces go between the copies (a dart, a center seam; Fable b-2,
-    user OK 2026-10-26), a seam to a piece outside is not copied; so do folds on the copied lines. Names are
+    user OK 2026-10-26), a seam to a piece outside is not copied; so does everything else held inside the group
+    (folds, elastic, zippers, buttons, tacks ..., user 2026-12-17: core/refs.extract). Names are
     unique_name's ("Front.001"), and a labeled piece's copy shows its label numbered the same way. Returns ({original: copy}, seam ids made)."""
+    from . import refs, internal_sync as IS
     order = [p['name'] for p in spec['pieces'] if p['name'] in set(names)]
     if not order:
         return {}, []
     right = max(corners_all(p)[:, 0].max() for p in spec['pieces'])
     left = min(corners_all(piece(spec, n))[:, 0].min() for n in order)
-    dx = right + gap - left
-    made = {}
-    for n in order:
-        pc = piece(spec, n)
-        cp = copy.deepcopy({k: v for k, v in pc.items() if k not in DUP_SKIP})
-        cp['name'] = unique_name(spec, n)
-        lab = unique_label(spec, pc)
-        if lab:
-            cp['label'] = lab
-
-        def f(P):
-            return _r(np.asarray(P, float).reshape(-1, 2) + [dx, 0.0])
-        for e in cp['edges']:
-            e['pts'] = f(e['pts'])
-            if e.get('ctrl'):
-                e['ctrl'] = f(e['ctrl'])
-        for it in cp.get('internals', []):
-            from . import internal_sync as IS
+    # everything inside the group comes along: seams, folds, elastic, held lines, zippers, buttons, tacks, pattern
+    # measurements, pairs, Closes onto (user 2026-12-17; before, seams and folds only). A button whose hole is
+    # outside comes unfastened without its hole; anything reaching outside the group stays behind
+    frag = refs.extract(spec, order)
+    for pc in frag['pieces']:
+        for k in DUP_SKIP:
+            if k not in ('name', 'closes_onto'):
+                pc.pop(k, None)
+        for it in pc.get('internals', []):
             it.pop(IS.KEY, None)
-            xform_internal(it, f)
-        if cp.get('mirror_axis'):
-            cp['mirror_axis'] = f([cp['mirror_axis'][:2]])[0] + [cp['mirror_axis'][2]]
-        spec['pieces'].append(cp)
-        made[n] = cp['name']
-    used = {sm['id'] for sm in spec.get('seams', [])}
-    ids, idmap = [], {}
-    for sm in list(spec.get('seams', [])):
-        if sm['a']['piece'] in made and sm['b']['piece'] in made:
-            nid = sm['id'] + 'c'
-            while nid in used:
-                nid += 'c'
-            used.add(nid)
-            nm = copy.deepcopy({k: v for k, v in sm.items() if k != 'bom'})
-            nm.update(id=nid, source='user')
-            for k in ('a', 'b'):
-                nm[k]['piece'] = made[sm[k]['piece']]
-            spec['seams'].append(nm)
-            ids.append(nid)
-            idmap[sm['id']] = nid
-    fo = spec.get('folds', [])
-    add = []
-    for f in fo:
-        if f.get('piece') in made and 'line' in f:
-            add.append(dict(f, piece=made[f['piece']]))
-        elif f.get('seam') in idmap:
-            add.append(dict(f, seam=idmap[f['seam']],
-                            **({'turn': made.get(f['turn'], f['turn'])} if f.get('turn') else {})))
-    if add:
-        spec['folds'] = fo + add
-    return made, ids
+    made, seams = refs.insert(spec, frag, dx=right + gap - left, seam_source='user')
+    return made, list(seams.values())
 
 
 AXIS_SNAP = 0.5       # mm: Symmetrize puts a corner this close to the center line onto it
@@ -2021,8 +2078,12 @@ def _join_lines(spec, name, lid, other):
         pb, cb = spans(peer, k == 0, False)
     pa[-1] = np.vstack([pa[-1][:-1], joint])
     pb[0] = np.vstack([joint, pb[0][1:]])
+    from . import line_notch as LN
+    marks = [(LN.point(x, n['u']), n) for x in (it, peer) for n in LN.notches(x)]
     IL.set_spans(it, pa + pb, ca + cb)
     it.pop(SELF_MIRROR_KEY, None)
+    if marks:                       # both lines' notches where their points are on the line made (ids kept: one piece)
+        it['notches'] = [dict(n, u=LN.tidy(it, LN.nearest_u(it, q)[0])) for q, n in marks]
     pc['internals'] = [x for x in pc['internals'] if x['id'] != other]
     spec['folds'] = [f for f in spec.get('folds', []) if not (f.get('piece') == name and f.get('line') == other)]
 
@@ -2064,11 +2125,22 @@ def join_lines(spec, name, lid, others):
             d = [[float(np.linalg.norm(P[i] - Q[k])) for k in (0, -1)] for i in (0, -1)]
             touching = [(i, k) for i in (0, 1) for k in (0, 1) if d[i][k] <= JOIN_TOL]
             if len({i for i, _ in touching}) == 1 and len({k for _, k in touching}) == 1:
-                hit = o
+                hit, at_start = o, touching[0][0] == 0
                 break
         if hit is None:
             raise ValueError(rpt("{0} does not meet {1} at one end", left[0], lid))
+        from . import refs
+        L0 = S.polyline_len(internal(pc, lid)['pts'])
         _join_lines(spec, name, lid, hit)
+        # the seams and elastic on lid stay on its part of the longer line (their fractions are of the whole line;
+        # a join moves none of lid's points but the joint, within JOIN_TOL): by length, not by vertex (a line read
+        # from a file has every point a vertex, the joined line has spans: Fable review 12/18)
+        L1 = S.polyline_len(internal(pc, lid)['pts'])
+        add = L1 - L0 if at_start else 0.0
+        if L1 > 0:
+            for sd in refs.line_sides(spec, name, lid):
+                for k in ('from', 'to'):
+                    sd[k] = round(min(1.0, max(0.0, (float(sd[k]) * L0 + add) / L1)), 9)
         left.remove(hit)
     if spec.get('elastic'):
         spec['elastic'] = [e for e in spec['elastic'] if not (e.get('piece') == name and (
@@ -2724,7 +2796,8 @@ NOTCH_KINDS = ('slit', 'v', 't')
 
 
 def _new_notch_id(pc):
-    used = {n['id'] for n in pc.get('notches') or []}
+    from . import line_notch as LN
+    used = LN.all_ids(pc)                 # the outline's and the internal lines' notches share one numbering
     k = len(used) + 1
     while f"N{k}" in used:
         k += 1
@@ -2972,6 +3045,8 @@ def delete_piece(spec, name):
         spec['closures'] = [c for c in spec['closures'] if name not in c]
     if 'pairs' in spec:
         spec['pairs'] = [pair for pair in spec['pairs'] if name not in pair]
+    from . import clones as CL
+    CL.unlink(spec, name)
     for pc in spec['pieces']:
         if pc.get('closes_onto') == name:
             pc.pop('closes_onto')

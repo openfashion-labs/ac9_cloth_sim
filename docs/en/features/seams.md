@@ -1,6 +1,6 @@
 ---
 title: Add and Edit Seams
-sidebar_position: 7
+sidebar_position: 6
 ---
 
 # Add and Edit Seams
@@ -16,11 +16,11 @@ A seam joins a section of a piece's outline or internal line to another section.
 
 ## Check imported seams
 
-Open **Lists > Seams** in the sidebar. Each row is one seam, with lengths for both sides and their difference.
+Open **Lists > Seams** in the sidebar. Each row is one seam, with the lengths of both sides.
 
 ![The seam list and the lengths of both sides](../img/fg_lists_seams.png)
 
-Look at the second row from the bottom. On the right, a slash separates the two lengths, followed by their difference.
+The numbers on the right are lengths: one when both sides match, two separated by a slash, such as 9.2/8.9, when they differ.
 
 | List icon | Meaning |
 |---|---|
@@ -33,10 +33,10 @@ Select a row to open **AC9 Seam** in the Properties editor. Check the piece name
 
 For a warned seam, check its partner and section before pressing **Confirm** to mark it reviewed. Confirm does not automatically repair the sewing partner.
 
-## Add one seam {#add-seam}
+## Sew one seam at a time with Add Seam {#add-seam}
 
 1. In the toolbar, press and hold **Edit Seams** and choose **Add Seam** (it is also under **Tools** in the **Pattern** panel).
-2. Choose a selection mode in the **Tool Header** at the top of the view.
+2. Choose a selection mode in the tool settings in the header at the top of the view.
 
 | Mode | How to select |
 |---|---|
@@ -48,9 +48,9 @@ For a warned seam, check its partner and section before pressing **Confirm** to 
 
 **F** reverses a section that goes the wrong way around an outline. **Backspace** takes back one edge or point; **Esc/right-click** cancels before confirmation.
 
-With the magnet on, corners and notches snap. Holding Ctrl temporarily inverts snapping while continuing to pick the line itself. Outlines and internal rectangles use the same selection modes; their corners can snap too. If an individual edge cannot be identified, use Two Points.
+With the magnet button (snapping) in the header on, corners and notches snap. Holding Ctrl temporarily inverts snapping while continuing to pick the line itself. Outlines and internal rectangles use the same selection modes; their corners can snap too. If an individual edge cannot be identified, use Two Points.
 
-## Join multiple sections {#many-to-many}
+## Join multiple sections with Add M:N {#many-to-many}
 
 Use **Add M:N** when one or both sides need multiple edges or sections. Selection and snapping work as for a single seam.
 
@@ -64,7 +64,7 @@ The joined lengths are divided proportionally into a group of one-to-one seams.
 
 Select two edges on side A and press Enter, then select three on side B and press Enter to confirm.
 
-## Edit a section or partner {#edit-seam}
+## Edit a section or partner with Edit Seams {#edit-seam}
 
 Choose **Edit Seams** and click a seam on the pattern. Clicking the same place again cycles through overlapping seams. Shift+click adds/removes; click empty space to deselect.
 
@@ -73,7 +73,7 @@ Choose **Edit Seams** and click a seam on the pattern. Clicking the same place a
 | Move a section end | Drag the white endpoint along the outline/internal line. It snaps to corners, notches, and other seam ends; Ctrl disables snapping |
 | Reattach one side elsewhere | Point at that side, press **M**, and click its destination. **F** changes direction |
 | Add paired notches | **N**; **Ctrl+N** adds one side only |
-| Delete the selected seam | **X/Delete** or Delete |
+| Delete the selected seam | **X/Delete**, or the **Delete** button |
 | Undo | **Ctrl+Z** |
 
 A reattached section is treated as newly sewn during continued simulation. Check both lengths and their difference on the pattern, and the two sewing edges and correspondence lines in 3D. Connections to hidden pieces are not displayed.
@@ -84,10 +84,12 @@ With multiple seams selected, the Properties editor's on/off and delete actions 
 
 Use **AC9 Seam** in the Properties editor or the right-click menu. Reattachment and notch operations that need a pointer location use right-click or keys.
 
+![The seam between the front and a sleeve selected in the pattern view, and AC9 Seam](../img/d_seam_panel.png)
+
 | Action | Effect |
 |---|---|
 | Turn Off / Turn On | Keeps the seam definition while toggling whether it is sewn |
-| Match lengths, changing A or B | Fits the chosen side to the other side and ease. Check the pattern because corners or section ends move |
+| Match Length (Change A / Change B) | Fits the chosen side to the other side and ease. Check the pattern because corners or section ends move |
 | Reverse Direction | Reverses one side; check this if sewing twists |
 | Delete | Removes the seam definition |
 
@@ -96,6 +98,10 @@ Length matching opens an input window in the pattern view. A corner endpoint mov
 ## Check lengths, ease, and notches
 
 Open **Lengths & Notches** for A/B lengths, ease, and notches. Ease is the difference between the lengths being joined. The table shows lengths and ease per notch-delimited section, plus running totals. Unpaired notches appear red.
+
+[![Matching pattern notches and the section lengths in Lengths & Notches](../img/notch_lengths.png)](../img/notch_lengths.png)
+
+Here A is 180 mm and B is 198 mm, with one notch on each side. The sections are 72.0/79.2 mm and 108.0/118.8 mm; the total ease is shown as −18.0 mm.
 
 | Action | Use |
 |---|---|
@@ -111,5 +117,5 @@ Fold Angle, Direction, and Turns control the fold between two connected pieces. 
 
 These settings appear with **Experimental Features** enabled in preferences.
 
-- **Pull:** choose Straight or Round. Round passes around a body part; choose it with Part.
+- **Pull:** choose Straight or Round. Round passes around a body part; choose the part with Part.
 - **Blend:** use this when the outlines of two pieces lined up along a seam form a corner at a seam end. Check the kink at each end. Blend curves 30 mm of outline from that end, split between the two pieces, to connect them smoothly. Mirror partners follow too. Unavailable cases show a reason.

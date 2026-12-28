@@ -179,7 +179,7 @@ def reassigned_pair():
         select(['A'])
         assert bpy.ops.ac9_cloth_sim.pattern_pair_link(source='A',other=b)=={'FINISHED'}
         select([source,target]);before=ST.text(ctx).as_string()
-        assert bpy.ops.ac9_cloth_sim.pair()=={'CANCELLED'}
+        assert not bpy.ops.ac9_cloth_sim.pair.poll()       # refused before it runs, the reason on the button (2026-12-22)
         assert ST.text(ctx).as_string()==before
         for name,other in [('A',b),('C',d)]:
             select([name])

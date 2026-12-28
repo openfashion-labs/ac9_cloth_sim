@@ -35,6 +35,12 @@ from .i18n_ja import JA, JA_CTX
 # translation_context=CTX on a panel, operator or property whose words would clash with Blender's)
 CTX = "ac9_cloth_sim"
 
+# A name a person gave (a piece, an AC9 Item, a fabric, a guide, a tape) is shown as it is, never translated: an item
+# named "Skirt" came out as "スカート" in one list (user 2026-12-24). A label or button that shows one passes
+# translate=False. An enum has no such switch: its property gets this context, which has no entries, and the fixed
+# choices beside the names ("None", "Default ...") go through tx() first. tests/test_user_names.py checks both.
+NAME_CTX = "ac9_cloth_sim_user_name"
+
 
 def _fill(s, msg, args):
     if not args:
@@ -89,14 +95,17 @@ def tip(msg, *args):
 EDITED = " (edited)"
 
 
-def fabric_name(name):
-    """A fabric's or interlining's name as shown: a preset's name (and "<preset> (edited)") in the interface
-    language, a name the user typed as it is. The stored name stays the preset's English one, so a garment reads the
-    same in any language, and Blender's own words never come in (it turns Leather into a word for skin)."""
+def fabric_name(rec):
+    """The name of a fabric or interlining (its record, or a preset's) as shown: a preset's own name (and "<preset>
+    (edited)") in the interface language, a name the user typed as it is, a preset's word too (a fabric of one's own
+    named Denim stays Denim). The stored name stays the preset's English one, so a garment reads the same in any
+    language, and Blender's own words never come in (it turns Leather into a word for skin)."""
     from .core import fabric as _fa
-    names = {p['name'] for k in ('fabrics', 'interlinings') for p in _fa.presets().get(k, [])}
+    name = rec['name']
+    rows = [p for k in ('fabrics', 'interlinings') for p in _fa.presets().get(k, [])]
     base, tail = (name[:-len(EDITED)], EDITED) if name.endswith(EDITED) else (name, '')
-    if base not in names:
+    # an edited preset lost its preset id (the values are no longer the preset's); its name says which it was
+    if not any(p['name'] == base and (tail or p['preset'] == rec.get('preset')) for p in rows):
         return name
     return tx(base) + (tx(tail) if tail else '')
 
@@ -108,20 +117,21 @@ def _width(ch):
 _NO_START = set("、。，．）」』】・ー々ぁぃぅぇぉっゃゅょァィゥェォッャュョ%)]:,.")
 
 
-def wrap(text, width):
+def wrap(text, width, measure=None):
     """textwrap.wrap by the shown width: a Japanese character counts 2, and Japanese breaks between characters
-    (not only at spaces), keeping 、。）and the like off the start of a line."""
-    if text.isascii():
+    (not only at spaces), keeping 、。）and the like off the start of a line. measure(text): its width in the unit of
+    width (pixels: ui.draw_text, say), for text whose letters differ in width."""
+    if measure is None and text.isascii():
         import textwrap
         return textwrap.wrap(text, width)
     toks = re.findall(r'[\x21-\x7e]+|\s+|.', text)
     lines, cur, w = [], '', 0
     for t in toks:
-        tw = sum(_width(c) for c in t)
         if t.isspace():
             if cur:
-                cur, w = cur + ' ', w + 1
+                cur, w = cur + ' ', w + (measure(' ') if measure else 1)
             continue
+        tw = measure(t) if measure else sum(_width(c) for c in t)
         if cur and w + tw > width and t[0] not in _NO_START:
             lines.append(cur.rstrip())
             cur, w = '', 0

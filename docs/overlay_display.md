@@ -9,12 +9,14 @@ All values are shared by views of the same scene. / 設定値は同じシーン�
 | cloth.show_overlays_pattern | — | Overlays / オーバーレイ | Pattern | — | ui.draw_overlay_switch, ui.AC9_PT_SimOverlays |
 | cloth.show_overlays | — | Overlays / オーバーレイ | 3D | — | ui.draw_overlay_switch, ui.AC9_PT_SimOverlays |
 | cloth.show_overlay | 縫い目 | Seams / 縫い目 | 3D | — | ui.AC9_PT_SimOverlays |
+| cloth.color_by_seam | 縫い目 | Color by Seam / 縫い目を色分け | Pattern & 3D | — | ui.AC9_PT_SimOverlays |
 | cloth.show_pattern_seams_always | 縫い目 | Show Seams with Other Tools / 他のツールでも縫い目を表示 | Pattern | — | ui.AC9_PT_SimOverlays |
 | cloth.show_lengths | 縫い目 | Selected Seam Lengths / 選択した縫い目の長さ | Pattern | — | ui.AC9_PT_SimOverlays |
 | cloth.show_notches | 縫い目 | Notches / 合印 | Pattern | — | ui.AC9_PT_SimOverlays |
 | cloth.show_piece_colors | ピース | Piece Colors / ピースの色 | Pattern & 3D | — | ui.AC9_PT_SimOverlays |
 | cloth.show_fabric_colors | ピース | Color by Fabric / 生地で色分け | Pattern & 3D | show_piece_colors | ui.AC9_PT_SimOverlays, ui.draw_fabric_list |
 | cloth.show_names | ピース | Piece Names / ピースの名前 | Pattern | — | ui.AC9_PT_SimOverlays |
+| cloth.name_display | ピース | Display / 表示 | Pattern | show_names | ui.AC9_PT_SimOverlays |
 | cloth.show_pattern_grid | ピース | Grid / グリッド | Pattern | — | ui.AC9_PT_SimOverlays, shape_tool.draw_snap_settings |
 | cloth.show_pins | ピース | Pins / ピン | 3D | — | ui.AC9_PT_SimOverlays |
 | cloth.show_internal_3d | ピース | Internal Lines / 内部線 | 3D | — | ui.AC9_PT_SimOverlays |

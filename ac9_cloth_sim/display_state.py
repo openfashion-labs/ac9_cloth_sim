@@ -175,7 +175,8 @@ def apply(context, spec, create_missing=False, allow_split=False, only=None, *, 
     if _applying or not spec:
         return []
     import bpy
-    from . import dress as D, placed_view as PV, store
+    from . import dress as D, messages as MSG, placed_view as PV, store
+    from .i18n import tx
     _applying = True
     notes = []
     try:
@@ -191,17 +192,15 @@ def apply(context, spec, create_missing=False, allow_split=False, only=None, *, 
         missing = {n for n, v in p.items() if v['missing'] and (only is None or n in only)}
         if create_missing:
             unplaced = {n for n in missing if not p[n]['can_materialize']}
-            if unplaced:
-                notes.append('AC9 place these pieces first: ' + ', '.join(sorted(unplaced)))
-            missing -= unplaced
+            missing -= unplaced         # not a caution: AC9 Run counts the pieces not placed
             if (g is not None and len(g.data.polygons) and g.get('ac9_piece_names')
                     and not result_names(g)):
-                notes.append('AC9 result piece mapping is invalid; its shape was kept, not rebuilt')
+                notes.append(tx('The result does not match the pieces: its shape was kept, not rebuilt'))
                 missing.clear()
         if create_missing and missing and not D.AC9_OT_SimDress.running():
             try:
                 with PB.operation(context) as preparation:
-                    res = D.prepare(context, context.scene.ac9_cloth_sim.mesh_size,
+                    res = D.prepare(context, context.scene.ac9_cloth_sim.sim_mm,
                                     shapes_only=True, placed_only=True, preparation=preparation)
                     pn = [str(n) for n in res['pat']['names']]
                     pairs = [(a, b) for a, b in res['pairs'] if pn[a] in missing and pn[b] in missing]
@@ -214,12 +213,12 @@ def apply(context, spec, create_missing=False, allow_split=False, only=None, *, 
                 # PV.build restores saved hand geometry and its pose once.
                 # That visible shape, not a cylinder proxy, is the next start.
             except (ValueError, RuntimeError) as exc:
-                notes.append('AC9 adjusted shape unavailable: ' + str(exc))
+                notes.append(tx('The 3D shape could not be made: {0}', exc))
             spec = store.get(context)[0] if store.text(context) is not None else spec
             p = snapshot(spec, g, owner=owner)
             unavailable = {n for n in missing if p.get(n, {}).get('missing')}
             if unavailable:
-                notes.append('AC9 no 3D shape created for: ' + ', '.join(sorted(unavailable)))
+                notes.append(tx('No 3D shape was made for: {0}', MSG.names(unavailable)))
         obs = {n: ob for n, ob in PV.objects(spec, owner=owner).items() if context.scene.objects.get(ob.name) == ob}
         # A legacy mirrored object may hold two pieces. Split only a mixed-state
         # pair, preserving its current geometry with the existing split tool.

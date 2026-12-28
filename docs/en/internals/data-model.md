@@ -85,7 +85,7 @@ Some pairs, such as a pair set front to back, stay two objects; one then follows
 ## What goes and what stays
 
 - Flat pattern and placed objects can be made again from the pattern data. Deleting the object with Blender's X
-  leaves the pattern data (restore it from the **Pieces** list).
+  leaves the pattern data (restore it from **Lists > Items**).
 - A placed piece moved by hand, and vertex edits to it, live in the placed object. **Back to Placed Shape** and **Back to
   Flat** throw them away and make it again.
 - The dressed garment's last shape is the mesh of `AC9_Garment_<garment>` itself.

@@ -114,7 +114,7 @@ def fingerprint(context, spec, shapes):
     h = hashlib.sha256()
     h.update(S.dumps(spec).encode('utf8'))
     h.update(str(context.scene.frame_current).encode())
-    h.update(str(context.scene.ac9_cloth_sim.mesh_size).encode())
+    h.update(str(context.scene.ac9_cloth_sim.sim_mm).encode())
     h.update(repr(start_signature(context, spec)).encode())
     for name, f in sorted(shapes.items()):
         h.update((name + ':' + f['source'] + ':' + str(f['owner'].session_uid)).encode())
@@ -169,7 +169,7 @@ def cheap_stamp(context, spec):
                   if (garment if v['source'] == 'result' else obs.get(n)) is not None else None)
                  for n, v in sorted(state.items()))
     data_ids = tuple(sorted((ob.session_uid, ob.data.session_uid) for ob in {f for f in obs.values()} | ({garment} if garment else set())))
-    return (store._cache['key'], context.scene.frame_current, context.mode, float(props.mesh_size), bool(props.floor),
+    return (store._cache['key'], context.scene.frame_current, context.mode, float(props.sim_mm), bool(props.floor),
             (body.session_uid, body.data.session_uid) if body else None,
             tuple((o.session_uid, o.data.session_uid) for o in cols), view, data_ids, start_signature(context, spec))
 

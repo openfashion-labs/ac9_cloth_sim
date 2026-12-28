@@ -109,7 +109,7 @@ def warm(context):
                                         **{n: dict(guide=g, theta=0.0, h=0.0, anchor=[0.0, 0.0]) for n in new}))
         props = context.scene.ac9_cloth_sim
         inputs = PPL.resolve(sp, props, environ=None if bpy.app.background else {})
-        return bool(D.prewarm_build(inputs.spec, props.mesh_size))
+        return bool(D.prewarm_build(inputs.spec, props.sim_mm))
     except Exception as exc:                # noqa: BLE001 -- only a head start: the hover makes the mesh itself
         _p['error'] = repr(exc)
         return False

@@ -147,5 +147,29 @@ class EligibleTest(unittest.TestCase):
         self.assertEqual(HE.eligible(names, ['body', 'front'], (), None, current), ['body', 'front'])
 
 
+class FirstFrameLineTest(unittest.TestCase):
+    """The first frame counts a stitch closed under start_gap_mm (5 mm), the line the together path and the untangling
+    use for "sewn at the start"; later frames under gap_mm (3 mm). Before, a garment going on with a seam 3-5 mm open
+    was "sewn" for the untangling and floating here."""
+
+    def test_four_mm_open_is_sewn_at_the_first_frame(self):
+        X, vp, E = _collar_garment(stand_body_mm=0.5, collar_stand_mm=4.0, body_mm=0.5)
+        ps = PieceSewing(E, vp, 4, gap_mm=3.0, start_gap_mm=5.0)
+        new = ps.step(1, X)
+        self.assertEqual(sorted(new.tolist()), [BODY, STAND, COLLAR, FRONT])
+
+    def test_without_the_line_as_before(self):
+        X, vp, E = _collar_garment(stand_body_mm=0.5, collar_stand_mm=4.0, body_mm=0.5)
+        ps = PieceSewing(E, vp, 4, gap_mm=3.0)
+        self.assertNotIn(COLLAR, ps.step(1, X).tolist())   # alone on a 4 mm stitch: floats
+
+    def test_later_frames_keep_the_closing_line(self):
+        X, vp, E = _collar_garment(stand_body_mm=0.5, collar_stand_mm=40.0)
+        ps = PieceSewing(E, vp, 4, gap_mm=3.0, start_gap_mm=5.0)
+        ps.step(1, X)                                    # the collar floats
+        X2, _, _ = _collar_garment(stand_body_mm=0.5, collar_stand_mm=4.0)
+        self.assertNotIn(COLLAR, ps.step(2, X2).tolist())  # 4 mm on frame 2: not closed yet
+
+
 if __name__ == '__main__':
     unittest.main()

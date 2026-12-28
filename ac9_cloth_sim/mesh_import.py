@@ -102,7 +102,7 @@ def can_be_source(ob, body):
 
 
 class AC9_OT_SimFromMesh(bpy.types.Operator):
-    """Make the pattern from the mesh in the Mesh field (empty: the active mesh): each UV island is a piece, edges shared by two islands are seams. The garment starts as modeled (Simulate settles it). Model it single-layered and open, as shown (modifiers applied); pick the body first"""
+    """Make the pattern from the mesh in the Mesh field (empty: the active mesh): each UV island is a piece, edges shared by two islands are seams. The garment starts as modeled (Simulate settles it); with a pattern in the scene it is added as an AC9 Item, placed round the body. Model it single-layered and open, as shown (modifiers applied); pick the body first"""
     bl_idname = "ac9_cloth_sim.from_mesh"
     bl_label = "From Mesh"
     bl_options = {'REGISTER', 'UNDO'}
@@ -114,7 +114,10 @@ class AC9_OT_SimFromMesh(bpy.types.Operator):
         if ob is not None and ob.type == 'MESH' and body is not None and ob != body and not can_be_source(ob, body):
             cls.poll_message_set(tx("Pick a mesh of your own: this one is a piece or the garment of AC9 Cloth Sim"))
             return False
-        return ob is not None and ob.type == 'MESH' and body is not None and ob != body
+        if ob is not None and ob.type == 'MESH' and body is not None and ob != body:
+            from . import item_ops as IO
+            return IO.busy(cls, context)
+        return False
 
     def execute(self, context):
         from . import dress as DR
@@ -139,6 +142,8 @@ class AC9_OT_SimFromMesh(bpy.types.Operator):
         except Exception as exc:
             self.report({'ERROR'}, MSG.message("From Mesh failed: {0}", exc))
             return {'CANCELLED'}
+        if store.get(context)[0] is not None:
+            return self._add(context, ob, spec, rep, t0)
         # the guides as Detect Guides writes them (placement.AC9_OT_SimDetectGuides)
         spec['guides'] = guides
         spec['body'] = info
@@ -164,6 +169,24 @@ class AC9_OT_SimFromMesh(bpy.types.Operator):
         MSG.set_status(props, msg)
         PL.garment_started(context)        # as New Garment and the other imports (the guides are already found)
         self.report({'WARNING'} if inside else {'INFO'}, msg)
+        return {'FINISHED'}
+
+
+    def _add(self, context, ob, spec, rep, t0):
+        """A pattern there: the mesh's pieces are added beside it as an AC9 Item, placed round the guides. The
+        pattern's dressed shape is one: no result folder is written for them (Fable review 2026-12-17)."""
+        from . import item_ops as IO
+        from . import placement as PL
+        names, note = IO.take_in(context, spec)
+        ob.hide_set(True)
+        IO.redraw(context)
+        PL.garment_started(context)
+        msg = (MSG.message("Added as an AC9 Item: ")
+               + MSG.message("From Mesh: {0} pieces, {1} seams in {2} s; ", len(spec['pieces']), len(spec['seams']),
+                             round(time.time() - t0, 2))
+               + MSG.message("placed round the body. Simulate to settle it"))
+        MSG.set_status(context.scene.ac9_cloth_sim, msg)
+        self.report({'INFO'}, msg)
         return {'FINISHED'}
 
 

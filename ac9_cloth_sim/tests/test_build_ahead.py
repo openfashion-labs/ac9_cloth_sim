@@ -220,6 +220,42 @@ class BuildAheadTests(unittest.TestCase):
         self.assertEqual(task.aborted,1);self.assertEqual(self.BA._A['generation'],1)
         self.assertFalse(calls)
 
+    def _scene_write(self):
+        bpy=sys.modules['bpy'];bpy.context=types.SimpleNamespace()
+        bpy.types=types.SimpleNamespace(Collection=type('Collection',(),{}))
+        self.BA.switched_on=lambda:True
+        task=types.SimpleNamespace(dependencies={23})
+        self.BA._A['prep']=task
+        item=types.SimpleNamespace(session_uid=23)
+        return types.SimpleNamespace(updates=[types.SimpleNamespace(id=item,is_updated_geometry=True,is_updated_transform=False)])
+
+    def test_a_press_writing_the_garment_does_not_stop_the_build(self):
+        # the press's carry writes the garment while the model of the same edit is being built: the press decides by
+        # the key in yield_to (the same structure waits and begins), its write does not stop the build
+        job=self.running('A');graph=self._scene_write();stopped=[]
+        self.BA._stop_running=lambda:(stopped.append(1),self.BA._A.update(stop_t=time.monotonic()))
+        self.BA.press_started();self.BA._input_update(None,graph)
+        self.assertFalse(stopped);self.assertIs(self.BA._A['job'],job);self.assertEqual(self.BA._A['generation'],0)
+        self.assertFalse(self.press('A'))                 # the same structure: waited for
+        self.assertFalse(stopped)
+        self.assertFalse(self.press('B'))                 # another structure: stopped
+        self.assertTrue(stopped)
+
+    def test_the_press_mark_ends_with_the_press_or_its_time(self):
+        graph=self._scene_write();stopped=[]
+        self.BA._stop_running=lambda:stopped.append(1)
+        self.running('A');self.BA.press_started();self.BA.pressed()
+        self.BA._A['prep']=types.SimpleNamespace(dependencies={23},abort=lambda:None)
+        self.BA._input_update(None,graph)                 # the job was sent: a later write is an edit again
+        self.assertEqual(len(stopped),1)
+        self.running('A');self.BA.press_started();self.BA._A['press_t']-=self.BA.PRESS_HOLD_S+1
+        self.BA._input_update(None,graph)                 # a press that failed before sending: held for a time only
+        self.assertEqual(len(stopped),2)
+        self.BA._A['job']=None;self.BA.press_started()
+        self.BA._A['prep']=types.SimpleNamespace(dependencies={23},abort=lambda:None)
+        self.BA._input_update(None,graph)                 # nothing being built: the preparation is dropped as before
+        self.assertEqual(len(stopped),3)
+
     def test_switch_overrides(self):
         # the preference is on by default; the environment switch overrides it either way
         os.environ['AC9_BUILD_AHEAD'] = '0'

@@ -26,8 +26,11 @@ HEADER_ALLOWED = {'dart_ui.py': 1, 'draft_tool.py': 6, 'measure_edit.py': 2, 'me
                   'placement.py': 1, 'seam_edit_tool.py': 3, 'seam_tool.py': 2, 'shape_tool.py': 1}
 # text drawn over a dark band in a view (say.py draws the upper-left lines)
 BAND = re.compile(r"\btext_band\.draw\(")
-BAND_ALLOWED = {'diagnose.py': 3, 'fold_sides.py': 1, 'measure_tool.py': 1, 'overlay.py': 4, 'say.py': 2,
+BAND_ALLOWED = {'diagnose.py': 3, 'fold_sides.py': 1, 'measure_tool.py': 1, 'overlay.py': 6, 'say.py': 2,
                 'toolbar.py': 1, 'walk_ui.py': 1}
+# overlay: piece names and their Start-state labels now use separate bands; no new message destination. +1 (2026-12-21):
+# the Draft label at the bottom of the 3D view, a state of the shown shape (not a message; Fable
+# REVIEW_fable_draft_switch_ui: message_policy has no kind for it).
 # text drawn with no band (labels on things, the red text on top)
 BLF = re.compile(r"\bblf\.draw\(")
 BLF_ALLOWED = {'boundary_picker.py': 1, 'draft_tool.py': 1, 'edit_window.py': 1, 'overlay.py': 2, 'text_band.py': 1}

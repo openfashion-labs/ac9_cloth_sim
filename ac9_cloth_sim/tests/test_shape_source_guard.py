@@ -18,13 +18,17 @@ SKIP_DIRS = ('tests', 'solver', '__pycache__', 'LLM', 'docs')
 
 # who points a garment at a result folder: g['ac9_job'] = ...
 JOB_WRITE = re.compile(r"\[['\"]ac9_job['\"]\]\s*=[^=]")
-JOB_WRITE_ALLOWED = {'dress.py': 5, 'draft_tool.py': 1, 'export_retopo.py': 1, 'job_archive.py': 4,
+# job_archive 5: finish_written points the garment at a folder written whole on the main thread (an edit carried to
+# 3D, draft_tool.carry_to_3d; a job made from the .blend's mesh, dress.job_from_mesh): sealed and queued beside the
+# .blend as a run's result is (2026-12-20)
+JOB_WRITE_ALLOWED = {'dress.py': 4, 'export_retopo.py': 1, 'job_archive.py': 5,
                      'mesh_import.py': 1, 'result_reference.py': 1}
 # who opens a result's index file by hand (np.load of RR.INDEX) instead of result_reference.open_result
 INDEX_READ = re.compile(r"RR\.INDEX")
 # Build-ahead's one index reference moved into its CPU worker. It names freshly
-# produced, privately owned preparation output, never a garment's saved result.
-INDEX_READ_ALLOWED = {'ahead_prepare.py': 1, 'button_view.py': 2, 'dress.py': 1, 'live_resume.py': 3,
+# produced, privately owned preparation output, never a garment's saved result. build_ahead.submit_folder (the
+# AC9_EDIT_AHEAD_TRY trial) names the copy of a folder resume_ahead's prepare() just made, the same kind of output.
+INDEX_READ_ALLOWED = {'ahead_prepare.py': 1, 'build_ahead.py': 1, 'button_view.py': 2, 'dress.py': 1, 'live_resume.py': 3,
                       'overlay.py': 2, 'placement.py': 1, 'start_check.py': 2, 'zipper_view.py': 2}
 # the seam index the overlay verified (ranges and pattern coordinates read together): the overlay's own
 JOBSEG = re.compile(r"\b_jobseg\b")

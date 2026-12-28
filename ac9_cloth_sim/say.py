@@ -5,24 +5,25 @@ problem that stops or loses work while it lasts (problem: a check asked at every
 an operation's lines go when it ends (clear) or when alive() turns false, so a failed operation leaves none behind.
 Texts come in English and are translated here."""
 import time
-from textwrap import wrap
 
 import bpy
 import blf
 
 from . import messages as MSG
 from .core import message_policy as POLICY
-from .i18n import tx
+from .i18n import tx, wrap
 
 WHITE = POLICY.PLACE['next step'][1]
 ORANGE = POLICY.PLACE['done with a caution'][1]
 RED = POLICY.PLACE['lasting problem'][1]
 TOP_PX = 150                   # upper left: px from the view's top at UI scale 1 (where Part to Seam drew its lines)
 CENTER_TOP_PX = 100            # top center: px from the view's top at UI scale 1 (the deleted pieces' banner)
+CAUTION_LINES = 2              # a done-with-a-caution line at most, broken to the view (user 2026-12-24)
 PRESS_GRACE_S = 0.15           # a press this soon after a caution is the press it answered (notice.NOTE_PRESS_GRACE_S)
 
 _shown = {}                    # key -> entry (dict), in the order added
 _problems = {}                 # name -> check(context) -> [lines] (at most POLICY.PROBLEM_LINES) or None
+_standing = {}                 # name -> check(context) -> [lines] or None: the next step while nothing has begun
 _handle = None
 
 
@@ -90,6 +91,12 @@ def problem(name, check):
     _problems[name] = check
 
 
+def standing(name, check):
+    """The next step of a view where nothing has begun yet (an empty pattern view: draw or import), white at its upper
+    left as an operation's next step; check(context) as problem()'s. Registered once."""
+    _standing[name] = check
+
+
 def clear(owner):
     if _shown.pop(_key(owner), None) is not None:
         _redraw()
@@ -126,6 +133,13 @@ def lines_for(context):
         except Exception:                               # noqa: BLE001 -- a check must never stop the drawing
             lines = []
         out += [(_text(t), color, place) for t in list(lines)[:POLICY.PROBLEM_LINES] if t]
+    place, color = POLICY.PLACE['next step']
+    for check in list(_standing.values()):
+        try:
+            lines = check(context) or []
+        except Exception:                               # noqa: BLE001 -- as above
+            lines = []
+        out += [(_text(t), color, place) for t in lines]
     now = time.monotonic()
     win = context.window.as_pointer() if context.window else 0
     for k, e in sorted(list(_shown.items()), key=lambda kv: kv[1]['until'] is None):
@@ -145,9 +159,18 @@ def lines_for(context):
     return out
 
 
+def _broken(text, room, most):
+    """text in lines no wider than room (pixels, at blf's size now), at most `most`: the last then ends in '...'."""
+    lines = wrap(text, max(room, 160), lambda t: blf.dimensions(0, t)[0])
+    if most and len(lines) > most:
+        lines = lines[:most]
+        lines[-1] = lines[-1][:-2].rstrip(' ,') + '…'
+    return lines
+
+
 def _draw():
     context = bpy.context
-    if (not _shown and not _problems) or context.region is None:
+    if not (_shown or _problems or _standing) or context.region is None:
         return
     try:
         rows = lines_for(context)
@@ -164,7 +187,7 @@ def _draw():
     for text, color, place in rows:
         if place != 'top_center':
             continue
-        for part in wrap(text, max(24, int(region.width / 8) - 6)):
+        for part in _broken(text, region.width - 48 * scale, None):
             w, _ = blf.dimensions(0, part)
             items.append(((region.width - w) / 2, y, part, color))
             y -= 22 * scale
@@ -175,7 +198,7 @@ def _draw():
     for text, color, place in rows:
         if place != 'upper_left':
             continue
-        for part in wrap(text, max(24, int((region.width - x) / 7) - 6)):
+        for part in _broken(text, region.width - x - 24 * scale, CAUTION_LINES if color == ORANGE else None):
             items.append((x, y, part, color))
             y -= 20
     text_band.draw(0, items)

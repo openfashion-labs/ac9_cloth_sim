@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Work Screen: the add-on's workspace in one click (Fable review 2026-10-13 §6-2, step 5): the 3D view on the left
-(no toolbar, no sidebar), the pattern in the middle with the sidebar and a toolbar wide enough for the tools' names,
+(its toolbar at its right side since version 7, no sidebar), the pattern in the middle with the sidebar and a toolbar wide enough for the tools' names,
 the Properties editor (its Tool tab, tool_tab.py) on the right, one timeline under both 3D views (user 2026-10-28,
 to scrub the drape's frames; 2026-10-21 had none), no Outliner (user 2026-10-27: the pieces are in Lists > Pieces and
 AC9 Piece). The left view opens in perspective at START_VIEW (until 2026-12-08 the user's view was carried over).
@@ -31,7 +31,7 @@ from . import selection as SEL
 
 NAME = "AC9 Cloth Sim"
 FILE = os.path.join(os.path.dirname(__file__), "workspace.blend")
-VERSION = 6            # workspace.blend's ac9_ws_version (1: the 2026-10-21 layout with the Outliner, no mark;
+VERSION = 7            # workspace.blend's ac9_ws_version (1: the 2026-10-21 layout with the Outliner, no mark;
                        # 2: no timeline; 3: the timeline back; 4: the pattern view's toolbar one icon column wide,
                        # resized by hand in the GUI and taken by experiments/viewport_split_2026-11-29/make_ws_from_user.py;
                        # 5: the same widths with the Setup panel open: 4 was saved with Setup folded, so the sidebar
@@ -39,7 +39,11 @@ VERSION = 6            # workspace.blend's ac9_ws_version (1: the 2026-10-21 lay
                        # 6: Setup the only panel open, every other panel of the tab folded (a beginner pressing Work
                        # Screen was lost among the open panels, user 2026-11-30). Taken with a garment loaded so the
                        # panels shown only then are folded too (Ctrl+click on Setup's header); a panel that never
-                       # showed there, such as the deleted-pieces warning, opens as its default)
+                       # showed there, such as the deleted-pieces warning, opens as its default);
+                       # 7: the left 3D view's toolbar on its right side, by the pattern view's toolbar (the mouse works
+                       # at the right, by the sidebar and the Properties editor, and crossed the whole screen to reach
+                       # the tools, user 2026-12-17). Flipped with screen.region_flip in the GUI; the pattern view's
+                       # toolbar stays at its left (edit_window places its number box right of a left toolbar)
 
 
 # The left 3D view on every press: from above at the front left, as a new Blender file opens (its view's rotation),
@@ -130,8 +134,8 @@ FRAMED_MARK = 'ac9_view_framed'  # set on the screen once its pattern view was f
 
 def view_look(sh, pattern=False):
     """The lighting of one of the workspace's 3D views (a tester new to Blender found the all-gray screen hard to
-    start with). Only this view's own shading: the background stays the theme's, as in every other workspace (a light
-    one washed out the add-on's white selection and seam lines); no Preferences, no scene, World or view transform
+    start with). Only this view's own shading. Backgrounds follow the theme separately (work_surface);
+    no Preferences, no scene, World or view transform
     setting. Set once per screen (LOOK_MARK): a view the user changed afterwards is left as it is. A failure here never
     stops the Work Screen's layout.
 
@@ -217,6 +221,8 @@ def _configure_window(win, view, moved=None):
         scr[ROWS_MARK] = True
     if len(vs) >= 2:
         pattern_view(win, vs[-1])
+        from . import work_surface
+        work_surface.apply(scr, work_surface.light_theme(bpy.context.preferences.themes[0]))
         from . import view_setup
         notes = view_setup.configure(bpy.context, win, vs[0], vs[-1])
         scr['ac9_view_warning'] = '\n'.join(notes)
@@ -235,7 +241,7 @@ class AC9_OT_SimWorkScreen(bpy.types.Operator):
     def poll(cls, context):
         # A detached editor has a temporary Screen, not a full workspace layout.
         if context.window is None or context.window.parent is not None or context.window.screen.is_temporary:
-            cls.poll_message_set(tx("Not in a separate window"))
+            cls.poll_message_set(tx("Works in the main window, not in a separate one"))
             return False
         return True
 
@@ -260,6 +266,9 @@ class AC9_OT_SimWorkScreen(bpy.types.Operator):
         from . import silhouette
         silhouette.initialize_position(context)
         win.workspace = ws
+        # the drawing tools with it: with no pattern yet they were not in the toolbar, so nothing there could start one
+        # (user 2026-12-24). The first piece drawn makes the pattern and its first AC9 Item; pressed again nothing is added
+        context.scene.ac9_cloth_sim.pattern_tools = True
         bpy.app.timers.register(lambda: _settle(ws, old), first_interval=0.1)
         bpy.app.timers.register(lambda: _configure(dict(START_VIEW), win, moved), first_interval=0.2)
         return {'FINISHED'}
@@ -385,10 +394,14 @@ def apply_gizmo(context):
 
 
 def register():
+    from . import work_surface
     for c in CLASSES:
         bpy.utils.register_class(c)
+    work_surface.register()
 
 
 def unregister():
+    from . import work_surface
+    work_surface.unregister()
     for c in reversed(CLASSES):
         bpy.utils.unregister_class(c)

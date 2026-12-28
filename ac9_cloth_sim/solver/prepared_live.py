@@ -44,8 +44,17 @@ def write(path, data):
 def environment_id(environment):
     values = {k: v for k, v in environment.items()
               if k.startswith(('NEWTON_', 'WP_', 'AC9_TEST_'))
-              or k in ('AC9_DRESS', 'AC9_START_CHECK_ALLOW')}
+              or k in ('AC9_DRESS', 'AC9_START_CHECK_ALLOW', 'AC9_REQUIRE_HIP')}
     return hashlib.sha256(json.dumps(values, sort_keys=True).encode('utf8')).hexdigest()
+
+
+def interpreter_path(path):
+    # POSIX virtualenvs select site-packages from the invoked bin directory.
+    # Following the final python symlink would launch the base interpreter.
+    executable = Path(path)
+    if os.name == 'posix' and (executable.parent.parent / 'pyvenv.cfg').is_file():
+        return str(executable.parent.resolve() / executable.name)
+    return str(executable.resolve())
 
 
 def same_interpreter(path, canonical):
@@ -56,7 +65,7 @@ def same_interpreter(path, canonical):
     dependency and environment authorization are independent and unchanged.
     """
     if os.path.normcase(os.path.abspath(path))==os.path.normcase(canonical):return True
-    return str(Path(path).resolve())==canonical
+    return interpreter_path(path)==canonical
 
 
 def dependency_manifest():
@@ -77,12 +86,31 @@ def dependency_manifest():
     return result
 
 
+_CODE_READ = {}      # path -> (size, mtime_ns, when it was read (ns), its text with LF line ends)
+CODE_TRUST_NS = 2_000_000_000
+
+
 def code_id():
+    """Every .py of the solver folder, its name and text. The file list is taken every time; a file's text is read
+    again unless its size and modification time are the ones it had when this process last read it, and that read
+    came more than CODE_TRUST_NS after the modification (a write within the clock's step of the read is read again).
+    Read on every press, twice: 50 ms of a press (a 49k-point garment) went on the same files."""
     digest = hashlib.sha256()
     root = Path(__file__).resolve().parent
     for path in sorted(root.rglob('*.py')):
         digest.update(path.relative_to(root).as_posix().encode('utf8'))
-        digest.update(path.read_bytes().replace(b'\r\n', b'\n'))
+        st = path.stat(); seen = _CODE_READ.get(path)
+        if seen is not None and seen[:2] == (st.st_size, st.st_mtime_ns) and seen[2] - st.st_mtime_ns > CODE_TRUST_NS:
+            text = seen[3]
+        else:
+            now = time.time_ns()
+            text = path.read_bytes().replace(b'\r\n', b'\n')
+            st2 = path.stat()
+            if (st2.st_size, st2.st_mtime_ns) == (st.st_size, st.st_mtime_ns):
+                _CODE_READ[path] = (st.st_size, st.st_mtime_ns, now, text)
+            else:
+                _CODE_READ.pop(path, None)
+        digest.update(text)
     return digest.hexdigest()
 
 
@@ -110,6 +138,12 @@ def _array(digest, name, values):
 
 
 def file_id(path):
+    try:from .file_memo import kept
+    except ImportError:from file_memo import kept
+    return kept('file_id', path, _file_id_made)
+
+
+def _file_id_made(path):
     path = Path(path); digest = hashlib.sha256()
     if path.suffix.lower() == '.npz':
         with np.load(path, allow_pickle=False) as archive:

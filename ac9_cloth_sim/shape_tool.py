@@ -227,11 +227,11 @@ def _draw_gaps_px(ctx, M, lines):
 
 def _draw_mark():
     ctx = bpy.context
-    if not VV.allows_pattern(ctx):
-        return
     m = _marks['mark']
     if (m is None and not _marks['gaps']) or ctx.area is None or ctx.area.as_pointer() != _marks['area'] \
             or ctx.region_data is None:
+        return
+    if not VV.allows_pattern(ctx):
         return
     if _marks['tool'] is not None:
         from . import toolbar as TB
@@ -277,11 +277,11 @@ def _draw_fold():
     from . import store
     fm = DT.fold_marks
     ctx = bpy.context
+    if fm['points'] is None or fm['key'] is None or fm['key'] != store._cache['key'] or ctx.region_data is None:
+        return
     if not VV.allows_pattern(ctx):
         return
     if fm.get('piece') is not None and fm['piece'] not in VV.pattern_names(ctx):
-        return
-    if fm['points'] is None or fm['key'] is None or fm['key'] != store._cache['key'] or ctx.region_data is None:
         return
     from . import pattern_view as PV
     M = PV.layout_matrix(ctx)
@@ -305,7 +305,7 @@ def _draw_fold():
     gpu.state.blend_set('NONE')
 
 
-# ---------------------------------------------------------------- the grid under the pattern
+# ---------------------------------------------------------------- the continuous grid across paper and whitespace
 
 _grid_cache = {'key': None, 'bbox': None}
 
@@ -325,9 +325,9 @@ def _pattern_bbox(context):
 def _draw_grid():
     ctx = bpy.context
     try:
-        if not VV.allows_pattern(ctx):
-            return
         if not grid_shown(ctx) or not ctx.scene.ac9_cloth_sim.pattern_tools:
+            return
+        if not VV.allows_pattern(ctx):
             return
         if ctx.region_data is None or PV.layout_empty(ctx) is None:
             return
@@ -349,11 +349,20 @@ def _draw_grid():
         z = -0.2 * PV.MM                                   # just under the pieces
         sh = gpu.shader.from_builtin('POLYLINE_UNIFORM_COLOR')
         gpu.state.blend_set('ALPHA')
-        gpu.state.depth_test_set('LESS_EQUAL')
+        from . import display_style as DS
+        continuous = DS.enabled(ctx)
+        # One grid for paper and whitespace. Keep the existing snapping scale;
+        # only its visibility changes, never the pieces' materials or geometry.
+        gpu.state.depth_test_set('NONE' if continuous else 'LESS_EQUAL')
         sh.bind()
         sh.uniform_float('viewportSize', (ctx.region.width, ctx.region.height))
         sh.uniform_float('lineWidth', 1.0)
-        for segs, col in ((minor, (0.6, 0.6, 0.6, 0.15)), (major, (0.7, 0.7, 0.7, 0.35))):
+        if continuous:
+            from .overlay import light_paper
+            colors = ((.24, .30, .38, .075), (.24, .30, .38, .15)) if light_paper(ctx) else ((.65, .70, .77, .07), (.65, .70, .77, .14))
+        else:
+            colors = ((.6, .6, .6, .15), (.7, .7, .7, .35))
+        for segs, col in zip((minor, major), colors):
             if not segs:
                 continue
             pos = []
@@ -477,14 +486,16 @@ class AC9_OT_SimDrawShape(bpy.types.Operator):
             return {'CANCELLED'}
         from .draft_tool import commit, NUMERIC_INPUT
         from .core import spec as S
+        from . import item_ops as IO
         spec, _ = store.get(context)
+        into = IO.draw_item(context, spec)
         old = S.loads(S.dumps(spec))
         spec = S.loads(S.dumps(spec))
         if not self.internal:
             if self.shape == 'RECT':
-                nm = D.add_polygon(spec, D.rect_points(lo, hi), "Rectangle")
+                nm = D.add_polygon(spec, D.rect_points(lo, hi), "Rectangle", item=into)
             else:
-                nm = D.add_ellipse(spec, (lo + hi) / 2, (hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2)
+                nm = D.add_ellipse(spec, (lo + hi) / 2, (hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, item=into)
             bad = D.problems(spec, [nm])
             if bad:
                 self.report({'WARNING'}, bad[0])
@@ -505,7 +516,7 @@ class AC9_OT_SimDrawShape(bpy.types.Operator):
             self.report({'WARNING'}, bad[0] + MSG.message(": keep the shape inside the piece"))
             return {'CANCELLED'}
         msg = commit(context, spec, [self.on], old_spec=old)
-        notes = D.internal_mesh_notes(spec, self.on, context.scene.ac9_cloth_sim.mesh_size, [lid])
+        notes = D.internal_mesh_notes(spec, self.on, context.scene.ac9_cloth_sim.sim_mm, [lid])
         self.report({'WARNING'} if notes else {'INFO'},
                     MSG.message("Added {0} {1} on {2}", self._label().lower(), lid, self.on) + MSG.message("; the size by numbers: right-click > {0}", MSG.message(NUMERIC_INPUT)) + (MSG.message("; {0}", notes[0]) if notes else "")
                     + (MSG.message("; {0}", msg) if msg else ""))

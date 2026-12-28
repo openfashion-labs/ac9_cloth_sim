@@ -49,6 +49,8 @@ def _entry(key, label, group, domain, *, owner='cloth', parent=None, note='', ex
 ENTRIES = (
     _entry('show_overlay', 'Seams', 'seams', 'WORLD',
            note='Show seams in 3D; pattern seams are controlled separately'),
+    _entry('color_by_seam', 'Color by Seam', 'seams', 'BOTH',
+           note='Use the same color for the two sides of each seam. Turn off for a single color on the pattern and in 3D'),
     _entry('show_pattern_seams_always', 'Show Seams with Other Tools', 'seams', 'PATTERN',
            note='Show pattern seams for reference with other tools; this does not enable seam editing'),
     _entry('show_lengths', 'Selected Seam Lengths', 'seams', 'PATTERN',
@@ -61,6 +63,8 @@ ENTRIES = (
            note='Color pieces by fabric while piece colors are enabled; Freeze and Off keep their state colors',
            extra=('ui.draw_fabric_list',)),
     _entry('show_names', 'Piece Names', 'pieces', 'PATTERN', note='Show piece names on the pattern'),
+    _entry('name_display', 'Display', 'pieces', 'PATTERN', parent='show_names',
+           note='Show piece names on the pattern'),
     _entry('show_pattern_grid', 'Grid', 'pieces', 'PATTERN',
            note='Show a grid under the pattern (1 / 10 / 100 mm as you zoom); snapping to it works only while shown',
            extra=('shape_tool.draw_snap_settings',)),
@@ -104,6 +108,7 @@ ENTRIES = (
 BY_KEY = {e['key']: e for e in ENTRIES}
 DIAGNOSIS_DOMAINS = {'NONE': 'NONE', 'PROBLEMS': 'BOTH', 'STRETCH': 'WORLD', 'SIDE': 'WORLD'}
 DOC_NAMES = {
+    'color_by_seam': tuple(f'docs/{lang}/features/screen.md' for lang in ('ja','en')),
     'title': tuple(f'docs/{lang}/features/{page}.md' for lang in ('ja','en')
                    for page in ('screen','setup','fabric','placement')),
     'show_body': tuple(f'docs/{lang}/{page}.md' for lang in ('ja','en')
@@ -112,7 +117,7 @@ DOC_NAMES = {
                   for page in ('features/measure','features/screen','first-garment')),
     'show_thickness': tuple(f'docs/{lang}/features/{page}.md' for lang in ('ja','en') for page in ('screen','setup')),
     'show_fabric_colors': tuple(f'docs/{lang}/features/fabric.md' for lang in ('ja','en')),
-    'show_pattern_seams_always': tuple(f'docs/{lang}/features/pattern.md' for lang in ('ja','en')),
+    'show_pattern_seams_always': tuple(f'docs/{lang}/features/edit-shape.md' for lang in ('ja','en')),
     'diagnosis_display': tuple(f'docs/{lang}/{page}.md' for lang in ('ja','en')
                               for page in ('features/placement','features/setup','first-garment')),
     'show_silhouette_avatar': ('docs/ja/glossary.md','docs/en/glossary.md'),

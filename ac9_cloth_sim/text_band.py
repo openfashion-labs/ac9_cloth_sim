@@ -1,7 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Text the add-on draws in a 3D view, on a dark band (white text over the white cloth, the body and the light pattern
-pieces was hard to read; the numbers on the pattern already sat on such a box, draft_tool.draw_labels). One batch for
-all the bands, then the texts."""
+"""Viewport annotations on a theme-aware band. One batch for all bands, then the texts."""
 import blf
 import gpu
 from gpu_extras.batch import batch_for_shader
@@ -10,10 +8,14 @@ BAND = (0.08, 0.08, 0.08, 0.72)
 PAD = 3
 
 
-def draw(fid, items):
+def draw(fid, items, band=None):
     """items: [(x, y, text, rgba)] at the text's baseline-left in region pixels (blf's size already set)."""
     if not items:
         return
+    import bpy
+    from . import display_style as DS
+    if band is None:
+        band = DS.label_band(bpy.context, BAND)
     tris = []
     _w, h = blf.dimensions(fid, "Ag")      # one height for every band (a text's own height follows its glyphs)
     for x, y, txt, _c in items:
@@ -23,10 +25,10 @@ def draw(fid, items):
     gpu.state.blend_set('ALPHA')
     sh = gpu.shader.from_builtin('UNIFORM_COLOR')
     sh.bind()
-    sh.uniform_float('color', BAND)
+    sh.uniform_float('color', band)
     batch_for_shader(sh, 'TRIS', {'pos': tris}).draw(sh)
     for x, y, txt, c in items:
-        blf.color(fid, *c)
+        blf.color(fid, *DS.label_ink(bpy.context, c))
         blf.position(fid, x, y, 0)
         blf.draw(fid, txt)
     gpu.state.blend_set('NONE')

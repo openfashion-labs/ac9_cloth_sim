@@ -10,16 +10,16 @@ This page is for **Experimental Features**. You do not need to assign roles to u
 ## Assign roles
 
 - **Piece Roles** in the sidebar shows the garment kind, the number of assigned roles and the number to check.
-- **Propose Roles** uses seam connections, pattern shapes, arrangement points and names. It does not overwrite roles you assigned yourself. Review entries marked for checking.
-- To assign one yourself, select a piece and choose **Role** in **AC9 Piece** on the Properties editor. Its mirror partner receives the same role.
+- **Propose Roles** uses seam connections, pattern shapes, placement points and names. It does not overwrite roles you assigned yourself. Review entries marked for checking.
+- To assign one yourself, select a piece and choose **Role** in **AC9 Piece** in the Properties editor. Its mirror partner receives the same role.
 
 ![Piece Roles panel (Experimental Features on)](../img/d_roles_panel.png)
 
 ## Phase Sim
 
-**Phase Sim** uses roles such as body, collar, sleeve and attachment to sew in stages. It stops automatically after the stages finish. See the experimental section of [Run](run.md).
+**Phase Sim** uses roles such as body, collar, sleeve and accessory to sew in stages. It stops automatically after the stages finish. See the experimental section of [Run](run.md).
 
-Normal **Simulate** does not use the role-based sewing order. Use current **AC9 Piece** settings such as **Ends** to control placement. See [Folds](fold-roles.md) for fold angles, and [Piece States and Layering](pieces.md) for motion and collision.
+Normal **Simulate** does not use the role-based sewing order. Use current **AC9 Piece** settings such as **Ends** to control placement. See [Folds](fold-roles.md) for fold angles, and [Piece Visibility and States](pieces.md) for motion and collision.
 
 ## If a shape remains after disabling experimental features
 

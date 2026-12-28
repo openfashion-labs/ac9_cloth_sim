@@ -115,5 +115,70 @@ class OwnSide(unittest.TestCase):
         self.assertIs(GK.own_side(X, None)[0], X)
 
 
+class SplitStatus(unittest.TestCase):
+    """"Trim Guides at Center" (user 2026-12-18): the switch's state and why not, the same from either guide."""
+
+    def both(self, g, a, b):
+        sa, sb = GK.split_status(g, a), GK.split_status(g, b)
+        self.assertEqual({k: v for k, v in sa.items() if k != 'plane'}, {k: v for k, v in sb.items() if k != 'plane'})
+        return sa
+
+    def test_on(self):
+        s = self.both(LEGS, 'leg_L', 'leg_R')
+        self.assertEqual((s['state'], s['plane'], s['overlap']), ('on', (0.0, 1.0), True))
+
+    def test_on_apart(self):
+        s = self.both({'leg_L': _leg(200.0), 'leg_R': _leg(-200.0)}, 'leg_L', 'leg_R')
+        self.assertEqual((s['state'], s['overlap']), ('on', False))     # works; the guides do not overlap
+
+    def test_off_on_either(self):
+        for k in ('leg_L', 'leg_R'):
+            g = {'leg_L': _leg(65.85), 'leg_R': _leg(-65.85)}
+            g[k]['trim'] = False
+            s = self.both(g, 'leg_L', 'leg_R')
+            self.assertEqual((s['state'], s['plane']), ('off', None))
+            self.assertIsNone(GK.split_plane(g, 'leg_L'))
+
+    def test_no_pair_and_box(self):
+        self.assertEqual(GK.split_status({'leg_L': LEGS['leg_L']}, 'leg_L')['state'], 'no_pair')
+        g = {'a': _leg(60.0, kind='custom', side='L', mirror='b', shape='box', ry=50.0),
+             'b': _leg(-60.0, kind='custom', side='R', mirror='a', shape='box', ry=50.0)}
+        self.assertEqual(self.both(g, 'a', 'b')['state'], 'box')
+        self.assertIsNone(GK.split_plane(g, 'a'))
+
+    def test_reasons_with_values(self):
+        s = self.both({'leg_L': _leg(65.85, tilt=34), 'leg_R': _leg(-65.85, tilt=34)}, 'leg_L', 'leg_R')
+        self.assertEqual(s['state'], 'tilt')
+        self.assertAlmostEqual(s['value'], 34.0, places=3)
+        self.assertEqual(s['limit'], 30.0)
+        s = self.both({'leg_L': _leg(65.85), 'leg_R': _leg(-65.85, r=95.0)}, 'leg_L', 'leg_R')
+        self.assertEqual(s['state'], 'radius')
+        self.assertAlmostEqual(s['value'], 17.5)
+        self.assertAlmostEqual(s['limit'], 0.15 * 77.5)
+        self.assertEqual(self.both({'leg_L': _leg(65.85), 'leg_R': _leg(20.0)}, 'leg_L', 'leg_R')['state'], 'side')
+        far = _leg(-65.85)
+        far['o'] = [-65.85, 31.6, 0.2]
+        s = self.both({'leg_L': _leg(65.85), 'leg_R': far}, 'leg_L', 'leg_R')
+        self.assertEqual(s['state'], 'place')
+        self.assertAlmostEqual(s['value'], 20.0)
+
+    def test_frame_only_where_trimmed(self):
+        fr = GK.trim_frame(LEGS, 'leg_L')
+        self.assertEqual(len(fr), 4)
+        P = np.array([p for seg in fr for p in seg])
+        self.assertTrue(np.allclose(P[:, 0], 0.0))                      # on the center plane
+        self.assertAlmostEqual(P[:, 2].min(), 0.2)
+        self.assertAlmostEqual(P[:, 2].max(), 620.2)
+        self.assertEqual(GK.trim_frame({'leg_L': _leg(200.0), 'leg_R': _leg(-200.0)}, 'leg_L'), [])   # apart
+        off = {'leg_L': _leg(65.85, trim=False), 'leg_R': _leg(-65.85, trim=False)}
+        self.assertEqual(GK.trim_frame(off, 'leg_L'), [])
+
+    def test_trim_is_an_attribute(self):
+        self.assertIn('trim', GK.ATTR_KEYS)            # copied by Make a Pair / Duplicate / L/R together
+        self.assertNotIn('trim', GK.SHAPE_KEYS)
+        self.assertTrue(GK.trim_on({}))
+        self.assertFalse(GK.trim_on({'trim': False}))
+
+
 if __name__ == '__main__':
     unittest.main()

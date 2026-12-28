@@ -23,7 +23,6 @@ from . import view_visibility as VV
 from .core import body_axes as BA
 from .core import guide_kind as GK
 from .core import overlay_policy as OP
-from .core import seam_edit as SE
 from .core import seam_path as SPATH
 from .core import spec as S
 from .core.display_layout import side_points
@@ -69,6 +68,60 @@ def epoch(id_):
     """The epoch the object's or mesh's geometry last changed in (0: not since the handler started)."""
     return _mesh_epochs.get(id_.session_uid, 0)
 
+
+_sig = {'fast': None, 'sig': None}
+
+
+def _in_view_layer(ob):
+    try:
+        return bpy.context.view_layer.objects.get(ob.name) == ob
+    except (AttributeError, ReferenceError):
+        return False
+
+
+def mesh_signature(ob):
+    """What the garment's mesh is made of, not where its points are: the counts, the corners' points, the pieces
+    (ac9_piece) and the UVs, and whether all faces are triangles. A Live writes new positions every frame and its
+    epoch goes up each time; a cache keyed by this stays while only the points moved. A mesh with a face of four or
+    more corners also gets its positions (_garment_tris cuts such faces by them). Read once per geometry change
+    while the handler runs (the counts and epochs as a quick check), whole otherwise."""
+    me = ob.data
+    nv, nf, nl = len(me.vertices), len(me.polygons), len(me.loops)
+    fast = (ob.session_uid, me.session_uid, epoch(ob), epoch(me), _generation[0], nv, nf, nl)
+    # the epochs tell a change only for an object the depsgraph evaluates (in the view layer): any other is read
+    if watching() and not me.is_editmode and _sig['fast'] == fast and _in_view_layer(ob):
+        return _sig['sig']
+    loops = np.empty(nl, np.int32)
+    me.loops.foreach_get('vertex_index', loops)
+    tri = nl == 3 * nf
+    if not tri:
+        sizes = np.empty(nf, np.int32)
+        me.polygons.foreach_get('loop_total', sizes)
+        tri = not bool((sizes > 3).any())
+    piece = None
+    pa = me.attributes.get('ac9_piece')
+    if pa is not None:
+        if pa.data_type == 'INT':
+            v = np.empty(len(pa.data), np.int32)
+            pa.data.foreach_get('value', v)
+            piece = (pa.domain, hash(v.tobytes()))
+        else:                                  # not as the add-on writes it: by the epoch, as before
+            piece = (pa.domain, pa.data_type, epoch(me))
+    uv = None
+    layer = me.uv_layers.get('UVMap')
+    if layer is not None:
+        u = np.empty(nl * 2, np.float32)
+        layer.data.foreach_get('uv', u)
+        uv = hash(u.tobytes())
+    where = None
+    if not tri or me.is_editmode:
+        co = np.empty(nv * 3, np.float32)
+        me.vertices.foreach_get('co', co)
+        where = (hash(co.tobytes()), epoch(ob), epoch(me))
+    sig = (nv, nf, nl, hash(loops.tobytes()), piece, uv, tri, where)
+    _sig.update(fast=fast, sig=sig)
+    return sig
+
 RUNG_MM = 10.0       # one rung about every 10 mm of seam (a ladder, not a wall)
 LIFT_MM = 5.0        # 3D seam lines drawn this much towards the eye, so the cloth they lie on does not hide them
 #   (a tint on the cloth itself lost the depth test at 0.3 mm and showed at 3 mm, KNOWLEDGE reference_post_view_tint_depth)
@@ -78,8 +131,46 @@ ACTIVE = (1.0, 1.0, 1.0, 1.0)
 # Edit Guides: the cylinders blue, the picked one orange (the tools' selected color), its mirror partner light orange
 GUIDE_EDIT = (0.45, 0.75, 1.0, 0.9)
 GUIDE_PICKED = (1.0, 0.55, 0.1, 1.0)        # core/tool_policy.SELECTED_COLOR
+GUIDE_TRIM = (1.0, 0.85, 0.2, 0.95)         # the frame where a pair is trimmed at the center (core/guide_kind.trim_frame)
 GUIDE_FOLLOW = (1.0, 0.78, 0.55, 0.95)
 OFF = (0.5, 0.5, 0.5, 0.6)          # a seam turned off (as on the pattern)
+
+
+def light_paper(context):
+    """Use the actual Solid viewport background, not a theme name or a global preference."""
+    sh = getattr(getattr(context, 'space_data', None), 'shading', None)
+    if sh is None or sh.type != 'SOLID':
+        return False
+    if sh.background_type == 'THEME':
+        themes = getattr(getattr(context, 'preferences', None), 'themes', None)
+        if not themes:
+            return False
+        # Theme gradients are gamma encoded; require both ends to be bright.
+        grad = themes[0].view_3d.space.gradients
+        return all(.2126*r + .7152*g + .0722*b > .735
+                   for r, g, b in (grad.gradient, grad.high_gradient))
+    if sh.background_type != 'VIEWPORT':
+        return False
+    r, g, b = sh.background_color
+    return .2126*r + .7152*g + .0722*b > .5
+
+
+def join_color(light):
+    return (.10, .17, .22, .85) if light else (1., 1., 1., .85)
+
+
+def pattern_color(sm, context, light):
+    """Only the pale paper's pair colors, including hover. Preserve hue and opacity.
+    Cap a weighted RGB value in shader inputs; not a measured contrast ratio."""
+    color = store.seam_color(sm, context)
+    if not light or not getattr(context.scene.ac9_cloth_sim, 'color_by_seam', False):
+        return color
+    r, g, b, a = color
+    level = .2126*r + .7152*g + .0722*b
+    if level <= .44:
+        return color
+    f = .44 / level
+    return (r*f, g*f, b*f, a)
 
 
 def _palette(i):
@@ -315,7 +406,7 @@ def guide_normals(name, g, n=48):
 GUIDE_OUTLINE = (0.7, 0.8, 1.0, 0.7)   # a cylinder's outline, where its wall turns away (user 2026-12-11)
 
 
-def cylinder_lines(name, g, eye, persp, inside, cols):
+def cylinder_lines(name, g, eye, persp, inside, cols, support_only=False):
     """A cylinder's lines for one view (world m segments, colors): the rings' arcs, the lines along it and its outline
     (the two lines where the wall turns away) on the side seen -- the near side, or with Inside the far side -- ending
     exactly at the outline (Fable 2026-12-11 B-3: the far side hidden left no outline, user 2026-12-11). A closed end
@@ -352,48 +443,65 @@ def cylinder_lines(name, g, eye, persp, inside, cols):
             for a, b in spans:
                 arc(h, a, b, cols['ring'])
     for ts, c in (((45, 135, 225, 315), cols['diag']), ((90, -90), cols['fb']), ((0, 180), cols['sd'])):
+        if support_only:
+            continue
         for t in ts:
             if GS.in_spans(t, spans):
                 line(t, c)
     if isinstance(rng, tuple):
         for t in (rng[0] - rng[1], rng[0] + rng[1]):
             line(t, cols['outline'])
-    if closed and cap_on(h0, -ez):
+    if not support_only and closed and cap_on(h0, -ez):
         fl = floor_lines(name, g)
         P.extend(fl)
         C.extend([cols['floor']] * len(fl))
     return P, C
 
 
-def view_guide_lines(items, eye, persp, inside):
+def view_guide_lines(items, eye, persp, inside, support_only=False):
     """Every guide's lines for one view: [(name, g, cols)] -> (points, colors) (world m segments). A cylinder:
-    cylinder_lines; a box: its edges beside a face turned to the eye (facing)."""
+    cylinder_lines; a box: its edges beside a face turned to the eye (facing).
+    support_only keeps the same visibility, but omits diagonals, snap lines and floor marks."""
     from .core import guide_shape as GS
     P, C = [], []
     for name, g, cols in items:
         if GS.is_box(g):
-            L = guide_lines(g, floor=False) + floor_lines(name, g)
-            Cc = [cols['ring']] * (len(L) - len(floor_lines(name, g))) + [cols['floor']] * len(floor_lines(name, g))
+            fl = [] if support_only else floor_lines(name, g)
+            L = guide_lines(g, floor=False) + fl
+            Cc = [cols['ring']] * (len(L) - len(fl)) + [cols['floor']] * len(fl)
             if eye is not None:
-                keep = facing(L, guide_normals(name, g), eye, persp, inside)
+                keep = facing(L, guide_normals(name, g)[:len(L)//2], eye, persp, inside)
                 idx = np.repeat(np.flatnonzero(keep) * 2, 2) + np.tile([0, 1], int(keep.sum()))
                 L, Cc = [L[i] for i in idx], [Cc[i] for i in idx]
             P += L
             C += Cc
         elif eye is None:
             r, d, fb, sd = guide_parts(g)
-            fl = floor_lines(name, g)
+            fl = [] if support_only else floor_lines(name, g)
+            if support_only:
+                d, fb, sd = [], [], []
             P += r + d + fb + sd + fl
             C += ([cols['ring']] * len(r) + [cols['diag']] * len(d) + [cols['fb']] * len(fb) + [cols['sd']] * len(sd)
                   + [cols['floor']] * len(fl))
         else:
-            p, c = cylinder_lines(name, g, eye, persp, inside, cols)
+            p, c = cylinder_lines(name, g, eye, persp, inside, cols, support_only)
             P += p
             C += c
     return P, C
 
 
 GUIDE_COLS = dict(ring=GUIDE_RING, diag=GUIDE_DIAG, fb=GUIDE_FB, sd=GUIDE_SIDE, floor=GUIDE_FLOOR, outline=GUIDE_OUTLINE)
+GUIDE_SUPPORT = (.025, .04, .065, .55)
+
+
+def _guide_support_batch(sh, items, eye, persp, inside):
+    """Only the visible outline and three main rings; no diagonal or snap-line halo."""
+    P, _ = view_guide_lines(items, eye, persp, inside, support_only=True)
+    return batch_for_shader(sh, 'LINES', {'pos': P, 'color': [GUIDE_SUPPORT] * len(P)}) if P else None
+# Same roles on a pale surface. Keep diagonals quieter than rings and the outline.
+LIGHT_GUIDES = dict(ring=(.16, .29, .45, .54), diag=(.16, .29, .45, .28),
+                    fb=(.76, .31, .10, .90), sd=(.09, .46, .34, .85),
+                    floor=(.12, .54, .10, .90), outline=(.16, .29, .45, .78))
 
 
 def facing(P, N, eye, persp, inside=False):
@@ -427,7 +535,7 @@ def place_inside_now(context):
 _gview = {}       # region pointer -> the guides' lines on the side seen in that view
 
 
-def _guides_facing(context, sh, g):
+def _guides_facing(context, sh, g, support=False):
     """The guides' lines (g['gitems']) on the side seen, as a batch made per view (view_guide_lines; one per 3D view,
     Fable 2026-12-11 A-11: two views made each other's again on every draw)."""
     ev = view_eye(context)
@@ -436,8 +544,9 @@ def _guides_facing(context, sh, g):
     slot = _gview.setdefault(_region_key(context), {'key': None})
     if slot['key'] != key:
         P, C = view_guide_lines(g['gitems'], None if ev is None else ev[0], bool(ev and ev[1]), inside)
-        slot.update(key=key, batch=batch_for_shader(sh, 'LINES', {'pos': P, 'color': C}) if P else None)
-    return slot['batch']
+        slot.update(key=key, batch=batch_for_shader(sh, 'LINES', {'pos': P, 'color': C}) if P else None,
+                    support=_guide_support_batch(sh, g['gitems'], None if ev is None else ev[0], bool(ev and ev[1]), inside))
+    return slot['support' if support else 'batch']
 
 
 def _region_key(context):
@@ -477,7 +586,7 @@ def _placed_flat(spec, outlines, enabled):
         wa = wa * PV.MM if wa is not None else None
         wb = laid_mm(spec, pb, fb, rad.get(b), outline_B(outlines, b))
         wb = wb * PV.MM if wb is not None else None
-        c = OFF if not sm.get('enabled', True) else SE.color(sm)
+        c = OFF if not sm.get('enabled', True) else store.seam_color(sm)
         rows.append((sm['id'], a, b, fa, fb, c, wa, wb))
     _pflat.update(key=key, rows=rows)
     return rows
@@ -531,7 +640,7 @@ def _arc_of(spec, outlines, sid, a, shown, material=()):
     return lambda P, Q: SPATH.arc_points(g, P / PV.MM, Q / PV.MM, sd, n=10) * PV.MM
 
 
-def placed_seams(spec, outlines, enabled, shown=None):
+def placed_seams(spec, outlines, enabled, shown=None, bars=None):
     """World (m) seam ladders on the placed pieces: on a piece's placed object as it is now (moved, rotated, edited;
     shown = placed_view.shown), else on the cylinder wrap the placed outlines are drawn with. Sample k of side a
     joined to sample k of side b, as the pattern build stitches them. (points (2k, 3), colors (2k, 4), seam id per
@@ -558,6 +667,8 @@ def placed_seams(spec, outlines, enabled, shown=None):
         pos.append(P)
         col.append(C)
         ids += [sid] * k
+        if bars is not None:
+            _bars(bars, fa, k, sid, spec)
     if not pos:
         return np.zeros((0, 3)), np.zeros((0, 4)), []
     return np.vstack(pos), np.vstack(col), ids
@@ -572,15 +683,53 @@ def _side_verts(spec, outlines, side, flat, lo, hi, n, layouts, surfaces):
     if Q is None or not query.covered(P, Q, connected='line' in side) or not _covered(Q, *surfaces[side['piece']]):
         raise ValueError('No verified material query')
     V = flat[lo:hi]
-    d = ((Q[:, None, :] - V[None, :, :]) ** 2).sum(2)
-    return lo + d.argmin(1), P
+    near = _nearest_rows(flat, lo, hi, Q)
+    if os.environ.get('AC9_VERIFY_SIDE_VERTS') == '1':     # a check run: the brute force beside it
+        d = ((Q[:, None, :] - V[None, :, :]) ** 2).sum(2)
+        from .solver.lifecycle_trace import mark
+        mark('side_verts_verify', differ=int((d.argmin(1) != near).sum()), n=len(Q))
+    return lo + near, P
 
 
-def _display_layouts(job, ob, spec, flat, ranges, source):
-    """One read-only coordinate contract for all decorations on a verified owner."""
+_NEAR_TREES = {}
+
+
+def _nearest_rows(flat, lo, hi, Q):
+    """For each row of Q the index (in flat[lo:hi]) of its nearest vertex, as the brute force gives it: the squared
+    distance summed in float64 and the lowest index among equals. A KD tree (single precision) finds the nearest
+    distance; every vertex within it plus a margin far above that precision is then measured exactly. The brute
+    force (n samples x the piece's vertices, every seam side) was 0.15 s of the redraw after each edit, 2026-12-21."""
+    from mathutils.kdtree import KDTree
+    V = flat[lo:hi]
+    kept = _NEAR_TREES.get((id(flat), lo, hi))
+    if kept is None or kept[0] is not flat:
+        if len(_NEAR_TREES) > 64:
+            _NEAR_TREES.clear()
+        # in the piece's own frame (its lower left corner subtracted in float64): single precision near the origin,
+        # so the margin below holds wherever the piece is laid out (Fable REVIEW_fable_late_night M3)
+        o = V.min(0) if len(V) else np.zeros(2)
+        tree = KDTree(len(V))
+        for i, v in enumerate(V - o):
+            tree.insert((float(v[0]), float(v[1]), 0.0), i)
+        tree.balance()
+        kept = (flat, tree, o)
+        _NEAR_TREES[(id(flat), lo, hi)] = kept
+    tree, o = kept[1], kept[2]
+    out = np.empty(len(Q), np.int64)
+    for k, q in enumerate(Q):
+        x, y = float(q[0] - o[0]), float(q[1] - o[1])
+        _co, _i, dist = tree.find((x, y, 0.0))
+        idx = sorted(i for _c, i, _d in tree.find_range((x, y, 0.0), dist * 1.001 + 1e-3))
+        c = V[idx]
+        d = ((q[None, :] - c) ** 2).sum(1)
+        out[k] = idx[int(d.argmin())]
+    return out
+
+
+def _layout_texts(job, ob, source):
+    """The saved patterns _display_layouts reads the layouts from: the result folder's (a job index), the garment's
+    own record; empty ones left out."""
     from . import blend_record as BR
-    from .core.display_layout import LayoutMap
-    from .core.pattern_build import dist_to_ring, dist_to_segments
     texts = []
     if source == 'job' and job:
         try:
@@ -589,7 +738,16 @@ def _display_layouts(job, ob, spec, flat, ranges, source):
         except (OSError, ValueError):
             pass
     texts.append(BR.dressed_spec_text(ob))
-    texts = [text for text in texts if text]
+    return [text for text in texts if text]
+
+
+def _display_layouts(job, ob, spec, flat, ranges, source):
+    """One read-only coordinate contract for all decorations on a verified owner."""
+    from . import blend_record as BR
+    from .core.display_layout import LayoutMap
+    from .core import display_layout as DL
+    from .core.pattern_build import dist_to_ring, dist_to_segments
+    texts = _layout_texts(job, ob, source)
     if not bpy.context.scene.ac9_cloth_sim.sync_pending:
         texts.append(None)              # legacy identity still requires mesh/outline verification below
     for text in texts:
@@ -616,18 +774,13 @@ def _display_layouts(job, ob, spec, flat, ranges, source):
             T = _garment_tris(ob, lo, hi)
             if not len(T):
                 continue
-            E = np.sort(np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1)
-            E, counts = np.unique(E, axis=0, return_counts=True)
-            E = E[counts == 1]
+            E = DL.rim_edges(T)
             if not len(E):
                 continue
             V = flat[lo:hi]
             rings = [S.Outline(pc).B] + [ring for _, ring in S.holes(pc)]
-            boundary = V[np.unique(E)]
-            tol = max(.05, .5 * float(bpy.context.scene.ac9_cloth_sim.mesh_size))
-            if np.min(np.stack([dist_to_ring(boundary, ring) for ring in rings]), axis=0).max() > tol:
-                continue
-            if any(dist_to_segments(ring, V[E[:, 0]], V[E[:, 1]]).max() > tol for ring in rings):
+            tol = max(.05, .5 * float(bpy.context.scene.ac9_cloth_sim.sim_mm))
+            if not _rim_on_rings(V, E, rings, tol, dist_to_ring, dist_to_segments):
                 continue
             maps[name] = LayoutMap(current[name], pc)
         if maps:
@@ -635,6 +788,35 @@ def _display_layouts(job, ob, spec, flat, ranges, source):
       except (KeyError, TypeError, ValueError, IndexError, AttributeError):
         continue
     return {}, None
+
+
+_RIM_CHECKS = {}
+
+
+def _rim_on_rings(V, E, rings, tol, dist_to_ring, dist_to_segments):
+    """The piece's mesh rim (edges E of its vertices V) lies on its outline and hole rings within tol, both ways.
+    Kept by the exact inputs (the rim's points, the rings, tol): a carry rewrites one piece, and the brute-force
+    distances of the others were 0.13 s of the redraw after it (2026-12-21). AC9_VERIFY_OVERLAY works it out again."""
+    import hashlib
+    def work():
+        boundary = V[np.unique(E)]
+        if np.min(np.stack([dist_to_ring(boundary, ring) for ring in rings]), axis=0).max() > tol:
+            return False
+        return not any(dist_to_segments(ring, V[E[:, 0]], V[E[:, 1]]).max() > tol for ring in rings)
+    h = hashlib.sha1(np.ascontiguousarray(V, np.float64).tobytes())
+    h.update(np.ascontiguousarray(E, np.int64).tobytes())
+    for ring in rings:
+        h.update(b'|' + np.ascontiguousarray(ring, np.float64).tobytes())
+    key = (h.hexdigest(), V.shape, E.shape, float(tol))
+    hit = _RIM_CHECKS.get(key)
+    if hit is None:
+        hit = work()
+        if len(_RIM_CHECKS) > 512:
+            _RIM_CHECKS.clear()
+        _RIM_CHECKS[key] = hit
+    elif os.environ.get('AC9_VERIFY_OVERLAY') and work() != hit:
+        raise AssertionError('the kept rim check differs from the one worked out again')
+    return hit
 
 
 def _same_sewing(old, current, saved, spec, layouts):
@@ -676,7 +858,7 @@ def _material_points(name, points, connected=False):
 def _covered(Q, flat, triangles):
     """A material query must lie on cloth, including a piece's holes."""
     tree = PLV._layout_bvh(flat, triangles)
-    tol = max(.05, .5 * float(bpy.context.scene.ac9_cloth_sim.mesh_size))
+    tol = max(.05, .5 * float(bpy.context.scene.ac9_cloth_sim.sim_mm))
     return all((hit := tree.find_nearest((float(x), float(y), 0.)))[0] is not None and hit[3] <= tol
                for x, y in Q)
 
@@ -722,7 +904,7 @@ def _scene_seam_index(ob, n_verts, spec, outlines):
     offs = np.searchsorted(high, np.arange(len(names)))
     cache_key = (ob.as_pointer(), me.as_pointer(), store._cache['key'], tuple(names),
                  hash(loops.tobytes()), hash(owner.tobytes()), hash(flat.tobytes()),
-                 float(bpy.context.scene.ac9_cloth_sim.mesh_size))
+                 float(bpy.context.scene.ac9_cloth_sim.sim_mm))
     if _scene_index_cache['key'] == cache_key:
         return _scene_index_cache['index']
     if outlines is None:
@@ -735,7 +917,7 @@ def _scene_seam_index(ob, n_verts, spec, outlines):
     tol = TR.SAME_SHAPE_MM
     # Match shape_changed's existing reverse-boundary allowance: the mesher
     # can merge a pattern corner by up to half its requested spacing.
-    coverage_tol = max(tol, 0.5 * float(bpy.context.scene.ac9_cloth_sim.mesh_size))
+    coverage_tol = max(tol, 0.5 * float(bpy.context.scene.ac9_cloth_sim.sim_mm))
     T = loops.reshape(-1, 3)
     ends = list(offs) + [n_verts]
     pieces = {pc['name']: pc for pc in spec['pieces']}
@@ -884,6 +1066,93 @@ def _seam_index(job, ob, n_verts, spec, outlines):
     return _scene_seam_index(ob, n_verts, spec, outlines)
 
 
+JOBSEG_PARTS = ('job', 'pattern', 'points', 'files', 'mesh', 'sync_pending', 'color_by_seam')
+OWNER_PARTS = ('object', 'mesh data', 'mesh made of', 'undo/load', 'piece names', 'mesh size', 'job generation',
+               'saved pattern', 'record key')
+
+
+def _miss_reason(old, new):
+    """Which parts of _garment_segments' key changed (measuring: why the ladders were made again)."""
+    if old is None:
+        return ['first']
+    why = [JOBSEG_PARTS[i] for i, (a, b) in enumerate(zip(old, new)) if a != b and i != 4]
+    if old[4] != new[4]:
+        if old[4] is None or new[4] is None:
+            why.append('mesh')
+        else:
+            why += [OWNER_PARTS[i] for i, (a, b) in enumerate(zip(old[4], new[4])) if a != b]
+    try:
+        from .solver.lifecycle_trace import mark
+        mark('overlay_ladders_made', why=why)
+    except Exception:                                            # noqa: BLE001  measuring only
+        pass
+    return why
+
+
+VERIFY_COUNT = [0]
+LADDER_PARTS = ('seg', 'col', 'ids', 'rung', 'rng', 'flat', 'index_source')
+
+
+def _same_part(a, b):
+    if isinstance(a, np.ndarray) or isinstance(b, np.ndarray):
+        return (isinstance(a, np.ndarray) and isinstance(b, np.ndarray) and a.shape == b.shape
+                and np.array_equal(a, b))
+    if isinstance(a, dict):
+        return isinstance(b, dict) and a.keys() == b.keys() and all(_same_part(a[k], b[k]) for k in a)
+    if isinstance(a, (list, tuple)):
+        return len(a) == len(b) and all(_same_part(x, y) for x, y in zip(a, b))
+    return a == b
+
+
+def _verify_kept_ladders(job, spec, n_verts, outlines, ob, content=False):
+    """Test-only (AC9_VERIFY_OVERLAY): the kept ladders made again and compared; a difference raises."""
+    kept = dict(_jobseg)
+    _jobseg['key'] = None
+    _jobseg['content'] = None
+    try:
+        _garment_segments(job, spec, n_verts, outlines, ob)
+    finally:
+        again = dict(_jobseg)
+        _jobseg.clear(); _jobseg.update(kept)
+    VERIFY_COUNT[0] += 1
+    differ = [k for k in LADDER_PARTS if not _same_part(kept.get(k), again.get(k))]
+    if sorted(kept.get('layouts') or {}) != sorted(again.get('layouts') or {}):
+        differ.append('layouts')
+    surfaces_k, surfaces_a = kept.get('surfaces') or {}, again.get('surfaces') or {}
+    if sorted(surfaces_k) != sorted(surfaces_a) or not all(
+            _same_part(surfaces_k[n][0], surfaces_a[n][0]) and _same_part(surfaces_k[n][1], surfaces_a[n][1])
+            for n in surfaces_k):
+        differ.append('surfaces')
+    try:
+        from .solver.lifecycle_trace import mark
+        mark('overlay_verify', same=not differ, differ=differ, by_content=content)
+    except Exception:                                            # noqa: BLE001  measuring only
+        pass
+    if differ:
+        raise AssertionError('the kept seam ladders differ from ones made again: ' + ', '.join(differ))
+
+
+def _array_key(a):
+    import hashlib
+    a = np.asarray(a)
+    data = a.tobytes() if a.dtype.kind in 'biuf' else json.dumps(a.tolist(), default=str).encode('utf8')
+    return (a.shape, a.dtype.str, hashlib.sha1(data).hexdigest())
+
+
+def _ladder_content(job, ob, n_verts, outlines, index):
+    """All that the ladders are made from once the index is read, by content, not by which result folder it came
+    from: the pattern (store), the index (flat, offsets, seam rows and ids, piece names, where it came from), the
+    mesh (mesh_signature), the saved patterns the layouts are read from, and the settings read."""
+    import hashlib
+    flat, offs, E, sid, names, source = index
+    props = bpy.context.scene.ac9_cloth_sim
+    texts = [hashlib.sha1(t.encode('utf8')).hexdigest() for t in _layout_texts(job, ob, source)]
+    return (store._cache['key'], n_verts, source, tuple(map(str, names)), _array_key(flat), _array_key(offs),
+            _array_key(E), _array_key(sid), mesh_signature(ob) if ob is not None else None, tuple(texts),
+            bool(props.sync_pending), float(props.sim_mm), bool(props.color_by_seam), _generation[0],
+            outlines is None)
+
+
 def _garment_segments(job, spec, n_verts, outlines=None, ob=None):
     """Vertex index pairs (M x 2), colors and seam ids of the garment's seam ladders (cached per job and spec).
     A seam the job sewed: its stitched vertices on side a and on side b chained in stitch order (broken where two
@@ -891,7 +1160,9 @@ def _garment_segments(job, spec, n_verts, outlines=None, ob=None):
     in the job): its sides found on the garment by their pattern position (the vertices' flat coordinates), sample k
     of side a joined to sample k of side b -- across the body, as it is not sewn yet. A seam deleted since is not
     drawn; a seam turned off is gray (user 2026-10-14). A missing/stale index is recovered read-only from verified
-    current mesh metadata; None when neither correspondence is valid."""
+    current mesh metadata; None when neither correspondence is valid.
+    This function and the ones it calls never read the points' positions (tests/test_overlay_no_positions.py): one
+    who makes them read anything new puts it in the key too."""
     try:
         if job is None:
             raise OSError('No result folder')
@@ -904,20 +1175,69 @@ def _garment_segments(job, spec, n_verts, outlines=None, ob=None):
         generation = tuple(generation)
     except OSError:
         generation = None
+    from . import blend_record as BR
+    props = bpy.context.scene.ac9_cloth_sim
+    # the mesh by what it is made of (mesh_signature), not by its epoch: a Live moves the points every frame and the
+    # ladders below never read them (garment_seams follows the points by its own key, _gpos)
     owner_key = ((ob.as_pointer(), ob.data.as_pointer(),
-                  epoch(ob.data), _generation[0], str(ob.get('ac9_piece_names', '')),
-                  float(bpy.context.scene.ac9_cloth_sim.mesh_size), str(ob.get('ac9_job_generation', '')))
+                  mesh_signature(ob), _generation[0], str(ob.get('ac9_piece_names', '')),
+                  float(props.sim_mm), str(ob.get('ac9_job_generation', '')),
+                  hash(str(ob.get(BR.SPEC_PROP))), str(ob.get(BR.KEY_PROP)))
                  if ob is not None else None)
-    key = (job, store._cache['key'], n_verts, generation, owner_key)
+    key = (job, store._cache['key'], n_verts, generation, owner_key, bool(props.sync_pending),
+           bool(props.color_by_seam))
+    old_key = _jobseg['key'] if _jobseg['key'] is not None else _jobseg.get('stale')
+    if os.environ.get('AC9_OVERLAY_STAY_TRACE') and old_key is not None and old_key != key:   # measuring only
+        try:
+            from .solver.lifecycle_trace import mark
+            mark('overlay_stay_check', d=[i for i, (a, b) in enumerate(zip(old_key, key)) if a != b],
+                 o=[i for i, (a, b) in enumerate(zip(old_key[4] or (), key[4] or ())) if a != b],
+                 pending=bool(props.sync_pending), seg=_jobseg.get('seg') is not None)
+        except Exception:                                        # noqa: BLE001
+            pass
+    # the same mesh (its object, datablock, what it is made of, its pieces, the mesh size) and point count: the
+    # ladders are vertex pairs of that mesh, whatever moved its result folder (a run's result saved beside the
+    # .blend) or the pattern ahead of it
+    if (old_key is not None and old_key != key and props.sync_pending and _jobseg.get('seg') is not None
+            and old_key[2] == key[2] and old_key[6:] == key[6:]
+            and old_key[4] is not None and key[4] is not None
+            and old_key[4][:3] + old_key[4][4:6] == key[4][:3] + key[4][4:6]):
+        # 3D Follows Edits with the carry off the screen's wait (draft_tool.show_ahead): the garment is the same and
+        # takes the edit in about a second; the ladders made again for the pattern alone held the screen 0.5-0.6 s
+        # right after each edit (window, 2026-12-21). The ones drawn stay until the garment has taken it
+        try:
+            from . import draft_tool as _DT
+            stay = _DT.show_ahead(bpy.context)
+        except Exception:                                        # noqa: BLE001
+            stay = False
+        if stay:
+            return _jobseg['seg'], _jobseg['col']
     if _jobseg['key'] == key:
+        if os.environ.get('AC9_VERIFY_OVERLAY'):
+            _verify_kept_ladders(job, spec, n_verts, outlines, ob)
         return _jobseg['seg'], _jobseg['col']
+    _jobseg['miss'] = _miss_reason(_jobseg['key'], key)
     seg, col, sids, rung, rng, flat = None, None, [], [], {}, None
-    source = None
+    source = content = None
     try:
         index = _seam_index(job, ob, n_verts, spec, outlines)
         if index is None:
             raise ValueError('No verified seam correspondence')
         flat, offs, E, sid, names, source = index
+        content = _ladder_content(job, ob, n_verts, outlines, index)
+        if content is not None and _jobseg.get('content') == content and _jobseg.get('seg') is not None:
+            # a new result folder (every press makes one) with the same index, mesh and saved pattern: the same
+            # ladders (made again they took 330 ms of a 49k-point garment's first frame on screen)
+            _jobseg.update(key=key)
+            _jobseg['miss'] = _jobseg['miss'] + ['kept by content']
+            try:
+                from .solver.lifecycle_trace import mark
+                mark('overlay_ladders_kept', by='content')
+            except Exception:                                    # noqa: BLE001  measuring only
+                pass
+            if os.environ.get('AC9_VERIFY_OVERLAY'):
+                _verify_kept_ladders(job, spec, n_verts, outlines, ob, content=True)
+            return _jobseg['seg'], _jobseg['col']
         if len(flat) == n_verts:
             by_id = {sm['id']: sm for sm in spec['seams']}
             ends = list(offs) + [len(flat)]
@@ -930,7 +1250,7 @@ def _garment_segments(job, spec, n_verts, outlines=None, ob=None):
             done = set()
 
             def color(sm):
-                return OFF if not sm.get('enabled', True) else SE.color(sm)
+                return OFF if not sm.get('enabled', True) else store.seam_color(sm)
             for s_ in dict.fromkeys(sid.tolist()):
                 sm = by_id.get(s_)
                 if sm is None:
@@ -988,11 +1308,19 @@ def _garment_segments(job, spec, n_verts, outlines=None, ob=None):
         seg, col, sids, rung = None, None, [], []
     _jobseg.update(key=key, seg=seg, col=col, ids=sids, rung=np.asarray(rung, bool), rng=rng,
                    flat=flat if seg is not None else None, index_source=source,
-                   layouts=layouts if seg is not None else {}, surfaces=surfaces if seg is not None else {})
+                   layouts=layouts if seg is not None else {}, surfaces=surfaces if seg is not None else {},
+                   content=content if seg is not None else None)
     return seg, col
 
 
-def _mixed_ladders(spec, outlines, plan, visible, shown, ob, co):
+def _bars(flags, fa, count, sid, spec):
+    """The two side rails in _ladder_np come first. Never split a curved connection."""
+    curved = any(s['id'] == sid and s.get('path') for s in spec['seams'])
+    sides = count if curved else 2 * (len(fa) - 1)
+    flags.extend([False] * sides + [True] * (count - sides))
+
+
+def _mixed_ladders(spec, outlines, plan, visible, shown, ob, co, bars=None):
     """Join visible placed/result sides on their current owners, never on an old guide wrap."""
     flat, ranges = _jobseg.get('flat'), _jobseg.get('rng', {})
     pos, colors, ids = [], [], []
@@ -1030,12 +1358,14 @@ def _mixed_ladders(spec, outlines, plan, visible, shown, ob, co):
             continue
         if A is None or B is None:
             continue
-        color = OFF if not sm.get('enabled', True) else SE.color(sm)
+        color = OFF if not sm.get('enabled', True) else store.seam_color(sm)
         material = {n for n in names if plan[n]['source'] == 'result'}
         P, C, size = _ladder_np(A, B, fa, color, _arc_of(spec, outlines, sm['id'], names[0], entries, material))
         pos.append(P)
         colors.extend(C)
         ids.extend([sm['id']] * size)
+        if bars is not None:
+            _bars(bars, fa, size, sm['id'], spec)
     return (np.vstack(pos) if pos else np.zeros((0, 3))), colors, ids
 
 
@@ -1082,7 +1412,9 @@ def garment_seams(context, spec):
         co = gco.astype(np.float64)
         Mw = np.array(ob.matrix_world)
         co = co @ Mw[:3, :3].T + Mw[:3, 3]
-        pos, cl, ids = _round_rungs(spec, co, seg, col, _jobseg['ids'], _jobseg.get('rung'), _jobseg.get('rng') or {})
+        bars = []
+        pos, cl, ids = _round_rungs(spec, co, seg, col, _jobseg['ids'], _jobseg.get('rung'), _jobseg.get('rng') or {}, bars=bars)
+        _gpos['bars'] = bars
         _gpos.update(key=key, pos=pos, col=[c for c in cl for _ in (0, 1)], ids=ids, mixed=None, co=co)
     if not hidden:
         return _gpos['pos'], _gpos['col']
@@ -1099,8 +1431,10 @@ def garment_seams(context, spec):
         pos = P[keep].reshape(-1, 3)
         col = [_gpos['col'][2 * i + k] for i in keep for k in (0, 1)]
         ids = [_gpos['ids'][i] for i in keep]
+        bars = [_gpos['bars'][i] for i in keep]
         enabled = {n for n, v in plan.items() if v['seams'] and v['source'] == 'placed' and n in visible}
-        Pp, Cp, Ip = placed_seams(spec, outlines, enabled, sh)
+        placed_bars = []
+        Pp, Cp, Ip = placed_seams(spec, outlines, enabled, sh, bars=placed_bars)
         if len(Ip):
             both = [i for i, s_ in enumerate(Ip) if set(side.get(s_, ('', ''))) <= hs]
             if both:
@@ -1109,25 +1443,31 @@ def garment_seams(context, spec):
                 pos = np.vstack([pos, Pp])
                 col = col + [tuple(c) for c in Cp]
                 ids = ids + [Ip[i] for i in both]
-        Pm, Cm, Im = _mixed_ladders(spec, outlines, plan, visible, sh, ob, _gpos['co'])
+                bars.extend(placed_bars[i] for i in both)
+        Pm, Cm, Im = _mixed_ladders(spec, outlines, plan, visible, sh, ob, _gpos['co'], bars=bars)
         if Im:
             pos = np.vstack([pos, Pm])
             col = col + [tuple(c) for c in Cm]
             ids = ids + Im
         _gpos['mixed'] = (mk, pos, col, ids)
+        _gpos['mixed_bars'] = bars
     _gpos['ids_shown'] = _gpos['mixed'][3]
     return _gpos['mixed'][1], _gpos['mixed'][2]
 
 
-def _round_rungs(spec, co, seg, col, ids, rung, rng, open_mm=15.0, n=10):
+def _round_rungs(spec, co, seg, col, ids, rung, rng, open_mm=15.0, n=10, bars=None):
     """The garment's seam lines (points (2M, 3) m, color and seam id per line) with the rungs of a seam pulled round
     the body (spec seam 'path') that are still open -- longer than open_mm, as a seam turned round after the result was
     made -- drawn as arcs round its part's axis on its side (auto: away from its piece a's cloth), as the solver will
     pull them; a sewn rung is short and stays straight (user 2026-10-14: a round seam showed straight on the result)."""
     pos = co[seg.ravel()]
     if rung is None or len(rung) != len(seg) or not len(seg):
+        if bars is not None:
+            bars.extend([False] * len(seg))
         return pos, col, ids
     paths = {sm['id']: sm for sm in spec.get('seams', []) if sm.get('path') and sm.get('enabled', True)}
+    if bars is not None:
+        bars.extend(on and sid not in paths for on, sid in zip(rung, ids))
     if not paths:
         return pos, col, ids
     sid = np.asarray(ids, dtype=object)
@@ -1162,6 +1502,8 @@ def _round_rungs(spec, co, seg, col, ids, rung, rng, open_mm=15.0, n=10):
         return pos, col, ids
     k = np.flatnonzero(keep)
     P = np.vstack([out_p[0][k]] + out_p[1:]).reshape(-1, 3)
+    if bars is not None:
+        bars[:] = [bars[i] for i in k] + [False] * (len(P) // 2 - len(k))
     return P, [col[i] for i in k] + out_c[len(col):], [ids[i] for i in k] + out_i[len(ids):]
 
 
@@ -1197,7 +1539,11 @@ def notches3d(context, spec, outlines, act, garment):
         if sd['piece'] not in visible:
             continue
         nts = W.side_notches(spec, sd, outlines)
-        if nts:
+        if nts and 'line' in sd:                 # an internal line's notches (0.8.0): where they are on the line
+            from .core import draft as D, line_notch as LN
+            it = D.internal(D.piece(spec, sd['piece']), sd['line'])
+            pts.setdefault(sd['piece'], []).extend(LN.point(it, n['u']) for _u, n in nts)
+        elif nts:
             ol = outlines[sd['piece']]
             pts.setdefault(sd['piece'], []).extend(
                 np.asarray(ol.at(np.array([W.notch_s(ol, n)]))).reshape(2) for _u, n in nts)
@@ -1254,14 +1600,13 @@ ILINE_STEP_MM = 3.0
 def _garment_tris(ob, lo, hi):
     """The garment mesh's triangles among the vertices lo..hi (a piece), indexed from lo."""
     me = ob.data
-    owner = (ob.as_pointer(), me.as_pointer(), len(me.vertices), len(me.polygons), len(me.loops),
-             epoch(ob), epoch(me), _generation[0])
-    watched = watching()
-    if watched and _gtri.get('owner') == owner:
+    # by what the mesh is made of (mesh_signature; a face of four or more corners adds the positions it is cut by)
+    owner = (ob.as_pointer(), me.as_pointer(), mesh_signature(ob), _generation[0])
+    if _gtri.get('owner') == owner:
         T = _gtri['T']
         if lo == 0 and hi == len(me.vertices):
             return T
-        return T[(T >= lo).all(1) & (T < hi).all(1)] - lo
+        return _tris_slice(T, lo, hi)
     connectivity, ngons = PLV._connectivity_key(me)
     co_key = None
     if ngons:
@@ -1278,8 +1623,22 @@ def _garment_tris(ob, lo, hi):
     T = _gtri['T']
     if lo == 0 and hi == len(me.vertices):
         return T
-    T = T[(T >= lo).all(1) & (T < hi).all(1)]
-    return T - lo
+    return _tris_slice(T, lo, hi)
+
+
+def _tris_slice(T, lo, hi):
+    """T's rows with all three corners in lo..hi, in T's order, indexed from lo: the same rows as the 2D mask, from
+    each row's lowest and highest corner (worked out once per T) and kept per piece (40 masks of the whole garment
+    were 0.06-0.09 s of the redraw after each carry, 2026-12-21)."""
+    k = _gtri.get('slices')
+    if k is None or k[0] is not T:
+        k = _gtri['slices'] = (T, T.min(1), T.max(1), {})
+    hit = k[3].get((lo, hi))
+    if hit is None:
+        hit = T[(k[1] >= lo) & (k[2] < hi)] - lo
+        hit.setflags(write=False)                   # shared by the callers now: one writing into it raises
+        k[3][(lo, hi)] = hit
+    return hit
 
 
 def _dense(pts):
@@ -1470,6 +1829,32 @@ def seams3d(g, gs):
     return gs[0], gs[1], (ids if len(gs[0]) else []), (_gpos['key'], id(gs[0]))
 
 
+_seam_lod = {'key': None}
+
+
+def visible_seams3d(context, spec, g, gs):
+    """One subset for both display and picking; rails and picked seams stay complete."""
+    p, c, ids, key = seams3d(g, gs)
+    from . import display_style as DS
+    spacing = DS.value(context, 'display_rung_px') if DS.enabled(context) else 0.0
+    if not len(p) or spacing <= 0:
+        return p, c, ids, key
+    bars = (g.get('p3bars') if gs is None else _gpos.get('mixed_bars')
+            if _gpos.get('mixed') is not None and gs[0] is _gpos['mixed'][1] else _gpos.get('bars'))
+    act = store.active_seam(context, spec)
+    selected = frozenset(store.seam_more) | ({act['id']} if act else set())
+    matrix = np.array(context.region_data.perspective_matrix)
+    viewport = (context.region.width, context.region.height)
+    token = (id(p), key, selected, spacing, matrix.tobytes(), viewport)
+    if _seam_lod['key'] != token:
+        from .core.seam_density import rung_mask
+        keep = rung_mask(p, ids, bars, matrix, viewport, selected, spacing)
+        vertices = np.repeat(keep, 2)
+        result = (np.asarray(p)[vertices], np.ascontiguousarray(np.asarray(c, dtype=np.float32)[vertices]), np.asarray(ids)[keep], token)
+        _seam_lod.update(key=token, result=result, keep=keep)
+    return _seam_lod['result']
+
+
 def pick3d(context, spec, mx, my, px=8.0, current=None):
     """The seam id of the 3D seam line under region pixel (mx, my), within px pixels and not hidden behind the body
     or the cloth (the line's point is no more than 10 mm behind what the view ray hits first): the nearest, or -- the
@@ -1481,7 +1866,7 @@ def pick3d(context, spec, mx, my, px=8.0, current=None):
         return None
     outlines = store.get(context)[1]
     g = _build(context, spec, outlines)
-    p3, _c, ids3, _k = seams3d(g, garment_seams(context, spec))
+    p3, _c, ids3, _k = visible_seams3d(context, spec, g, garment_seams(context, spec))
     if not len(p3):
         return None
     P = np.asarray(p3, float)
@@ -1538,7 +1923,8 @@ def _build(context, spec, outlines):
     # the guides belong to the body: with no body set they are not drawn (a cylinder shown round an avatar that is not
     # the body offered a placement the run then refused, user 2026-11-30)
     guides_visible = VV.object_decoration_allowed(context, body) if body is not None else False
-    visibility = (visible, world_names, world_visible, guides_visible)
+    light = light_paper(context)
+    visibility = (visible, world_names, world_visible, guides_visible, light)
     if visibility not in _geo_views:
         if len(_geo_views) >= 16:
             _geo_views.clear()
@@ -1565,13 +1951,14 @@ def _build(context, spec, outlines):
         return (H @ M.T)[:, :3]
 
     pos, col, apos, acol, checks = [], [], [], [], []
+    decor, dcol = [], []
     for i, sm in enumerate(spec['seams']):
         if sm['a']['piece'] not in enabled or sm['b']['piece'] not in enabled:
             continue
-        # the color from the seam's group / id (core/seam_edit.py): the same in the seam list, and kept when other
+        # the hue from the seam's group / id (core/seam_edit.py): the same in the seam list, and kept when other
         # seams are added or deleted. A seam to check keeps its color and gets a "!" by its middle (user 2026-11-15:
         # drawn all orange, the flagged seams read as one more seam color, and most of a garment from a BOM was)
-        c = (0.5, 0.5, 0.5, 0.6) if not sm.get('enabled', True) else SE.color(sm)
+        c = OFF if not sm.get('enabled', True) else pattern_color(sm, context, light)
         flagged = bool(sm.get('check'))
         is_act = act is not None and (sm['id'] == act['id'] or sm['id'] in more)
         # a dart switched off (marked, not sewn; user 2026-10-21): its legs dashed, 4 mm on / 4 mm off
@@ -1592,9 +1979,13 @@ def _build(context, spec, outlines):
                     continue
                 tgt_p += [u, v]
                 tgt_c += [c, c]
+            # Routine direction marks stay present, but thinner than the seam itself. Selected, flagged and
+            # disabled seams keep their existing marks. `flagged` above is consumed after drawing one warning.
+            mark_p, mark_c = ((decor, dcol) if not is_act and not sm.get('check') and sm.get('enabled', True)
+                              else (tgt_p, tgt_c))
             for q in _arrow(P) + _tick(P):
-                tgt_p.append(q)
-                tgt_c.append(c)
+                mark_p.append(q)
+                mark_c.append(c)
     join, alab = [], []
     if act is not None and all(act[k]['piece'] in visible for k in ('a', 'b')):
         # the selected seam: its two ends joined by dotted lines, each side's length at its middle and
@@ -1621,7 +2012,7 @@ def _build(context, spec, outlines):
         # a guide added at the 3D cursor is not the body's (core/guide_kind.attached): drawn in the 3D view with no body
         for k, g in spec.get('guides', {}).items():
             if guides_visible if GK.attached(k, g) else world_visible:
-                gitems.append((k, g, GUIDE_COLS))
+                gitems.append((k, g, LIGHT_GUIDES if light else GUIDE_COLS))
     placed, pcol, pnew, pncol, fills = [], [], [], [], {}
     rad = wrap_radii(spec, outlines)
     for i, pc in enumerate(spec['pieces']):
@@ -1658,8 +2049,8 @@ def _build(context, spec, outlines):
             continue
         B = outlines[pc['name']].B
         labels.append((world([B.mean(0)])[0], pc.get('label') or pc['name'], pc['name'] in enabled,
-                       pc['name'] in hid))
-    _geo.update(key=key, pos=pos, col=col, apos=apos, acol=acol, join=join, labels=labels, alab=alab, checks=checks,
+                       pc['name'] in hid, pc['name']))
+    _geo.update(key=key, pos=pos, col=col, apos=apos, acol=acol, decor=decor, dcol=dcol, join=join, light=light, labels=labels, alab=alab, checks=checks,
                 gitems=gitems, placed=placed, pcol=pcol, pnew=pnew, pncol=pncol, enabled=enabled, k3=None,
                 center=center, fills=fills, p3=(), p3c=(), p3id=(), world_names=world_names)
     return _placed3d(context, spec, outlines) if world_visible else _geo
@@ -1672,8 +2063,9 @@ def _placed3d(context, spec, outlines):
     sh = {n: v for n, v in sh.items() if n in visible}
     k3 = (_geo['key'], sig)
     if _geo.get('k3') != k3:
-        p3, p3c, p3id = placed_seams(spec, outlines, _geo['enabled'] & visible, sh)
-        _geo.update(p3=p3, p3c=p3c, p3id=p3id, k3=k3)
+        bars = []
+        p3, p3c, p3id = placed_seams(spec, outlines, _geo['enabled'] & visible, sh, bars=bars)
+        _geo.update(p3=p3, p3c=p3c, p3id=p3id, p3bars=bars, k3=k3)
     return _geo
 
 
@@ -1912,6 +2304,9 @@ def _draw_view():
     if g['pos'] and flat_seams:
         sh.uniform_float('lineWidth', 3.0)
         _batch(g, 'pos', sh, g['pos'], g['col']).draw(sh)
+        if g.get('decor'):
+            sh.uniform_float('lineWidth', 2.0)
+            _batch(g, 'decor', sh, g['decor'], g['dcol']).draw(sh)
     if g.get('center') and decorations:
         sh.uniform_float('lineWidth', 1.5)
         _batch(g, 'center', sh, g['center'], [(1.0, 0.8, 0.3, 0.9)] * len(g['center'])).draw(sh)
@@ -1925,14 +2320,18 @@ def _draw_view():
         # Edit Guides: drawn from the objects as they are moved, brighter
         owners = {n: ob for n, ob in GE.objects().items() if VV.object_decoration_allowed(context, ob)}
         picked = set(GE.picked())
+        light = g['light']
         key = (tuple((n, tuple(map(tuple, ob.matrix_world)), ob.get('ac9_g0')) for n, ob in sorted(owners.items())),
-               tuple(sorted(picked)), bool(props.guide_mirror))
+               tuple(sorted(picked)), bool(props.guide_mirror), light)
         if _gedit['key'] != key:
             lv = GE.live()
             from .core import guide_kind as GK
             # the picked cylinder orange, its partner that follows it as its mirror light orange (user 2026-12-11:
             # which one is picked was lost among the same blue lines), the rest blue
             follow = {GK.partner(lv, n) for n in picked} if props.guide_mirror else set()
+            floor = LIGHT_GUIDES['floor'] if light else GUIDE_FLOOR
+            partner = (.80, .43, .23, .84) if light else GUIDE_FOLLOW
+            normal = (.14, .37, .62, .90) if light else GUIDE_EDIT
             Lp, Cp, items = [], [], []
             for name, gg in lv.items():
                 if name not in owners:
@@ -1941,10 +2340,18 @@ def _draw_view():
                 fl = floor_lines(name, gg)          # the bottom keeps its own color: which way is up
                 if name in picked:                  # drawn whole: the shape being moved (user 2026-12-11)
                     Lp += q + fl
-                    Cp += [GUIDE_PICKED] * len(q) + [GUIDE_FLOOR] * len(fl)
+                    Cp += [GUIDE_PICKED] * len(q) + [floor] * len(fl)
                 else:
-                    c = GUIDE_FOLLOW if name in follow else GUIDE_EDIT
-                    items.append((name, gg, dict(ring=c, diag=c, fb=c, sd=c, outline=c, floor=GUIDE_FLOOR)))
+                    c = partner if name in follow else normal
+                    items.append((name, gg, dict(ring=c, diag=c, fb=c, sd=c, outline=c, floor=floor)))
+            if len(picked) == 1:
+                # where the pair is trimmed at the center, while one of it is picked (user 2026-12-16, design
+                # DESIGN_mirror_guide_split_2026-12-16 section 8): the 3D placement's own center (placed_view.center_x)
+                n0 = next(iter(picked))
+                if n0 in lv:
+                    fr = GK.trim_frame(lv, n0, PLV.center_x(store.get(context)[0] or {}))
+                    Lp += [p * PV.MM for seg in fr for p in seg]
+                    Cp += [GUIDE_TRIM] * (2 * len(fr))
             _gedit.update(items=items, views={})
             _gedit.update(key=key, picked=batch_for_shader(sh, 'LINES', {'pos': Lp, 'color': Cp}) if Lp else None)
         ev = view_eye(context)
@@ -1953,7 +2360,11 @@ def _draw_view():
         rk = _region_key(context)
         if views.get(rk, (None,))[0] != vkey:
             L, C = view_guide_lines(_gedit['items'], None if ev is None else ev[0], bool(ev and ev[1]), vkey[1])
-            views[rk] = (vkey, batch_for_shader(sh, 'LINES', {'pos': L, 'color': C}) if L else None)
+            views[rk] = (vkey, batch_for_shader(sh, 'LINES', {'pos': L, 'color': C}) if L else None,
+                         _guide_support_batch(sh, _gedit['items'], None if ev is None else ev[0], bool(ev and ev[1]), vkey[1]))
+        if views[rk][2] is not None:
+            sh.uniform_float('lineWidth', 3.0)
+            views[rk][2].draw(sh)
         if views[rk][1] is not None:
             sh.uniform_float('lineWidth', 2.0)
             views[rk][1].draw(sh)
@@ -1961,6 +2372,10 @@ def _draw_view():
             sh.uniform_float('lineWidth', 3.5)
             _gedit['picked'].draw(sh)
     elif g.get('gitems') and shows(props, 'show_guides'):
+        b = _guides_facing(context, sh, g, support=True)
+        if b is not None:
+            sh.uniform_float('lineWidth', 2.0)
+            b.draw(sh)
         sh.uniform_float('lineWidth', 1.0)
         b = _guides_facing(context, sh, g)
         if b is not None:
@@ -1978,14 +2393,16 @@ def _draw_view():
         # placed on the torso was drawn nowhere)
         sh.uniform_float('lineWidth', 2.5)
         _batch(g, 'pnew', sh, g['pnew'], g['pncol']).draw(sh)
-    p3, c3, ids3, k3 = seams3d(g, gs) if seams and world_visible else ((), (), (), None)
+    p3, c3, ids3, k3 = visible_seams3d(context, spec, g, gs) if seams and world_visible else ((), (), (), None)
     if len(p3):
         # the 3D seams: hidden behind the body and the cloth, lifted towards the eye off the cloth they lie on
         gpu.state.depth_test_set('LESS_EQUAL')
-        sh.uniform_float('lineWidth', 2.0)
+        from . import display_style as DS
+        sh.uniform_float('lineWidth', DS.value(context, 'display_seam_width') if DS.enabled(context) else 2.0)
         rv = context.region_data
         act = store.active_seam(context, spec)
-        bkey = (id(p3), k3, np.array(rv.view_matrix).tobytes(), rv.is_perspective, act['id'] if act else None)
+        bkey = (id(p3), k3, np.array(rv.view_matrix).tobytes(), rv.is_perspective, act['id'] if act else None,
+                (context.region.width, context.region.height))
         if _batch3['key'] != bkey:
             L = np.ascontiguousarray(_lift(p3, rv), np.float32)   # batch_for_shader reads the memory as laid out
             on = np.repeat(np.asarray(ids3) == (act['id'] if act else None), 2) if act else np.zeros(len(L), bool)
@@ -2056,9 +2473,85 @@ def _draw_view():
                 batch_for_shader(sh, 'LINES', {'pos': seg, 'color': [c] * len(seg)}).draw(sh)
     if g['join'] and flat_seams and shows(props, 'show_lengths'):
         sh.uniform_float('lineWidth', 2.0)
-        _batch(g, 'join', sh, g['join'], [(1, 1, 1, 0.85)] * len(g['join'])).draw(sh)
+        _batch(g, 'join', sh, g['join'], [join_color(g.get('light'))] * len(g['join'])).draw(sh)
     gpu.state.blend_set('NONE')
 
+
+# Draft (core/draft_mesh, Fable REVIEW_fable_draft_switch_ui): "Draft 12 mm" at the bottom of the 3D view all the while
+# Draft is on (user 2026-12-25), and after it is turned off "Draft shape. ..." while the shape seen is still a draft's
+# (draft_text). job dir -> its mesh h_mm
+_JOB_H = {}
+
+
+def _job_h(job):
+    """A Draft job's particle distance (job.json mesh.h_mm, only when mesh.draft_of_mm marks the run a Draft's: a
+    garment simulated at 6 mm and then set to 8 mm is not a draft, Fable REVIEW_fable_draft_impl must 2); None for
+    any other run. Not known yet (a run just started writes it later): asked again after a second."""
+    import time
+    got = _JOB_H.get(job)
+    # (h, read at, known): a result read with its mesh info is kept, marked or not (no reread each second for a
+    # garment that is not a draft, recheck A-2); one not readable yet, or without mesh info yet, is asked again
+    if got is not None and (got[2] or time.monotonic() - got[1] < 1.0):
+        return got[0]
+    known, h = False, None
+    try:
+        m = RR.open_result(job).info.get('mesh')
+        if m:
+            known = True
+            h = float(m.get('h_mm') or 0) or None if m.get('draft_of_mm') else None
+    except Exception:
+        pass
+    _JOB_H[job] = (h, time.monotonic(), known)
+    if len(_JOB_H) > 64:
+        _JOB_H.pop(next(iter(_JOB_H)))
+    return h
+
+
+def _draft_hs(context, props):
+    hs = set()
+    for ob in context.visible_objects:
+        job = ob.get('ac9_job') if ob.type == 'MESH' else None
+        h = _job_h(bpy.path.abspath(str(job), library=ob.library)) if job else None
+        if h:
+            hs.add(round(h, 3))
+    return hs
+
+
+def draft_text(context, props):
+    """The line at the bottom of this 3D view, '' for none. Draft on and working: its distance, in every view but one
+    that shows the pattern and no garment. Off (or on where it does not work) with a draft's shape still shown: how to
+    finish it, not the distance (it read as Draft still on, Fable REVIEW_fable_draft_follow_round2_2026-12-25 1.2);
+    none while a run is finishing it."""
+    from .core import draft_mesh as DM
+    from .i18n import tx
+    spec = store.get(context)[0]
+    if spec is None:
+        return ''
+    d = DM.draft_mm(props.mesh_size) if props.draft_mode else None
+    if d:
+        if (VV.pattern_names(context, spec)
+                and not any(ob.type == 'MESH' and ob.get('ac9_job') for ob in context.visible_objects)):
+            return ''
+        return tx("Draft {0:g} mm", d)
+    if not _draft_hs(context, props):
+        return ''
+    from . import dress as D
+    return '' if D.AC9_OT_SimDress.running() is not None else tx("Draft shape. Press Simulate to finish")
+
+
+def _draw_draft_px(context, props):
+    try:
+        txt = draft_text(context, props)
+        if not txt:
+            return
+        from . import text_band
+        fid = 0
+        blf.size(fid, 15)
+        w, _h = blf.dimensions(fid, txt)
+        region = context.region
+        text_band.draw(fid, [(int((region.width - w) / 2), 18, txt, (1.0, 0.85, 0.35, 1.0))])
+    except Exception:
+        pass
 
 def _draw_px():
     context = bpy.context
@@ -2066,6 +2559,7 @@ def _draw_px():
     if props is not None:
         _draw_gone_px(context)
         _draw_hidden_px(context)
+        _draw_draft_px(context, props)
     from . import toolbar as TB
     flat_seams = TB.pattern_seams(context) if props is not None else False
     if not (flat_seams or shows(props, 'show_lengths') or shows(props, 'show_names') or shows(props, 'show_overlay')):
@@ -2083,82 +2577,200 @@ def _draw_px():
     if not shows(props, 'show_lengths'):             # A/B remain needed by the sewing tools
         labs = [(p, t.split()[0]) for p, t in labs[:2]] if flat_seams else []
     from . import text_band
-    items = []
-    for p, txt in labs:                             # the selected seam's sides and lengths
-        xy = location_3d_to_region_2d(region, rv3d, p)
-        if xy is None:
-            continue
-        w, _h = blf.dimensions(fid, txt)
-        items.append((xy[0] - w / 2, xy[1] + 6, txt, (1.0, 1.0, 1.0, 1.0)))
-    text_band.draw(fid, items)
+    seam_rects = []
+    if labs:
+        from .core.seam_labels import boxes
+        from . import draft_tool as DT
+        obstacles = name_boxes(context, built=(spec, outlines)) + list(DT.label_boxes(context))
+        blf.size(fid, 13)  # name labels share font 0; measure and draw lengths at the same size
+        pad = text_band.PAD
+        height = blf.dimensions(fid, "Ag")[1] + 2 * pad + 1
+        labels, words = [], []
+        for p, txt in labs:
+            xy = location_3d_to_region_2d(region, rv3d, p)
+            if xy is None or not (0 <= xy[0] <= region.width and 0 <= xy[1] <= region.height):
+                continue
+            labels.append((xy[0], xy[1], blf.dimensions(fid, txt)[0] + 2 * pad, height))
+            words.append(txt)
+        obstacles += [(x-5, y-5, x+5, y+5) for x, y, _, _ in labels]
+        rects = boxes(labels, (region.width, region.height), obstacles)
+        seam_rects = rects
+        items, leaders = [], []
+        for txt, (x, y, w, _), (a, b, c, d) in zip(words, labels, rects):
+            if abs(a + w / 2 - x) > 0.5 or abs(b - y - 2) > 0.5:
+                leaders.extend([(x, y, 0.0), (max(a, min(x, c)), max(b, min(y, d)), 0.0)])
+            items.append((a + pad, b + pad + 1, txt, (1.0, 1.0, 1.0, 1.0)))
+        if leaders:
+            sh = gpu.shader.from_builtin('UNIFORM_COLOR')
+            sh.bind()
+            sh.uniform_float('color', (0.16, 0.16, 0.16, 1.0))
+            batch_for_shader(sh, 'LINES', {'pos': leaders}).draw(sh)
+        text_band.draw(fid, items)
     if TB.pattern_seams(context):
         # the seams to check: a "!" by the middle of each, in the color the check had (core/bom_to_spec.py)
         blf.size(fid, 15)
-        items = []
+        from .core.seam_labels import boxes
+        from . import draft_tool as DT
+        pad = text_band.PAD
+        width = blf.dimensions(fid, '!')[0]+2*pad
+        height = blf.dimensions(fid, 'Ag')[1]+2*pad+1
+        anchors, points = [], []
         for p in _geo.get('checks', []):
             xy = location_3d_to_region_2d(region, rv3d, p)
             if xy is not None:
-                items.append((xy[0] + 4, xy[1] + 4, "!", FLAG))
+                x, y = xy[0]+4+width/2-pad, xy[1]+4-pad-3
+                if x+width/2 >= 0 and x-width/2 <= region.width and y+height >= 0 and y <= region.height:
+                    anchors.append((x,y,width,height))
+                    points.append((xy[0],xy[1]))
+        rects = boxes(anchors,(region.width,region.height),name_boxes(context, built=(spec, outlines))+list(DT.label_boxes(context))+seam_rects,paired=False)
+        blf.size(fid,15)
+        items, leaders = [], []
+        for (x,y), (a,b,c,d) in zip(points,rects):
+            items.append((a+pad,b+pad+1,'!',FLAG))
+            if abs(a+pad-x-4)>1 or abs(b+pad+1-y-4)>1:
+                leaders += [(x,y),(max(a,min(x,c)),max(b,min(y,d)))]
+        if leaders:
+            sh = gpu.shader.from_builtin('UNIFORM_COLOR')
+            sh.bind();sh.uniform_float('color',FLAG)
+            batch_for_shader(sh,'LINES',{'pos':leaders}).draw(sh)
         text_band.draw(fid, items)
         blf.size(fid, 13)
     if not shows(props, 'show_names'):
         return
-    blf.size(fid, 12)
-    from .core import roles as RO
-    from .i18n import tx
-    starts = {pc['name']: RO.start_of(pc) for pc in spec.get('pieces', [])}
-    items = []
-    for p, name, on, *hidden in _geo.get('labels', []):
-        xy = location_3d_to_region_2d(region, rv3d, p)
-        if xy is None:
-            continue
-        w, _ = blf.dimensions(fid, name)
-        items.append((xy[0] - w / 2, xy[1], name, (1, 1, 1, 0.9) if on else (0.6, 0.6, 0.6, 0.8)))
-        st_ = starts.get(name, 'placed')
-        if st_ != 'placed' and on:                  # the piece's Start under its name (user 2026-11-02)
-            t = tx(RO.START_EN[st_])
-            w, _ = blf.dimensions(fid, t)
-            items.append((xy[0] - w / 2, xy[1] - 19, t,
-                          (0.45, 0.85, 1.0, 0.9) if st_ == 'edge' else (1.0, 0.85, 0.35, 0.9)))
-    text_band.draw(fid, items)
+    from . import display_style as DS
+    blf.size(fid, DS.name_size(context))
+    plan = _name_layout(context, built=(spec, outlines))
+    blf.size(fid, DS.name_size(context))
+    if plan['leaders']:
+        sh = gpu.shader.from_builtin('UNIFORM_COLOR')
+        sh.bind()
+        sh.uniform_float('color', (0.2, 0.25, 0.3, 1.0) if light_paper(context) else (0.7, 0.75, 0.8, 1.0))
+        batch_for_shader(sh, 'LINES', {'pos': plan['leaders']}).draw(sh)
+    text_band.draw(fid, plan['names'], DS.name_colors(context, True)[1] if DS.enabled(context) else text_band.BAND)
+    text_band.draw(fid, plan['states'])
 
 
-def name_boxes(context):
-    """The pixel boxes (x0, y0, x1, y1) of the piece names _draw_px puts on the pattern (and the Start line under a
-    name), so the numbers on the pattern can keep clear of them (draft_tool.draw_labels)."""
+_name_plans = {}
+_name_history = {}
+
+
+def _name_focus(context, spec):
+    from . import selection as SEL, draft_tool as DT
+    picked = frozenset(SEL.pieces(context)); lead = SEL.lead(context)
+    area = context.area.as_pointer()
+    state = DT._state
+    hover = (state.get('name_hover') if state.get('hover_area') == area
+             and state.get('name_hover_key') == DT.name_hover_key(context) else None)
+    drag = state.get('drag')
+    if drag and drag.get('area', area) == area:
+        grab = drag.get('grab')
+        if grab and len(grab)>1:
+            lead = grab[1]
+    items = {pc.get('garment') for pc in spec['pieces'] if pc['name'] in picked and pc.get('garment')}
+    return picked, lead, hover, items
+
+
+def _name_layout(context, *, built=None):
+    """The same visible name groups for drawing and dimension avoidance. No RNA is retained.
+    built: the (spec, outlines) this draw has just run _build with for this viewport (and found flat pieces in it): it
+    is not run again, and the text is not read again (a hand edit in between would not match what was built)."""
+    empty = {'names': [], 'states': [], 'boxes': [], 'leaders': []}
     props = getattr(context.scene, 'ac9_cloth_sim', None)
     if not shows(props, 'show_names'):
-        return []
-    spec, outlines = store.get(context)
-    if not spec or not VV.pattern_names(context, spec):
-        return []
-    _build(context, spec, outlines)
+        return empty
+    spec, outlines = store.get(context) if built is None else built
+    if not spec or built is None and not VV.pattern_names(context, spec):
+        return empty
+    if built is None:
+        _build(context, spec, outlines)
     from . import text_band
     from .core import roles as RO
     from .i18n import tx
     region, rv3d = context.region, context.region_data
     fid = 0
-    blf.size(fid, 12)
+    from . import display_style as DS
+    view = (context.window.as_pointer(), context.area.as_pointer(), context.region.as_pointer())
+    mode = getattr(props, 'name_display', 'ALL')
+    picked, lead, hover, items = _name_focus(context, spec) if mode == 'AUTO' else ((), None, None, ())
+    key = (_geo['key'], np.array(rv3d.perspective_matrix).tobytes(), region.width, region.height,
+           DS.name_size(context), DS.enabled(context), light_paper(context), context.preferences.view.language,
+           mode, tuple(sorted(picked)), lead, hover, tuple(sorted(items)))
+    cached = _name_plans.get(view)
+    if cached is not None and cached[0] == key:
+        blf.size(fid, 13)
+        return cached[1]
+    blf.size(fid, DS.name_size(context))
     _w, h = blf.dimensions(fid, "Ag")
     P = text_band.PAD
     starts = {pc['name']: RO.start_of(pc) for pc in spec.get('pieces', [])}
-    out = []
-    for p, name, on, *_hidden in _geo.get('labels', []):
+    groups, anchors, candidates = [], [], []
+    pcs = {pc['name']: pc for pc in spec['pieces']}
+    M = PV.layout_matrix(context)
+    for entry in _geo.get('labels', []):
+        p, name, on = entry[:3]
+        identity = entry[4] if len(entry) > 4 else name
         xy = location_3d_to_region_2d(region, rv3d, p)
         if xy is None:
             continue
-        rows = [(name, xy[1])]
-        if starts.get(name, 'placed') != 'placed' and on:
-            rows.append((tx(RO.START_EN[starts[name]]), xy[1] - 19))
-        for t, y in rows:
-            w, _ = blf.dimensions(fid, t)
-            x = xy[0] - w / 2
-            out.append((x - P, y - P - 1, x + w + P, y + h + P))
+        color = DS.name_colors(context, on)[0] if DS.enabled(context) else ((1, 1, 1, .9) if on else (.6, .6, .6, .8))
+        rows = [(name, xy[1], color, False)]
+        start = starts.get(identity, 'placed')
+        if start != 'placed' and on:
+            rows.append((tx(RO.START_EN[start]), xy[1]-DS.name_size(context)-7,
+                         (.45, .85, 1., .9) if start == 'edge' else (1., .85, .35, .9), True))
+        width = max(blf.dimensions(fid, t)[0] for t, *_ in rows) + 2*P
+        bottom = rows[-1][1]-P-1
+        height = xy[1]+h+P-bottom
+        if xy[0]+width/2 < 0 or xy[0]-width/2 > region.width or bottom+height < 0 or bottom > region.height:
+            continue
+        anchors.append((xy[0], bottom-2, width, height))
+        groups.append((xy, rows, bottom))
+        if mode == 'AUTO':
+            B = np.asarray(outlines[identity].B)
+            lo, hi = B.min(0), B.max(0)
+            corners = [location_3d_to_region_2d(region, rv3d, M @ PV.Vector((a*PV.MM,b*PV.MM,0.)))
+                       for a,b in ((lo[0],lo[1]),(hi[0],lo[1]),(hi[0],hi[1]),(lo[0],hi[1]))]
+            q = [p for p in corners if p is not None]
+            footprint = (max(p.x for p in q)-min(p.x for p in q), max(p.y for p in q)-min(p.y for p in q)) if q else (0.,0.)
+            pc = pcs[identity]; force = identity in (lead, hover)
+            priority = 0 if force else 1 if identity in picked else 2 if pc.get('garment') in items else 3 if S.piece_state(pc) != 'off_all' else 4
+            candidates.append(dict(id=identity, anchor=(xy[0],bottom+height/2), size=(width,height),
+                                   footprint=footprint, priority=priority, force=force))
+    from .core.seam_labels import boxes
+    if mode == 'AUTO':
+        from .core.name_layout import automatic
+        owner = store.text(context).as_pointer()
+        old = _name_history.get(view, (None, {}))
+        admitted, history = automatic(candidates, (region.width,region.height), old[1] if old[0] == owner else {})
+        if len(_name_history)>16:
+            _name_history.clear()
+        _name_history[view] = (owner, history)
+        groups = [groups[i] for i,r in admitted]
+        rects = [r for i,r in admitted]
+    else:
+        rects = boxes(anchors, (region.width, region.height), paired=False)
+    plan = {'names': [], 'states': [], 'boxes': rects, 'leaders': []}
+    for (xy, rows, bottom), rect in zip(groups, rects):
+        dx, dy = (rect[0]+rect[2])/2-xy[0], rect[1]-bottom
+        for text, y, color, state in rows:
+            w = blf.dimensions(fid, text)[0]
+            plan['states' if state else 'names'].append((xy[0]+dx-w/2, y+dy, text, color))
+        if abs(dx) > 1 or abs(dy) > 1:
+            plan['leaders'] += [(xy[0], xy[1]), (max(rect[0], min(xy[0], rect[2])), max(rect[1], min(xy[1], rect[3])))]
+    if len(_name_plans) > 16:
+        _name_plans.clear()
+    _name_plans[view] = (key, plan)
     blf.size(fid, 13)
-    return out
+    return plan
+
+
+def name_boxes(context, *, built=None):
+    return list(_name_layout(context, built=built)['boxes'])
 
 
 def invalidate():
+    _name_plans.clear()
+    _seam_lod['key'] = None
     _geo['key'] = None
     _geo_views.clear()
     _batch3['key'] = None
@@ -2171,14 +2783,29 @@ def invalidate():
     _gpos['key'] = None
     _gtri['key'] = None
     _gtri['owner'] = None
+    if _jobseg['key'] is not None:
+        _jobseg['stale'] = _jobseg['key']  # what the drawn ladders were made for (the stay below draft_tool.show_ahead)
     _jobseg['key'] = None
+    _jobseg['content'] = None          # the second key (_ladder_content) as well, or the next call keeps the old
+    _sig['fast'] = None
     _scene_index_cache['key'] = None
+
+
+def _no_pattern(context):
+    """The Work Screen's pattern view with no piece yet: how a pattern starts. Its owner took it that an AC9 Item had to be
+    made in Lists first (user 2026-12-24); the first piece drawn makes the pattern and its item."""
+    from . import toolbar as TB
+    if TB._work_view(context) != 'PATTERN' or (store.get(context)[0] or {}).get('pieces'):
+        return None
+    return ["Draw a piece with a tool on the left to start a pattern",
+            "To use a pattern you have, import it in Setup on the right"]
 
 
 def register():
     from . import say
     say.problem('pieces deleted', _gone_problem)
     say.problem('frames playing', _frames_problem)
+    say.standing('no pattern', _no_pattern)
     handlers = bpy.app.handlers.depsgraph_update_post
     for old in [f for f in handlers if getattr(f, '__module__', '') == __name__]:
         handlers.remove(old)

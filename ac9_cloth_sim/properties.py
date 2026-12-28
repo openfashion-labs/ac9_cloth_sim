@@ -5,7 +5,7 @@ from bpy.props import (BoolProperty, CollectionProperty, EnumProperty, FloatProp
                        PointerProperty, StringProperty)
 
 from .core import overlay_policy as OP
-from .i18n import CTX
+from .i18n import CTX, NAME_CTX
 from .units import LEN_STEP
 from . import closure as _CL
 from . import diagnosis as DIAG
@@ -26,6 +26,13 @@ def _pattern_tools(self, context):
     self.pattern_tools_set = True       # decided (by the user or the first garment): not turned on by itself again
     from . import toolbar
     toolbar.sync(context)
+
+
+def _seam_colors(self, context):
+    from . import store
+    if context and context.scene and context.scene.ac9_cloth_sim == self:
+        store.sync_seam_list(context)
+    _redraw(self, context)
 
 
 def _redraw(self, context):
@@ -52,10 +59,39 @@ def _diagnosis_display_set(self, value):
 
 
 def _mesh_size_changed(self, context):
+    # Particle Distance changed while Draft is on (user 2026-12-21: someone who does not know Draft lowers 6 -> 3 mm
+    # because the draft looks coarse): say which distance Simulate uses now. Not when Draft itself is switched
+    # (_draft_changed, user 2026-12-25)
+    if getattr(self, 'draft_mode', False):
+        try:
+            from .core import draft_mesh as DM
+            from . import say
+            from .i18n import tx
+            d = DM.draft_mm(self.mesh_size)
+            say.show_caution(tx("Draft stays at {0:g} mm. Particle Distance {1:g} mm is used after you turn Draft off "
+                                "and press Simulate", d, self.mesh_size) if d else
+                             tx("Draft works at Particle Distance {0:g} mm: Simulate uses {1:g} mm", DM.USABLE[0],
+                                self.mesh_size))
+        except Exception:
+            pass
+    _prewarm_mesh(context)
+
+
+def _prewarm_mesh(context):
     # the new particle distance's mesh made in the background, as after a pattern edit (draft_tool.prewarm_later)
     try:
         from . import draft_tool
         draft_tool.prewarm_later(context, delay=0.8)
+    except Exception:
+        pass
+
+
+def _draft_changed(self, context):
+    # the draft (or finish) mesh made in the background, as after a Particle Distance change
+    _prewarm_mesh(context)
+    try:
+        for a in context.screen.areas:
+            a.tag_redraw()
     except Exception:
         pass
 
@@ -641,6 +677,8 @@ class AC9ClothSimProps(PropertyGroup):
         description=OP.note('show_pattern_seams_always'))
     show_overlay: BoolProperty(name=OP.label('show_overlay'), default=True, translation_context=CTX, update=_redraw,
                                description=OP.note('show_overlay'))
+    color_by_seam: BoolProperty(name=OP.label('color_by_seam'), default=False, translation_context=CTX,
+                                update=_seam_colors, description=OP.note('color_by_seam'))
     show_lengths: BoolProperty(name=OP.label('show_lengths'), default=True, update=_redraw,
                                description=OP.note('show_lengths'))
     show_notches: BoolProperty(name=OP.label('show_notches'), default=True, update=_redraw,
@@ -652,6 +690,9 @@ class AC9ClothSimProps(PropertyGroup):
     show_fabric_colors: BoolProperty(name=OP.label('show_fabric_colors'), default=False, update=_redraw,
                                      description=OP.note('show_fabric_colors'))
     show_names: BoolProperty(name=OP.label('show_names'), default=True, update=_redraw)
+    name_display: EnumProperty(name=OP.label('name_display'), description=OP.note('name_display'),
+        items=(('AUTO', 'Auto', 'Reduce crowded piece names; while editing or drawing pieces, point at a piece to read its name'),
+               ('ALL', 'All', 'Keep every piece name')), default='AUTO', update=_redraw)
     # the grid under the pattern (shape_tool._draw_grid): saved with the scene and under the master switch, as the other
     # overlays (user 2026-11-29: it stayed with both overlays off, and came back at every start as a WindowManager value)
     show_pattern_grid: BoolProperty(name=OP.label('show_pattern_grid'), default=True, update=_redraw,
@@ -697,8 +738,9 @@ class AC9ClothSimProps(PropertyGroup):
     # on by itself the first time the file has a garment (a pattern read in or drawn), user 2026-10-22: from the start
     # in a file that uses Cloth Sim, not in one that only has the add-on installed; turned off, it stays off
     pattern_tools_set: BoolProperty(default=False, options={'HIDDEN'})
-    list_tab: EnumProperty(name="List", default='SEAMS', translation_context=CTX,
-                           items=[('SEAMS', "Seams", "The seams"), ('PIECES', "Pieces", "The garments and pieces"),
+    # the items first (user 2026-12-24: a garment starts there); the id stays PIECES, saved in files
+    list_tab: EnumProperty(name="List", default='PIECES', translation_context=CTX,
+                           items=[('PIECES', "Items", "The AC9 Items and their pieces"), ('SEAMS', "Seams", "The seams"),
                                   ('FABRICS', "Fabrics", "The garment's fabrics and interlinings"),
                                   ('OBSTACLES', "Collision", "What the garment drapes over besides the body"),
                                   ('TAPES', "Tapes", "The tapes on the body"),
@@ -710,6 +752,17 @@ class AC9ClothSimProps(PropertyGroup):
     mesh_size: FloatProperty(name="Particle Distance (mm)", default=6.0, min=2.0, max=30.0, update=_mesh_size_changed,
                              description="Distance between the cloth's points in mm, the triangle size (smaller: "
                                          "finer, slower)")
+    # Draft (user 2026-12-21, DECISIONS cloth-sim-draft-mesh-pair-2026-12-21; TRIAL on the work branch): Simulate
+    # runs at a coarser particle distance (core/draft_mesh), Particle Distance keeps the finish value
+    draft_mode: BoolProperty(name="Draft", default=False, update=_draft_changed,
+                             description="Simulate faster at a coarser particle distance while you edit the pattern. "
+                                         "Turn it off and press Simulate to finish at Particle Distance")
+
+    @property
+    def sim_mm(self):
+        """The particle distance Simulate meshes at: Particle Distance, or the draft distance while Draft is on."""
+        from .core import draft_mesh as DM
+        return DM.sim_mm(float(self.mesh_size), bool(self.draft_mode))
     # gravity in Simulate (user 2026-10-23, DECISIONS cloth-sim-phase-live-local-sim-2026-10-23): switched while it
     # runs too (core/recipe.live_params)
     fast_live: BoolProperty(name="AC9 Fast Live (Experimental)", default=False, update=_fast_live_choice,
@@ -867,14 +920,14 @@ class AC9ClothSimProps(PropertyGroup):
                                  get=_get_elastic, set=_set_elastic, options=set(),
                                  description="Rest length of the selected pieces along their long axis, as a share "
                                              "of the pattern's (75 = shortened to 75 %; 100 = not elastic)")
-    piece_fabric: EnumProperty(name="Fabric", items=_fabric_field_items, get=_get_fabric, set=_set_fabric,
+    piece_fabric: EnumProperty(name="Fabric", translation_context=NAME_CTX, items=_fabric_field_items, get=_get_fabric, set=_set_fabric,
                                options=set(),
                                description="The selected pieces' fabric (a preset is added to the garment's list)")
-    piece_bond: EnumProperty(name="Interlining", items=_bond_field_items, get=_get_bond, set=_set_bond,
+    piece_bond: EnumProperty(name="Interlining", translation_context=NAME_CTX, items=_bond_field_items, get=_get_bond, set=_set_bond,
                              options=set(),
                              description="The selected pieces' interlining, added to their fabric")
     # the garment's default fabric as a field (Fable UI review 2026-10-21: the AC9 Garment label became a setting)
-    garment_fabric: EnumProperty(name="Default Fabric", items=_garment_fabric_field_items, get=_get_garment_fabric,
+    garment_fabric: EnumProperty(name="Default Fabric", translation_context=NAME_CTX, items=_garment_fabric_field_items, get=_get_garment_fabric,
                                  set=_set_garment_fabric, options=set(),
                                  description="The fabric of every piece without one of its own (a preset is added "
                                              "to the garment's list)")

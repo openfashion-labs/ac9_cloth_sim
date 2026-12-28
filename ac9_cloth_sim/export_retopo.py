@@ -52,6 +52,8 @@ def weld_stitches(X, E):
     for r in np.unique(roots[touched]):
         g = np.nonzero(roots == r)[0]
         Y[g] = X[g].mean(0)
+    if not len(E):                      # a garment of one piece, or no seams: nothing to close
+        return Y, 0.0
     return Y, float(np.linalg.norm(X[E[:, 0]] - X[E[:, 1]], axis=1).max())
 
 
@@ -117,7 +119,26 @@ def weld_between(Y, E, seam, F):
 THICK_ATTR = 'ac9_thickness_mm'                  # per face: its fabric's thickness in mm (0: none)
 
 
-def build_guide(context, garment):
+def item_of_selection(context, spec):
+    """The AC9 Item (core/item.py) whose pieces are exactly the selection, two or more (an item row clicked, user
+    2026-12-18: select by item); else None: the whole garment, as before items (a piece merely left selected must
+    not narrow the Guide, Fable review 2026-12-18)."""
+    if spec is None or len(spec.get('garments') or []) < 2:
+        return None
+    from . import selection as SEL
+    sel = set(SEL.pieces(context))
+    ids = {g['id'] for g in spec['garments']}
+    for gid in ids:
+        mine = {pc['name'] for pc in spec['pieces'] if pc.get('garment') == gid}
+        if len(mine) >= 2 and mine == sel:
+            return gid
+    return None
+
+
+def build_guide(context, garment, item=None):
+    """item: an AC9 Item's id: its pieces' faces alone (Fable review 2026-12-18: an item is a retopology's unit; a
+    layered pattern in one Guide puts the layers on top of each other). The piece numbers (ac9_piece) and the UV
+    keep the whole garment's (not packed again)."""
     from . import result_reference as RR
     job_dir = D.job_of(garment)
     res = RR.open_result(job_dir) if job_dir else None
@@ -139,6 +160,22 @@ def build_guide(context, garment):
     flat_m = idx['flat'] / 1000.0
     uv = flat_m - flat_m.min(0)
     name = GUIDE_PREFIX + garment.name[len(D.GARMENT_PREFIX):]
+    F, fp = idx['F'].astype(np.int64), idx['fp'].astype(np.int64)
+    if item is not None:
+        spec = store.get(context)[0]
+        of = {pc['name']: pc.get('garment') for pc in spec['pieces']}
+        keep = np.array([of.get(str(job['names'][p])) == item for p in fp], bool)
+        if not keep.any():
+            raise ValueError(rpt("The AC9 Item has no faces in the dressed garment: Simulate it first"))
+        F, fp = F[keep], fp[keep]
+        used = np.unique(F)
+        remap = np.full(len(Y), -1, np.int64)
+        remap[used] = np.arange(len(used))
+        Y, uv, F = Y[used], uv[used], remap[F]
+        row = next(g for g in spec['garments'] if g['id'] == item)
+        name = f"{name}_{row.get('name') or item}"
+        if sum(1 for g in spec['garments'] if (g.get('name') or g['id']) == (row.get('name') or item)) > 1:
+            name += f"_{item}"
     old = bpy.data.objects.get(name)
     if old is not None:
         me_old = old.data
@@ -146,14 +183,14 @@ def build_guide(context, garment):
         if me_old.users == 0:
             bpy.data.meshes.remove(me_old)
     me = bpy.data.meshes.new(name)
-    me.from_pydata(Y.tolist(), [], idx['F'].tolist())
+    me.from_pydata(Y.tolist(), [], F.tolist())
     me.update()
     uvl = me.uv_layers.new(name='UVMap')
     lv = np.empty(len(me.loops), np.int32)
     me.loops.foreach_get('vertex_index', lv)
     uvl.data.foreach_set('uv', uv[lv].astype(np.float32).ravel())
     a = me.attributes.new('ac9_piece', 'INT', 'FACE')
-    a.data.foreach_set('value', idx['fp'].astype(np.int32))
+    a.data.foreach_set('value', fp.astype(np.int32))
     ob = bpy.data.objects.new(name, me)
     context.scene.collection.objects.link(ob)
     ob.shape_key_add(name='Basis', from_mix=False)
@@ -172,7 +209,7 @@ def build_guide(context, garment):
         th = np.array([FA.thickness(FA.resolved(spec, n)) or 0.0 for n in job['names']], np.float32)
         if th.any():
             ta = me.attributes.new(THICK_ATTR, 'FLOAT', 'FACE')
-            ta.data.foreach_set('value', th[idx['fp'].astype(np.int64)])
+            ta.data.foreach_set('value', th[fp])
     top = getattr(context.scene, 'ac9_cloth_retopo', None)
     linked = False
     if top is not None:
@@ -183,7 +220,7 @@ def build_guide(context, garment):
         except Exception:
             linked = False
     return ob, {'stitch_gap_before_mm': round(gap_before * 1000.0, 3), 'linked_to_retopo': linked,
-                'verts': len(Y), 'tris': int(len(idx['F']))}
+                'verts': len(Y), 'tris': int(len(F))}
 
 
 def _garment(context):
@@ -193,7 +230,7 @@ def _garment(context):
 
 
 class AC9_OT_SimExportRetopo(bpy.types.Operator):
-    """Make an AC9 Cloth Retopo Guide from the dressed garment (seams closed exactly, flat ShapeKey added, set as the Guide if Cloth Retopo is on)"""
+    """Make an AC9 Cloth Retopo Guide from the dressed garment (seams closed exactly, flat ShapeKey added, set as the Guide if Cloth Retopo is on). With all the pieces of one AC9 Item selected (click its row in Lists), of that item alone"""
     bl_idname = "ac9_cloth_sim.export_retopo"
     bl_label = "To AC9 Cloth Retopo"
     bl_options = {'REGISTER', 'UNDO'}
@@ -208,7 +245,7 @@ class AC9_OT_SimExportRetopo(bpy.types.Operator):
 
     def execute(self, context):
         try:
-            ob, info = build_guide(context, _garment(context))
+            ob, info = build_guide(context, _garment(context), item_of_selection(context, store.get(context)[0]))
         except Exception as exc:                    # noqa: BLE001 -- a result folder missing a file is said, not raised
             self.report({'ERROR'}, D.refusal(exc))
             return {'CANCELLED'}

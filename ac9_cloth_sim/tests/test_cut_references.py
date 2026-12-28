@@ -200,7 +200,7 @@ class CutReferences(unittest.TestCase):
         self.assertEqual(sp['attach'][0]['side']['piece'],'A_2')
         self.assertEqual(len(EL.solver_entries(sp,['A_2'])),1)
 
-    def test_duplicate_keeps_approved_group_relationship_scope(self):
+    def test_duplicate_takes_what_the_group_holds(self):
         sp,line=fixture();D.add_polygon(sp,[[400,0],[500,0],[500,100],[400,100]],name='C')
         sp['seams']=[dict(id='inside',a=side(.1,.4),b=dict(side(.1,.4),piece='B')),
                      dict(id='outside',a=side(.6,.9),b=dict(side(.1,.4),piece='C'))]
@@ -213,7 +213,9 @@ class CutReferences(unittest.TestCase):
         new=next(s for s in sp['seams'] if s['id']==seams[0])
         self.assertEqual((new['a']['piece'],new['b']['piece']),(made['A'],made['B']))
         self.assertEqual([f for f in sp['folds'] if f.get('seam')==seams[0]],[dict(seam=seams[0],turn=made['B'],deg=30)])
-        self.assertEqual(sp['elastic'],original['elastic']);self.assertEqual(sp['buttons'],original['buttons'])
+        # user 2026-12-17: elastic and buttons held inside the group come along too (before: seams and folds only)
+        self.assertEqual(sp['elastic'],original['elastic']+[dict(piece=made['A'],ratio=.7)])
+        self.assertEqual([(b['id'],b['piece']) for b in sp['buttons']],[('B1','A'),('B1c',made['A'])])
         self.assertTrue(all(n not in sp['placement'] for n in made.values()))
         self.assertEqual(sp['pieces'][:3],original['pieces'])
 

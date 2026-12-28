@@ -75,9 +75,11 @@ def _groups(context=None):
     context = context or bpy.context
     if not _in_scene(context, coll):
         return {}
+    # The collection is in the scene (above), so each of its objects is. scene.objects has no name index: asked again
+    # for each piece, every draw walked the whole scene once per piece.
     groups = {}
     for ob in coll.objects:
-        if PIECE_PROP in ob and ob.name in context.scene.objects:
+        if PIECE_PROP in ob:
             groups.setdefault(ob[PIECE_PROP], []).append(ob)
     return groups
 

@@ -211,7 +211,7 @@ def _draw_lines(op):
         return
     world = VV.world_names(context, store.get(context)[0])
     flat = VV.allows_pattern(context)
-    visible = {name for name, ob in PV.piece_objects().items() if VV.object_allowed(context, ob)} if flat else set()
+    visible = VV.allowed_names(context, PV.piece_objects()) if flat else set()
     shader = gpu.shader.from_builtin('POLYLINE_UNIFORM_COLOR')
     old_depth, old_blend = gpu.state.depth_test_get(), gpu.state.blend_get()
     try:

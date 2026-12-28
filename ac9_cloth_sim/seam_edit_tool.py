@@ -20,7 +20,7 @@ from bpy_extras.view3d_utils import region_2d_to_origin_3d, region_2d_to_vector_
 from gpu_extras.batch import batch_for_shader
 from mathutils import Vector
 from mathutils.geometry import intersect_line_plane
-from .i18n import CTX, rpt, tx
+from .i18n import CTX, rpt, tip, tx
 from . import units as U
 
 from . import overlay
@@ -641,6 +641,12 @@ class AC9_OT_SimSeamNotch(bpy.types.Operator):
     u: bpy.props.FloatProperty(options={'HIDDEN'})
 
     @classmethod
+    def description(cls, context, props):
+        if props.one_side:
+            return tip("Put a notch on this side of the seam under the cursor only")
+        return tip(cls.__doc__)
+
+    @classmethod
     def poll(cls, context):
         return AC9_OT_SimSeamClick.poll(context)
 
@@ -761,13 +767,13 @@ def _internal_segs(spec, M, visible=None):
 def _draw_view():
     context = bpy.context
     try:
-        if not VV.allows_pattern(context):
-            return
         dr = _state['drag']
         area = context.area.as_pointer() if context.area else None
         if dr is not None and dr.get('area', area) != area:
             return
         if dr is None and not tool_active(context):
+            return
+        if not VV.allows_pattern(context):
             return
         spec, outlines = store.get(context)
         if spec is None or PV.layout_empty(context) is None:
@@ -808,7 +814,8 @@ def _draw_view():
                 sm = next((x for x in spec['seams'] if x['id'] == h[1]), None)
                 if sm is not None:
                     sh.uniform_float('lineWidth', 7.0)
-                    sh.uniform_float('color', SE.color(sm)[:3] + (0.6,))
+                    color = overlay.pattern_color(sm, context, overlay.light_paper(context))
+                    sh.uniform_float('color', color[:3] + (0.6,))
                     for k in ('a', 'b'):
                         if sm[k]['piece'] not in visible:
                             continue

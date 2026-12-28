@@ -1,5 +1,5 @@
 """Internal-line menu commands retain their clicked owner across span selections."""
-import copy, inspect, unittest
+import copy, inspect, json, unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 import bpy
@@ -124,6 +124,29 @@ class ToolTabMatchesMenu(unittest.TestCase):
             self.assertEqual(inspect.unwrap(T.AC9_OT_SimPatternEdit.invoke)(op, bpy.context, SimpleNamespace()),
                              {'FINISHED'})
         return out['spec'], json.loads(row[3]['target'])
+
+    def test_add_notch_at_middle_on_a_line_and_delete_it(self):
+        """0.8.0: a notch on an internal line from the Tool tab's row (the line's middle), and the notch's Delete."""
+        from ac9_cloth_sim.core import line_notch as LN
+        sp = fixture()
+        row = next(r for r in self._rows(sp, [('iline', 'A', 'I2')]) if r[2] == 'NOTCH')
+        self.assertEqual(row[0], "Add Notch at Middle")
+        sp2, t = self._run(sp, row)
+        it = D.internal(D.piece(sp2, 'A'), 'I2')
+        self.assertEqual(len(LN.notches(it)), 1)
+        np.testing.assert_allclose(LN.point(it, LN.notches(it)[0]['u']), t[3:5], atol=0.01)
+        nid = LN.notches(it)[0]['id']
+        rows = [r for r in T.menu_items(sp2, ('inotch', 'A', 'I2', nid), 'EDIT_PATTERN') if r]
+        self.assertEqual([(r[1], r[2]) for r in rows], [('ac9_cloth_sim.pattern_edit', 'REMOVE')])
+        out = {}
+        op = SimpleNamespace(action='REMOVE', target=json.dumps(['inotch', 'A', 'I2', nid]), report=lambda *a: None)
+        with patch.object(T.store, 'get', return_value=(sp2, {})), \
+                patch.object(T, 'commit', side_effect=lambda c, s, ch, old_spec=None: out.update(spec=s)):
+            self.assertEqual(inspect.unwrap(T.AC9_OT_SimPatternEdit.invoke)(op, bpy.context, SimpleNamespace()),
+                             {'FINISHED'})
+        self.assertEqual(LN.notches(D.internal(D.piece(out['spec'], 'A'), 'I2')), [])
+        for hit in (('iline', 'A', 'I1', 0), ('iline', 'A', 'I1')):
+            self.assertTrue(any(r and r[2] == 'NOTCH' for r in T.menu_items(sp, hit, 'EDIT_PATTERN')), hit)
 
     def test_internal_line_has_the_menu_rows(self):
         from ac9_cloth_sim.core import iline as IL

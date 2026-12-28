@@ -32,6 +32,7 @@ TOOLS = {
 }
 PAIR = "ac9.pair"
 PLACEMENT = "ac9.place_3d"
+STATES = tuple("ac9.state_" + n + d for n in ("on", "off", "off_on") for d in ("", "_dark"))
 
 
 def path(icon):
@@ -53,6 +54,10 @@ def value(icon):
     import bpy.utils.previews
     if _previews is None:
         _previews = bpy.utils.previews.new()
+        # a picture used only on a list's buttons stayed blank (5.2) until its pixels were read: icon_size reads them
+        for n in STATES:
+            if os.path.exists(os.path.join(HERE, n + ".png")):
+                _previews.load(n, os.path.join(HERE, n + ".png"), 'IMAGE').icon_size[:]
     item = _previews.get(icon)
     if item is None:
         p = os.path.join(HERE, icon + ".png")
@@ -66,6 +71,14 @@ def tool_value(idname):
     """The toolbar's icon of a tool, for a sidebar button; 0 for a tool not in the table."""
     icon = TOOLS.get(idname.split('.', 1)[-1])
     return value(icon) if icon else 0
+
+
+def on_theme(icon, chosen=False):
+    """value() of a picture drawn in the text's color: the dark one on a light theme (Blender's own icons follow the
+    theme's text, a picture does not). chosen: on a pressed button, which has a text color of its own."""
+    w = bpy.context.preferences.themes[0].user_interface.wcol_tool
+    c = w.text_sel if chosen else w.text
+    return value(icon + ('_dark' if sum(c[:3]) < 1.5 else '')) or value(icon)
 
 
 def unregister():

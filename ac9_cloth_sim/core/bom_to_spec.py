@@ -93,6 +93,46 @@ def _internals(piece):
     return out, rmaps
 
 
+def bom_edge_t(pc, ol, eid, t):
+    """(edge id, t) on piece pc's outline now (ol: its S.Outline) of the point at fraction t of the edge `eid` as it was
+    read from the BOM. An edge rebuilt as curves (core/trace.py) is spans now, its first still under the BOM's id: its
+    two ends are held in pc['bom']['ends'] and the fraction is taken of the outline between them. None when the edge
+    is gone: an end not on the outline, the entry marked gone (a cut, core/cut.py), or the two ends drawn together
+    (its spans deleted: not a whole round of the outline, Fable review 2026-12-19 M2)."""
+    E = (pc.get('bom') or {}).get('ends') or {}
+    if eid not in E:
+        return eid, t
+    x = E[eid]
+    if not x:
+        return None
+    (ea, ta), (eb, tb) = x
+    if ea not in ol.edges or eb not in ol.edges:
+        return None
+    sa = ol.s_of(ea, ta)
+    d = ol.s_of(eb, tb) - sa
+    if abs(d) < 1e-6:
+        return None
+    if t <= 0.0:
+        return ea, ta
+    if t >= 1.0:
+        return eb, tb
+    L = float(np.mod(d, ol.L))
+    e, u = ol.edge_t(sa + float(t) * (L if L > 1e-9 else ol.L))     # a one-edge outline: its whole round
+    return e, round(u, 6)
+
+
+def on_spec(x, pc, ol):
+    """A side made from the BOM's lines (_side) restated on piece pc's edges now (bom_edge_t); the side as it is when
+    nothing was rebuilt, and one that cannot be found again (here() leaves it out)."""
+    if x is None or 'line' in x or not (pc.get('bom') or {}).get('ends'):
+        return x
+    y = dict(x)
+    for k in ('from', 'to'):
+        r = bom_edge_t(pc, ol, *x[k])
+        y[k] = list(r) if r is not None else ['', x[k][1]]
+    return y
+
+
 def _side(piece_name, side, outl):
     """One BOM seam line on one piece -> spec SIDE (None if the lines are not on this piece)."""
     edges, flip, fwd, rmaps = outl
@@ -256,7 +296,7 @@ def assign_garments(spec, bom=None):
         gid = f"G{k}"
         alone = len(pcs) == 1
         loose += alone
-        spec['garments'].append({'id': gid, 'name': pcs[0]['name'] if alone else f"Garment {k}", 'source': 'bom',
+        spec['garments'].append({'id': gid, 'name': pcs[0]['name'] if alone else S.item_name(k), 'source': 'bom',
                                  'check': (f"joined by the layout, not sure: {', '.join(by_idx[i]['name'] for i in sorted(shaky))}"
                                            if shaky else '')})
         for pc in pcs:
@@ -365,7 +405,7 @@ def apply_drape(spec, drape):
             k = 1
             while f'G{k}' in used:
                 k += 1
-            g = {'id': f'G{k}', 'name': next(iter(names)) if len(names) == 1 else f'Garment {k}', 'source': 'bom',
+            g = {'id': f'G{k}', 'name': next(iter(names)) if len(names) == 1 else S.item_name(k), 'source': 'bom',
                  'check': ''}
         used.add(g['id'])
         groups.append(g)
@@ -456,7 +496,8 @@ def refresh_seams(spec, fresh=None):
             for k, g in old_groups.items():
                 if k in manual or not (set(members.get(k, [])) & names):
                     continue
-                default = g.get('name') in (f"Garment {k[1:]}", *(members.get(k, []) if len(members.get(k, [])) == 1 else []))
+                default = (S.is_item_name(g.get('name'), k[1:])
+                           or len(members.get(k, [])) == 1 and g.get('name') in members[k])
                 if not default:
                     raise ValueError(tx('A renamed garment would be split or merged: {0}', g.get('name')))
             i = 1
@@ -552,6 +593,7 @@ def seams_from_bom(spec, bom_path=None, names=None):
         _, rmaps = _internals(P[i])
         outl[i] = (edges, flip, fwd, rmaps)
     outlines = {pc['name']: S.Outline(pc) for pc in spec['pieces'] if 'bom' in pc and pc['bom']['idx'] in on}
+    by_name = {pc['name']: pc for pc in spec['pieces']}
     inner = {pc['name']: {it['id'] for it in pc.get('internals', [])} for pc in spec['pieces'] if pc['name'] in outlines}
 
     def here(x):
@@ -577,12 +619,16 @@ def seams_from_bom(spec, bom_path=None, names=None):
             xa = _side(label[pa], sa, outl[pa])
             if xa is None:
                 continue
+            xa = on_spec(xa, by_name[xa['piece']], outlines[xa['piece']])
             if not here(xa):
                 stats['left out: BOM line no longer on the piece (edited)'] += 1
                 continue
             for pb in Bo:
                 xb = _side(label[pb], sb, outl[pb])
-                if xb is None or (pa == pb and xa == xb):
+                if xb is None:
+                    continue
+                xb = on_spec(xb, by_name[xb['piece']], outlines[xb['piece']])
+                if pa == pb and xa == xb:
                     continue
                 if not here(xb):
                     stats['left out: BOM line no longer on the piece (edited)'] += 1

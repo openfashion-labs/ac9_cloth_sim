@@ -1,6 +1,6 @@
 ---
 title: Diagnose Placed and Simulated Shapes
-sidebar_position: 14
+sidebar_position: 15
 ---
 
 # Diagnose Placed and Simulated Shapes
@@ -38,7 +38,7 @@ The number of crossing faces is not the number of crossing locations. No red doe
 
 Diagnosis Display in Overlays controls the same setting. **Switching the display does not diagnose again.** Numbers and the diamond describe the diagnosis time; the stretch map uses the shape currently displayed. The pattern uses a diamond for the stretch location, while face coloring appears in 3D.
 
-Immediately after diagnosis, Diagnosis Locations is selected. A diamond appears when the maximum stretch among checked faces exceeds 1.05 times. Ties use one representative point. Partially unchecked results say checked items only; an entirely unchecked result is not displayed as 1.00 times.
+Immediately after diagnosis, Diagnosis Locations is selected. A diamond appears when the maximum stretch among checked faces exceeds 1.05 times. Ties use one representative point. Partially unchecked results say "Checked pieces only"; an entirely unchecked result is not displayed as 1.00 times.
 
 ## When to diagnose again
 

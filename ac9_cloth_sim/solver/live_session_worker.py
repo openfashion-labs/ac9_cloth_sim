@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import runpy
 import sys
+import time
 import traceback
 import weakref
 from process_tree import join_owned_job
@@ -177,7 +178,8 @@ def run_job(command,spec,variant,engine):
             finally:
                 last=RUNNER.last or {}
                 mark('resident_job',mode=last.get('mode'),why_fresh=str(last.get('why_fresh'))[:400],
-                     why_not=str(last.get('why_not'))[:300],begin_error=last.get('begin_error'),vram=last.get('vram'))
+                     why_not=str(last.get('why_not'))[:300],why_not_continue=str(last.get('why_not_continue'))[:300],begin_error=last.get('begin_error'),vram=last.get('vram'),
+                     ready=last.get('ready'),not_ready=str(last.get('not_ready'))[:200],ready_rejected=str(last.get('ready_rejected'))[:300],verify_ready=last.get('verify_ready'))
         else:
             result=runpy.run_path(sys.argv[0],run_name='__main__',init_globals=init)
         if not build:
@@ -202,21 +204,28 @@ def run_job(command,spec,variant,engine):
             profile.disable()
             import pstats
             stats=pstats.Stats(profile)
+            if os.environ.get('AC9_SESSION_PROFILE_DIR'):
+                # development: the whole profile of each job, to read with pstats (the audit keeps only the top 35)
+                try:stats.dump_stats(os.path.join(os.environ['AC9_SESSION_PROFILE_DIR'],'%s_%d.pstats'%(command.get('op','run'),time.time_ns())))
+                except BaseException:pass
             audit['profile']=[dict(file=k[0],line=k[1],name=k[2],calls=v[1],self_s=v[2],total_s=v[3])
                 for k,v in sorted(stats.stats.items(),key=lambda pair:pair[1][3],reverse=True)[:35]]
         try:
             import warp as wp
             wp.synchronize()
         except BaseException as exc:code=1;message='GPU synchronization: '+str(exc)
+        mark('job_synced')
         for close in reversed(closes):
             try:close()
             except BaseException as exc:code=1;message='Job cleanup: '+str(exc)
         closes.clear()
+        mark('job_closed')
         # Destroy the actual run globals, not just runpy's returned copy. Kernel
         # functions may still be registered; their globals must not retain models.
         for namespace in job_globals:namespace.clear()
         job_globals.clear()
         if result is not None:result.clear()
+        mark('job_globals_cleared')
         lifecycle_trace.mark=original_trace
         restore_fds(fds)
         sys.argv=argv;sys.stdout,sys.stderr=out,err;sys.path[:]=paths
@@ -278,15 +287,36 @@ def main(path):
             generation=command['generation'];status('running',generation=generation,job_token=token)
             mark('session_job_begin',generation=generation,job_token=token)
             code,message,audit=run_job(command,spec,variant,engine)
+            mark('session_job_returned')
+            # A build that went well and keeps no references to look at: its completion is written first and the
+            # collection runs after it (0.13 s on a 49k-point garment, most of it freeing the model the build replaced),
+            # so the add-on learns the build is done that much sooner. The next request is read only after the
+            # collection, as before. A run, a failed build, or one with references to check keeps the old order.
+            early=command.get('op')=='build' and not code and not audit.get('_references')
+            if early:
+                audit.pop('_references',None)
+                status('idle',generation=generation)
+                protocol.write(root/(token+'.json'),dict(version=1,session_token=spec['session_token'],
+                    job_token=token,generation=generation,phase='complete',code=code,message=message,audit=audit))
+                mark('session_job_written')
+                mark('session_job_complete',generation=generation,code=code)
             # run_job has returned, so its last callback/traceback/model locals
             # are no longer roots. A failure here poisons the entire interpreter.
             try:gc.collect()
             except BaseException as exc:code=1;message='Reference cleanup: '+str(exc)
+            mark('session_gc_done')
+            if early:
+                if code:
+                    try:status('poisoned',generation=generation,message=message)
+                    except Exception:pass
+                    return 1
+                continue
             references=audit.pop('_references',{})
             if references:audit['retained_after_cleanup']={name:ref() is not None for name,ref in references.items()}
             status('poisoned' if code else 'idle',generation=generation)
             protocol.write(root/(token+'.json'),dict(version=1,session_token=spec['session_token'],
                 job_token=token,generation=generation,phase='complete',code=code,message=message,audit=audit))
+            mark('session_job_written')
             mark('session_job_complete',generation=generation,code=code)
             if code:return 1
         return 0

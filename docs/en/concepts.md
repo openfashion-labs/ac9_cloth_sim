@@ -14,10 +14,10 @@ Prepare flat pieces, place in 3D and simulate sewing. See [Workflow](features/fl
 <a id="a-pieces-four-shapes-and-the-three-go-back-buttons"></a>
 
 ## Four shapes and four ways to restore a piece
-Distinguish the flat pattern, Placed Shape, Adjusted Shape, and simulated result. The Placed Shape is the guide or flat-placement reference; the Adjusted Shape includes manual adjustments to position, vertex edits and folds. See [Shapes and restore operations](features/placement.md#shape-stages).
+Distinguish the flat pattern, Placed Shape, Adjusted Shape, and dressed garment. The Placed Shape is the guide or flat-placement reference; the Adjusted Shape includes manual adjustments to position, vertex edits and folds. See [Shapes and restore operations](features/placement.md#shape-stages).
 
 ## Garments and pieces
-A scene can contain multiple garments; choose the current garment with Garment. See [Import](features/setup.md) and [Visibility, states and layering](features/pieces.md).
+A scene has one pattern, and the garments in it are laid out as [AC9 Items](features/items.md). Importing or drawing adds an item. Files from older versions with a separate pattern per garment can be combined with **Merge Patterns**. See [Import](features/setup.md) and [Visibility, states and layering](features/pieces.md).
 
 ## A piece's three states
 Active moves, Freeze stays still but other cloth contacts it, and Off excludes a piece and its sewing from calculation. Hiding is separate. See [Visibility and States](features/pieces.md).

@@ -76,15 +76,20 @@ class AC9_OT_SimNotchesFromBOM(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         spec, _ = store.get(context)
-        return spec is not None and S.from_bom(spec)
+        from .core import item as I
+        return spec is not None and bool(I.bom_sources(spec))
 
     def execute(self, context):
+        from .core import item as I
         from .core import notch_import as NI
         spec, _ = store.get(context)
         sp = S.loads(S.dumps(spec))
         try:
-            rep = NI.import_notches(sp)
-        except (OSError, ValueError) as exc:
+            rep = None
+            for sid, src in I.bom_sources(sp).items():      # each BOM read onto its own pieces (AC9 Items)
+                r = NI.import_notches(sp, path=src.get('path'), names=None if sid == '' else set(I.source_pieces(sp, sid)))
+                rep = r if rep is None else {k: rep[k] + r[k] if k != 'max_mm' else max(rep[k], r[k]) for k in rep}
+        except (OSError, ValueError, IndexError) as exc:
             self.report({'WARNING'}, MSG.exception_message(exc))
             return {'CANCELLED'}
         T.commit(context, sp, [p['name'] for p in sp['pieces']])
@@ -138,19 +143,36 @@ class AC9_PT_SimWalk(bpy.types.Panel):
         row = layout.row(align=True)
         row.operator("ac9_cloth_sim.match_notches", text="A").side = 'a'     # as the seam's buttons (user 2026-10-23)
         row.operator("ac9_cloth_sim.match_notches", text="B").side = 'b'
-        if S.from_bom(spec):
+        from .core import item as I
+        if I.bom_sources(spec):
             layout.operator("ac9_cloth_sim.notches_from_bom", icon='IMPORT')
         # the keys (N, Ctrl+N, X) are in the tools' Keys list and tooltips (user 2026-11-29: four lines of text here)
 
 
 # ---------------------------------------------------------------- drawing
 
+def _dragged(context, spec):
+    """(the pattern to draw, its key): the notch being dragged is drawn where it goes, not where it was until the
+    release (user 2026-12-25). A notch moves no outline, so the stored outlines serve the preview too."""
+    from . import draft_tool as DT
+    dr = DT._state['drag']
+    if (dr is None or dr.get('preview') is None or dr['grab'][0] not in ('notch', 'inotch')
+            or dr.get('area') != (context.area.as_pointer() if context.area else None)):
+        return spec, None
+    sp = dr['preview']
+    from .core import line_notch as LN
+    return sp, tuple((pc['name'], tuple((n['id'], n['edge'], n['t']) for n in pc.get('notches') or []),
+                      tuple((it['id'], n['id'], n['u']) for it in pc.get('internals') or [] for n in LN.notches(it)))
+                     for pc in sp['pieces'] if pc['name'] in dr['names'])
+
+
 def _build(context, spec, outlines):
+    spec, moving = _dragged(context, spec)
     visible = VV.pattern_names(context, spec)
     M = np.array(PV.layout_matrix(context))
     act = store.active_seam(context, spec)
     rev = bool(getattr(context.window_manager, 'ac9_walk_reverse', False))
-    key = (store._cache['key'], M.tobytes(), act['id'] if act else None, rev, visible)
+    key = (store._cache['key'], M.tobytes(), act['id'] if act else None, rev, visible, moving)
     if _cache['key'] == key:
         return _cache
 
@@ -160,8 +182,18 @@ def _build(context, spec, outlines):
         return (H @ M.T)[:, :3]
     ticks, pairs, labels = [], [], []
     pos = {}
+    from .core import line_notch as LN
     for pc in spec['pieces']:
-        if pc['name'] not in visible or not pc.get('enabled', True) or not pc.get('notches'):
+        if pc['name'] not in visible or not pc.get('enabled', True):
+            continue
+        for it in pc.get('internals') or []:       # a notch on an internal line: a tick across the line
+            for n in LN.notches(it):
+                p = LN.point(it, n['u'])
+                d = LN.direction(it, n['u'])
+                across = np.array([-d[1], d[0]]) * (0.5 * NOTCH_MM)
+                ticks += [tuple(x) for x in world([p - across, p + across])]
+                pos[(pc['name'], n['id'])] = p
+        if not pc.get('notches'):
             continue
         ol = outlines[pc['name']]
         for n in pc['notches']:
@@ -199,10 +231,10 @@ def _build(context, spec, outlines):
 
 def _draw_view():
     context = bpy.context
-    if not VV.allows_pattern(context):
-        return
     props = getattr(context.scene, 'ac9_cloth_sim', None)
     if not overlay.shows(props, 'show_notches'):
+        return
+    if not VV.allows_pattern(context):
         return
     spec, outlines = store.get(context)
     if not spec or PV.layout_empty(context) is None:
@@ -229,10 +261,10 @@ def _draw_view():
 
 def _draw_px():
     context = bpy.context
-    if not VV.allows_pattern(context):
-        return
     props = getattr(context.scene, 'ac9_cloth_sim', None)
     if not overlay.shows(props, 'show_notches'):
+        return
+    if not VV.allows_pattern(context):
         return
     spec, outlines = store.get(context)
     if spec is None or not _build(context, spec, outlines)['labels']:

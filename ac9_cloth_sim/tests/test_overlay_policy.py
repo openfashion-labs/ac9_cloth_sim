@@ -43,12 +43,14 @@ class DisplayPolicy(unittest.TestCase):
             self.assertNotIn('道具',file.read_text(encoding='utf-8'),str(file))
     def test_every_stored_control_and_action_is_classified_once(self):
         self.assertEqual(len(P.ENTRIES), len(P.BY_KEY))
-        old = {'show_overlay', 'show_pattern_seams_always', 'show_lengths', 'show_notches',
+        old = {'show_overlay', 'color_by_seam', 'show_pattern_seams_always', 'show_lengths', 'show_notches',
                'show_piece_colors', 'show_fabric_colors', 'show_names', 'show_pattern_grid', 'show_internal_3d', 'show_pins', 'show_back_hatch',
                'diagnosis_display', 'show_guides', 'show', 'show_body', 'show_silhouette_avatar',
                'show_silhouette_collisions', 'silhouette_position', 'show_thickness', 'thickness_side',
                'show_garment_3d', 'show_body_3d', 'show_others_3d', 'show_garment_wire'}
-        self.assertEqual(set(P.BY_KEY), old)
+        self.assertEqual(set(P.BY_KEY), old | {'name_display'})
+        self.assertEqual(P.BY_KEY['name_display']['parent'], 'show_names')
+        self.assertEqual(P.destination('name_display'), 'Pattern')
         self.assertEqual(len(P.GROUPS), 5)
         for e in P.ENTRIES:
             self.assertIn(e['group'], set(dict(P.GROUPS)) | {P.SHOW})
