@@ -556,6 +556,10 @@ def addon_prefs(context):
     return a.preferences if a else None
 
 
+LIVE_TIMER_S = 0.015  # how often a Simulate looks for a new shape (0.05 before: at most 20 shapes a second)
+REDRAW_ALL_S = 0.25   # ... and every editor is drawn again, not only the 3D views
+
+
 def experimental(context=None):
     """The Experimental Features preference (off by default, user 2026-11-12): what only it shows."""
     p = addon_prefs(context or bpy.context)
@@ -5341,12 +5345,15 @@ def _mesh_back(context, ob, job):
     return garment_object(context, ob.name, z['flat'], z['F'], z['fp'], X, names)
 
 
-def set_positions(ob, X_m):
+def set_positions(ob, X_m, running=False):
+    """running: a shape of a Simulate still going on (piece_move.shape_running)."""
     positions = _valid_positions(X_m, len(ob.data.vertices))
     ob.data.vertices.foreach_set('co', positions.ravel())
     ob.data.update()
     from . import piece_move as PM
-    if not PM._busy[0] and PM.handles():
+    if running:
+        PM.shape_running()
+    elif not PM._busy[0] and PM.handles():
         PM.rebase_handles()
 
 
@@ -6146,7 +6153,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
         self._owner_window = context.window
         cls._active_wm, cls._active_window = wm, context.window
         try:
-            self._timer = wm.event_timer_add(0.05 if getattr(self, '_native_io', None) is not None else 0.25, window=context.window)
+            self._timer = wm.event_timer_add(LIVE_TIMER_S if getattr(self, '_native_io', None) is not None else 0.25, window=context.window)
             cls._active_timer = self._timer
             if not bpy.app.timers.is_registered(_watch_run_window):
                 bpy.app.timers.register(_watch_run_window, first_interval=0.25, persistent=True)
@@ -6619,6 +6626,19 @@ class AC9_OT_SimDress(bpy.types.Operator):
         # 2 s of slack: a module the solver began before Blender noted the press still counts
         type(self)._built = _KC.built_since(self.t_start - 2.0)
 
+    def _redraw(self, context):
+        """After a timer step: the 3D views when the garment took a new shape, everything a few times a second (the
+        status lines; it was every editor at every step) and at the run's end."""
+        now, shape = time.perf_counter(), getattr(self, '_live_mt', None)
+        every = self.proc is None or now - getattr(self, '_drawn_all', 0.0) >= REDRAW_ALL_S
+        if every:
+            self._drawn_all = now
+        if every or shape != getattr(self, '_drawn_shape', None):
+            self._drawn_shape = shape
+            for a in context.screen.areas:
+                if every or a.type == 'VIEW_3D':
+                    a.tag_redraw()
+
     def _poll(self, context):
         props = context.scene.ac9_cloth_sim
         if self._advance_prepared(context):return
@@ -6643,7 +6663,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
             try:
                 mt = os.path.getmtime(live)
                 if mt != getattr(self, '_live_mt', None):
-                    set_positions(self._garment(context), np.load(live))
+                    set_positions(self._garment(context), np.load(live), running=True)
                     if not self._displayed_output:
                         _trace('first_live_shown')
                     self._displayed_output = True
@@ -7518,8 +7538,7 @@ class AC9_OT_SimDress(bpy.types.Operator):
                 MSG.set_status(context.scene.ac9_cloth_sim, MSG.message("stopped: {0}", exc))
                 self.report({'ERROR'}, MSG.current_message(context.scene.ac9_cloth_sim))
                 return self._end(context, {'CANCELLED'})
-            for a in context.screen.areas:
-                a.tag_redraw()
+            self._redraw(context)
             if self.proc is None and not getattr(self, '_deferred_start', None):
                 return self._end(context, {'CANCELLED'} if self.failed else {'FINISHED'})
         return {'PASS_THROUGH'}

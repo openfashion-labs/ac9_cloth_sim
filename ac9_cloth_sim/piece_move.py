@@ -25,6 +25,7 @@ HANDLE_COLL = "AC9_ClothSim_Move"
 NAMES_PROP = PT.HANDLE_NAMES       # legacy value retained; PT.HANDLE_IDS is the explicit collection
 _state = {}                        # handle name -> {'idx', 'base' (n, 3) m, 'M0' (4x4), 'last'}
 _busy = [False]
+_behind = [False]                   # shapes a running Simulate wrote that the handles' sources do not have yet
 _restoring = [False]                # native history/load owns the scene until its source is rebuilt
 SOURCE = 'ac9_move_source'
 RECORD = 'ac9_move_record'
@@ -144,15 +145,14 @@ def piece_verts(g, names):
         return np.zeros(0, np.int64)
     fp = np.empty(len(me.polygons), np.int32)
     a.data.foreach_get('value', fp)
-    ls = np.empty(len(me.polygons), np.int32)
     lt = np.empty(len(me.polygons), np.int32)
-    me.polygons.foreach_get('loop_start', ls)
     me.polygons.foreach_get('loop_total', lt)
     lv = np.empty(len(me.loops), np.int32)
     me.loops.foreach_get('vertex_index', lv)
-    pick = np.isin(fp, ks)
-    loops = np.concatenate([np.arange(s, s + t) for s, t in zip(ls[pick], lt[pick])]) if pick.any() else np.zeros(0, int)
-    return np.unique(lv[loops]).astype(np.int64)
+    # a mesh keeps its faces' corners one face after another, in the faces' order
+    used = np.zeros(len(me.vertices), bool)
+    used[lv[np.repeat(np.isin(fp, ks), lt)]] = True
+    return np.nonzero(used)[0].astype(np.int64)
 
 
 def _shown(context, g):
@@ -187,6 +187,7 @@ def clear(context=None):
 def rebase_handles(*, pivot=False):
     """After an external result edit, the next handle move starts from that edit."""
     context = bpy.context
+    _behind[0] = False
     g = _garment(context)
     if g is None:
         return
@@ -195,6 +196,12 @@ def rebase_handles(*, pivot=False):
             _rebind(context, h, g)
         else:
             _capture(context, h, g)
+
+
+def shape_running():
+    """A shape of a running Simulate was shown. A handle does not move the cloth during a run (_moved), so its source is
+    written once, when the run ends (adopted) or the file is saved (_save_basis), not for every shape (33 ms each)."""
+    _behind[0] = True
 
 
 def adopted(context, g):
@@ -207,6 +214,7 @@ def adopted(context, g):
         for h in handles():
             if len(piece_verts(g, PT.handle_names(h))):
                 _rebind(context, h, g)
+        _behind[0] = False
         if not _live():
             SEL.refresh_controls(context)
     finally:
@@ -592,6 +600,8 @@ def _save_basis(*_a):
         # live.npy file. The executing owner must still own this exact shape generation.
         g = run._garment(ctx)
         CB.adopt(ctx, g, getattr(run, 'local', None))
+        if _behind[0] and handles():
+            rebase_handles()
 
 
 def register():
