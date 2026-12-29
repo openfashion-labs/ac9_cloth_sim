@@ -3511,7 +3511,8 @@ def _bf2_update(q: wp.array(dtype=wp.vec3), ei: wp.array(dtype=wp.vec4i), rows: 
                 k0: wp.array(dtype=float), ra0: wp.array(dtype=float), thy: wp.array(dtype=float),
                 st: wp.array(dtype=float), rat: float, init: int, on: wp.array(dtype=int),
                 bp: wp.array2d(dtype=wp.float32), ra: wp.array(dtype=wp.float32), slip: wp.array(dtype=int),
-                inside: int, bf: wp.array2d(dtype=float), hm: wp.array(dtype=int), hv: wp.array(dtype=float)):
+                inside: int, bf: wp.array2d(dtype=float), hm: wp.array(dtype=int), hv: wp.array(dtype=float),
+                held: wp.array(dtype=int)):
     i = wp.tid()
     if on[0] == 0:
         return
@@ -3541,6 +3542,12 @@ def _bf2_update(q: wp.array(dtype=wp.vec3), ei: wp.array(dtype=wp.vec4i), rows: 
         return
     if init == 1:
         st[i] = th
+    if held[i] == 1 and inside == 0:
+        # unstick: turned over by a pull. Held at its design angle, by the stiff spring that held it turned over
+        st[i] = ra0[i]
+        bp[r, 0] = wp.float32(k0[i] * (1.0 + rat))
+        ra[r] = wp.float32((r0 + rat * ra0[i]) / (1.0 + rat))
+        return
     lim = thy[i] / rat
     d = th - st[i]
     if wp.abs(d) > lim:
@@ -3579,7 +3586,8 @@ elif cfg.get('bend_fric2') and model.edge_count:
                'rat': _rat2, 'mm': float(_b2.get('start_mm', 2.0)) / 1000.0, 'r_np': _r2, 'n': len(_r2),
                'closed': None, 'f_on': None, 'inside': int(_b2.get('solve', 'after') == 'inside'),
                'freeze': _b2.get('freeze_after'),
-               'hm': wp.zeros(len(_r2), dtype=int), 'hv': wp.zeros(len(_r2), dtype=float)}
+               'hm': wp.zeros(len(_r2), dtype=int), 'hv': wp.zeros(len(_r2), dtype=float),
+               'held': wp.zeros(len(_r2), dtype=int)}
         if BF2['inside']:
             # solve 'inside' (Fable REVIEW_fable_bend_hyst_stop_2026-10-18 1): the friction element is evaluated in the
             # bending force with its moment capped (return mapping, newton_patch); this kernel only moves st after the
@@ -3595,7 +3603,7 @@ elif cfg.get('bend_fric2') and model.edge_count:
 def _bf2_launch(qarr, init):
     wp.launch(_bf2_update, dim=BF2['n'], inputs=[qarr, BF2['ei'], BF2['rows'], BF2['k0'], BF2['ra0'], BF2['thy'],
               BF2['st'], BF2['rat'], init, BF2['on'], model.edge_bending_properties, model.edge_rest_angle,
-              BF2['slip'], BF2['inside'], solver.ac9_bend_fric, BF2['hm'], BF2['hv']])
+              BF2['slip'], BF2['inside'], solver.ac9_bend_fric, BF2['hm'], BF2['hv'], BF2['held']])
 
 
 # cfg 'untangle_free' (10/18 recovery bench, Fable REVIEW_fable_tangle_recovery_2026-10-18 Q2; test option, default
@@ -3871,6 +3879,19 @@ _stroke_bf = None                                   # (rows the brush holds at t
 _stroke_fold = None                                 # vertices within two rings of a fold line (made at the first stroke)
 
 
+def _stroke_folds():
+    # the design angles: bend_fric2 rewrites edge_rest_angle to each hinge's stuck angle (a turned-over flap
+    # would read as a fold), so its rows take ra0
+    global _stroke_fold
+    _e4 = model.edge_indices.numpy(); _ra4 = model.edge_rest_angle.numpy().copy()
+    if BF2 is not None and BF2['f_on'] is not None:
+        _ra4[BF2['r_np']] = BF2['ra0'].numpy()
+    _fo = np.abs(_ra4) > np.pi / 2
+    _stroke_fold = np.zeros(model.particle_count, bool)
+    _v4 = _e4[_fo].ravel(); _stroke_fold[_v4[_v4 >= 0]] = True
+    _stroke_fold = _grow(_stroke_fold, 2)
+
+
 def _stroke_untangle(q_, c_, r_):
     """The crossings inside one piece within the brush: sets FREE['m_s'] (their vertices grown by two rings);
     returns (that mask, crossing edges)."""
@@ -3881,17 +3902,8 @@ def _stroke_untangle(q_, c_, r_):
     if len(Ed_) and len(Td_):
         ei_, ti_ = _fx_cross(q_, Ed_, Td_)
         k_ = (_fvp[Ed_[ei_, 0]] == _fvp[Td_[ti_, 0]]) & ~(Ed_[ei_][:, :, None] == Td_[ti_][:, None, :]).any((1, 2))
-        global _stroke_fold
         if _stroke_fold is None:
-            # the design angles: bend_fric2 rewrites edge_rest_angle to each hinge's stuck angle (a turned-over flap
-            # would read as a fold), so its rows take ra0
-            _e4 = model.edge_indices.numpy(); _ra4 = model.edge_rest_angle.numpy().copy()
-            if BF2 is not None and BF2['f_on'] is not None:
-                _ra4[BF2['r_np']] = BF2['ra0'].numpy()
-            _fo = np.abs(_ra4) > np.pi / 2
-            _stroke_fold = np.zeros(model.particle_count, bool)
-            _v4 = _e4[_fo].ravel(); _stroke_fold[_v4[_v4 >= 0]] = True
-            _stroke_fold = _grow(_stroke_fold, 2)
+            _stroke_folds()
         k_ &= ~(_stroke_fold[Ed_[ei_]].any(1) | _stroke_fold[Td_[ti_]].any(1))
         ei_, ti_ = ei_[k_], ti_[k_]
         n_ = len(np.unique(ei_))
@@ -3921,6 +3933,37 @@ def _stroke_hinges(x_):
         st_ = BF2['st'].numpy(); st_[r_] = BF2['ra0'].numpy()[r_]; BF2['st'].assign(st_)
     return len(r_)
 _stroke = None                                 # (the drag's id, the last frame's brush center)
+
+
+UNSTICK = None
+
+
+def _unstick_make():
+    """cfg 'unstick' (Live, on by default; false = off; solver/unstick.py): cloth a pull has pushed through itself is
+    let go again. Made at the first frame it may run, after the hinges' design angles are known."""
+    global UNSTICK
+    if _stroke_fold is None:
+        _stroke_folds()
+    from unstick import Unstick
+    hyst_ = BF2 is not None and not BF2['inside']
+    UNSTICK = Unstick(_ft, _fvp, _fsewn | _stroke_fold, model.particle_inv_mass,
+                      FANCH['hit'] if FANCH is not None else None, BF2['ei'] if hyst_ else None,
+                      BF2['held'] if hyst_ else None, cfg.get('unstick', True), model.device,
+                      links=np.asarray(E, np.int64))
+    log['unstick'] = {'applied': True, **UNSTICK.set, 'crossings': UNSTICK.rows}
+
+
+def _unstick_frame(f_):
+    if not cfg.get('live') or not cfg.get('unstick', True) or FREE is None:
+        return
+    # not while seams are being sewn (untangle_free has the crossings then), and the stroke brush holds its own hinges
+    if (LIVEP is not None and LIVEP.get('sewing')) or f_ <= RAMP + 1 or _stroke is not None or _through is not None:
+        if UNSTICK is not None:
+            UNSTICK.stop()
+        return
+    if UNSTICK is None:
+        _unstick_make()
+    UNSTICK.frame(f_, s0.particle_q, _grab is not None)
 
 
 def _stroke_frame(f_, S_):
@@ -5704,6 +5747,7 @@ for f in range(_RESUME_FRAME + 1, frames + 1):
         _free_mask_update(s0.particle_q)
         if not FREE['off']:
             FREE['next'] = f + (1 if FREE['rows'][-1][0] else FREE['idle'])
+    _unstick_frame(f)
     if FREE is not None:
         FREE['launch'] = ((bool(cfg.get('untangle_free')) and not FREE['off']) or _through is not None
                           or bool(FREE['m_s'].any()))

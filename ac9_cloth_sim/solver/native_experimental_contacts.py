@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025 The Newton Developers
 # SPDX-License-Identifier: Apache-2.0
 # Modified by AC9: explicit thread index and experimental launch wrapper.
+# 2026-12-28: a particle marked 4 in fric_hit has no friction on the body (solver/unstick.py).
 """Experimental launch fusion. Generated from existing kernel signatures."""
 import warp as wp
 from newton._src.solvers.vbd.particle_vbd_kernels import AC9LayerPairs, NUM_THREADS_PER_COLLISION_PRIMITIVE, TriMeshCollisionInfo, _eval_body_particle_contact, _eval_soft_ef_contact, ac9_layer_cross_vt, ac9_layer_dir, ac9_layer_ee_free, ac9_layer_vt_contact_4_vertices, evaluate_edge_edge_contact_2_vertices, evaluate_spring_force_and_hessian_both_vertices, evaluate_vertex_triangle_collision_force_hessian_4_vertices, get_edge_colliding_edges_count, get_vertex_colliding_triangles_count
@@ -88,6 +89,10 @@ def BodyArgs_func(dt: float, current_color: int, pos_anchor: wp.array[wp.vec3], 
     contact_ke = body_particle_contact_penalty_k[t_id]
     contact_kd = body_particle_contact_material_kd[t_id]
     contact_mu = body_particle_contact_material_mu[t_id]
+    # fric_hit 4: a particle let slide over the body (solver/unstick.py), no friction and no anchor
+    if fric_hit.shape[0] > 0:
+        if fric_hit[corners[0]] == 4:
+            contact_mu = 0.0
     if corners[1] < 0:
         particle_idx = corners[0]
         if particle_colors[particle_idx] == current_color or particle_colors[particle_idx] < 0:

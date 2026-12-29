@@ -7,6 +7,7 @@
 # 2026-10-25 .. 2026-12-09: the layers in the cloth-cloth contact (a side per pair of different layers) and their
 # cross-layer recovery; follower loads for folded plackets; the soft pins' force and Hessian
 # (ac9_accumulate_pin_force_and_hessian); kernels split into their own compilation units.
+# 2026-12-28: a particle marked 4 in the friction anchors' hit array has no friction on the body (solver/unstick.py).
 
 """Particle/soft-body VBD helper routines.
 
@@ -3292,6 +3293,10 @@ def accumulate_particle_body_contact_force_and_hessian(
     contact_ke = body_particle_contact_penalty_k[t_id]
     contact_kd = body_particle_contact_material_kd[t_id]
     contact_mu = body_particle_contact_material_mu[t_id]
+    # fric_hit 4: a particle let slide over the body (solver/unstick.py), no friction and no anchor
+    if fric_hit.shape[0] > 0:
+        if fric_hit[corners[0]] == 4:
+            contact_mu = 0.0
 
     if corners[1] < 0:
         # Particle contact (p, -1, -1): single-vertex path, unchanged from the pre-unification code.
