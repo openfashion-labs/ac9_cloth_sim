@@ -36,6 +36,14 @@ def _claims(g):
             ((g, GO.GARMENT), (g.data, GO.GARMENT), (g.data, CB.OWNER)) if key in data]
 
 
+def _retopo_guide(g):
+    """A Cloth Retopo Guide (export_retopo): a copy of a garment with its piece names, by design with no owner. By its flat
+    shape key, which no garment has and which stays when the Guide is renamed."""
+    from . import export_retopo as ER
+    keys = g.data.shape_keys
+    return keys is not None and ER.FLAT_SK in keys.key_blocks
+
+
 def _layout_matches(g, result):
     import numpy as np
     from . import control_basis as CB
@@ -92,6 +100,8 @@ def reconcile(context):
             if g.type != 'MESH' or 'ac9_piece_names' not in g or private_ids.contains(g):
                 continue
             claims = _claims(g)
+            if not claims and _retopo_guide(g):
+                continue            # it was reported as a garment of unclear ownership once its pattern was edited
             if not (claims and GO.text(claims[0]) is not None and all(c == claims[0] for c in claims)):
                 pending.append(g)
         if not pending:

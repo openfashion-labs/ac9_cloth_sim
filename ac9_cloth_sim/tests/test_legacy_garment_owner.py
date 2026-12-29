@@ -20,7 +20,7 @@ sys.path.insert(0, args[0])
 import ac9_cloth_sim as A
 A.register()
 from ac9_cloth_sim import control_basis as CB, display_state as DS, dress as D
-from ac9_cloth_sim import garment_owner as GO, legacy_garment as LG
+from ac9_cloth_sim import export_retopo as ER, garment_owner as GO, legacy_garment as LG
 from ac9_cloth_sim import result_reference as RR, store as ST
 from ac9_cloth_sim.core import draft, spec as S
 
@@ -268,6 +268,23 @@ class LegacyOwner(unittest.TestCase):
         t,sp,g,other,sp2,j=self.fixture(); LG.reconcile(self.ctx)
         with patch.object(D,'garment_records',side_effect=AssertionError('qualified scene parsed again')):
             self.assertEqual(LG.reconcile(self.ctx),[])
+
+    def test_a_retopo_guide_is_not_a_garment_of_unclear_ownership(self):
+        t,sp,g,other,sp2,j=self.fixture(); LG.reconcile(self.ctx)
+        guide=bpy.data.objects.new('AC9_Guide_'+sp['name'],g.data.copy())      # as export_retopo.build_guide leaves it
+        self.scene.collection.objects.link(guide)
+        for data in (guide,guide.data):
+            for key in (GO.GARMENT,CB.OWNER):
+                if key in data: del data[key]
+        guide['ac9_piece_names']=g['ac9_piece_names']; guide['ac9_job']=str(j)
+        self.ctx.scene.ac9_cloth_sim.spec_text=t; ST.invalidate()
+        sp=S.loads(t.as_string()); sp['placement']['A']['theta']=55.; t.clear(); t.write(S.dumps(sp)); ST.invalidate()   # edited since
+        LG.reconcile(self.ctx)
+        self.assertEqual([n for n,_r in LG.notices(self.ctx)],[guide.name])    # a plain copy is still reported
+        guide.shape_key_add(name='Basis'); guide.shape_key_add(name=ER.FLAT_SK)
+        self.assertEqual(LG.reconcile(self.ctx),[])
+        self.assertEqual(LG.notices(self.ctx),[])
+        self.assertNotIn(GO.GARMENT,guide)
 
     def test_actual_save_load_keeps_both_documents_and_the_other_result(self):
         t,sp,g,other,sp2,j=self.fixture(); second=self.garment(other,sp2)
