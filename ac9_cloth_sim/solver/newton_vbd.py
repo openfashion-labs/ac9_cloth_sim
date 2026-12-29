@@ -3075,12 +3075,31 @@ if cfg.get('init_xv'):
         if im[i] > 0.0:
             d_ = v[i] * dt_
         disp[i] = d_
+    # cfg 'init_fall' (Live, on by default): plus the part of g dt^2 that the point really fell with in the substep
+    # before (1 in free fall, 0 at rest; Chen et al. 2024, the adaptive initial guess of vertex block descent). From
+    # x + v dt alone a stiff sheet has to find out within the iterations that all of it falls, and does not. At rest
+    # nothing changes: the part is 0
+    FALL = wp.zeros(model.particle_count, dtype=wp.vec3) if cfg.get('live') and cfg.get('init_fall', True) else None
+
+    @_kernel
+    def _fall_disp(v: wp.array[wp.vec3], before: wp.array[wp.vec3], g: wp.array[wp.vec3], im: wp.array[float],
+                   dt_: float, disp: wp.array[wp.vec3]):
+        i = wp.tid()
+        n = wp.length(g[0])
+        if im[i] > 0.0 and n > 0.0:
+            part = wp.clamp(wp.dot(v[i] - before[i], g[0]) / (n * n * dt_), 0.0, 1.0)
+            disp[i] = disp[i] + g[0] * (part * dt_ * dt_)
+        before[i] = v[i]
     _init_orig = solver._initialize_particles
 
     def _init_xv(state_in, state_out, dt_):
         _init_orig(state_in, state_out, dt_)
         wp.launch(_xv_disp, dim=model.particle_count,
                   inputs=[state_in.particle_qd, model.particle_inv_mass, dt_, solver.particle_displacements])
+        if FALL is not None:
+            wp.launch(_fall_disp, dim=model.particle_count,
+                      inputs=[state_in.particle_qd, FALL, model.gravity, model.particle_inv_mass, dt_,
+                              solver.particle_displacements])
         solver._penetration_free_truncation(state_in.particle_q)
     solver._initialize_particles = _init_xv
     log['init_xv'] = True
@@ -4173,6 +4192,38 @@ if graph is not None and FREE is not None and not FREE['launch']:
 if globals().get('_AC9_BUSY_END') is not None:
     _AC9_BUSY_END()
 _trace('graph_end')
+# cfg 'quick' (Live, on by default; mm, false = off): once the garment is sewn, self contact looks this much farther.
+# A point may move at most (self_margin + self_gap) x 0.85 x 0.5 between two looks, or it could pass a cloth not seen
+# yet: with the 0.15 mm gap that was 0.23 m/s, so falling and pulled cloth moved in slow motion (free fall 0.05 m in
+# 0.72 s; with 1.5 mm and init_fall 0.27 m). More pairs are looked at: about 20 % more time a frame on a 12,600 point
+# garment on the GPU. Only which cloth is looked at changes: the
+# contact force still starts at self_margin, and settled skirts came out within 0.5 mm. Not while the seams are
+# sewn: with it a waist seam of loose pants was caught 290 mm open in both runs tried, without it it closed
+QUICK = None
+if (cfg.get('live') and cfg.get('quick', 1.5) and cfg.get('self_contact', True) and not FAST_LIVE
+        and LAYER_RECOVERY is None and SPLIT_GRAPHS is None):
+    QUICK = {'gap': float(cfg.get('quick', 1.5)) / 1000.0, 'on': False}
+
+
+def _quick_begin(f_):
+    global graph, graph_free
+    QUICK['on'] = True
+    if QUICK['gap'] <= float(cfg.get('self_gap', .001)):
+        return
+    _t = time.perf_counter()
+    solver._self_contact_query_radius = float(cfg.get('self_margin', .002)) + QUICK['gap']
+    if graph is not None:                           # the distance is a constant in the captured launches
+        wp.synchronize()
+        graph = _capture_frame()
+        graph_free = graph
+        if FREE is not None and not FREE['launch']:
+            FREE['launch'] = True
+            graph_free = _capture_frame()
+            FREE['launch'] = False
+    log['quick'] = {'gap_mm': QUICK['gap'] * 1000.0, 'from_frame': int(f_),
+                    'capture_s': round(time.perf_counter() - _t, 3)}
+
+
 frames = int(cfg['frames'])
 VEL_DAMP = float(cfg.get('vel_damp', 1.0))
 AIR_DAMP = float(cfg.get('air_damp', 1.0))
@@ -5707,6 +5758,9 @@ for f in range(_RESUME_FRAME + 1, frames + 1):
     if FREE is not None:
         FREE['launch'] = ((bool(cfg.get('untangle_free')) and not FREE['off']) or _through is not None
                           or bool(FREE['m_s'].any()))
+    if (QUICK is not None and not QUICK['on'] and not (LIVEP is not None and LIVEP.get('sewing'))
+            and (SEWF is not None or f > RAMP + 1)):
+        _quick_begin(f)
     _trace('frame_submit', frame=f)
     if f == _RESUME_FRAME + 1:
         _trace('first_submit_begin', frame=f)
