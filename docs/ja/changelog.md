@@ -5,11 +5,15 @@ sidebar_position: 1.5
 
 # 更新履歴
 
-## 0.8.0 — 2026-12-28
+## 0.8.0 — 2026-12-29
 
 α版です。機能や操作の流れはまだ開発中です。
 
 型紙を、トップスやパンツなど服 1 点ごとの「AC9 アイテム」に分けて管理するようにしました。作った服をプリセットとして保存し、ほかの型紙で再利用できるようにするための土台です。0.8.0 では、アイテムをファイルに保存し、ほかの型紙に追加できます。プリセットの機能は、今後のバージョンで拡張していきます。同じ形のピースをまとめて編集できる「クローン」と「配列」も追加しました。また、型紙を編集した後に「シミュレート」を押してから、布が動き出すまでの時間を大幅に短縮しました。
+
+<iframe class="manual-video" width="640" height="360" src="https://www.youtube.com/embed/Y7_W1Kxo_vI?cc_load_policy=1&amp;cc_lang_pref=ja&amp;hl=ja&amp;playsinline=1" title="AC9 Cloth Sim 0.8.0 の紹介動画" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+
+[YouTubeで動画を開く](https://youtu.be/Y7_W1Kxo_vI)
 
 **0.7.0 から更新する方へ**: 以前のファイルで型紙が服ごとに分かれている場合は、「セットアップ」の「型紙をまとめる」で 1 つにできます。着装した形は引き継がれないため、もう一度着装する必要があります。場所や操作が変わったボタンは、UI/UX の先頭にまとめました。
 

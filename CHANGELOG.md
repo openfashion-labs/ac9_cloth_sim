@@ -9,11 +9,13 @@ The version number is the one in `blender_manifest.toml`; each release is tagged
 
 ## [Unreleased]
 
-## [0.8.0] - 2026-12-28
+## [0.8.0] - 2026-12-29
 
 Alpha release. Features and workflows are still in development.
 
 A pattern is now organized into AC9 Items, one for each garment, such as a top or pants. They are the groundwork for presets: keeping the garments you make and using them again in other patterns. In 0.8.0 you can save an item to a file and add it to another pattern, and we plan to build on presets in later versions. Clone and Array are also new, and let you edit pieces of the same shape together. Simulate also starts much sooner after a pattern edit.
+
+[Watch on YouTube](https://youtu.be/Y7_W1Kxo_vI)
 
 **Updating from 0.7.0**: if a file holds a separate pattern per garment, Merge Patterns in Setup makes them one. The dressed shapes are not carried over, so dress the garments again. Buttons that moved or work differently are listed first under UI/UX.
 
