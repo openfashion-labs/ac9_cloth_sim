@@ -4,32 +4,10 @@
   "data": [
     {
       "schema_version": "1.0.0",
-      "id": "ac9_cloth_sim_runtime",
-      "name": "AC9 Cloth Sim Runtime",
-      "tagline": "Install the simulation components for AC9 Cloth Sim",
-      "version": "1.0.0",
-      "type": "add-on",
-      "maintainer": "AC9 <cg-tech@omnisinc.co>",
-      "license": [
-        "SPDX:GPL-3.0-or-later"
-      ],
-      "blender_version_min": "5.2.0",
-      "platforms": [
-        "windows-x64"
-      ],
-      "python_versions": [
-        "3"
-      ],
-      "archive_url": "https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/runtime-1.0.0/ac9_cloth_sim_runtime-1.0.0.zip",
-      "archive_size": 155683134,
-      "archive_hash": "sha256:0f5813bb9764d6e961c736bfbbfa55b91e87ee21c5e94decb500f80dca3fce96"
-    },
-    {
-      "schema_version": "1.0.0",
       "id": "ac9_cloth_sim",
       "name": "AC9 Cloth Sim",
       "tagline": "Sew garment patterns and drape them on avatars in Blender",
-      "version": "0.7.0",
+      "version": "0.8.0",
       "type": "add-on",
       "maintainer": "AC9 <cg-tech@omnisinc.co>",
       "license": [
@@ -49,9 +27,31 @@
       "platforms": [
         "windows-x64"
       ],
-      "archive_url": "https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/v0.7.0/ac9_cloth_sim-0.7.0.zip",
-      "archive_size": 3979858,
-      "archive_hash": "sha256:f007863e73eeab75b5c3efd159e47e48425d6b0fd1c027f718fe3aa330b0f62a"
+      "archive_url": "https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/v0.8.0/ac9_cloth_sim-0.8.0.zip",
+      "archive_size": 4578795,
+      "archive_hash": "sha256:17e96a28a9ec9f947fe913846f564dca143c617d943ad4493d23c02c0fd76eae"
+    },
+    {
+      "schema_version": "1.0.0",
+      "id": "ac9_cloth_sim_runtime",
+      "name": "AC9 Cloth Sim Runtime",
+      "tagline": "Install the simulation components for AC9 Cloth Sim",
+      "version": "1.0.0",
+      "type": "add-on",
+      "maintainer": "AC9 <cg-tech@omnisinc.co>",
+      "license": [
+        "SPDX:GPL-3.0-or-later"
+      ],
+      "blender_version_min": "5.2.0",
+      "platforms": [
+        "windows-x64"
+      ],
+      "python_versions": [
+        "3"
+      ],
+      "archive_url": "https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/runtime-1.0.0/ac9_cloth_sim_runtime-1.0.0.zip",
+      "archive_size": 155683134,
+      "archive_hash": "sha256:0f5813bb9764d6e961c736bfbbfa55b91e87ee21c5e94decb500f80dca3fce96"
     }
   ]
 }

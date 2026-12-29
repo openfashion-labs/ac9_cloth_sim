@@ -1,21 +1,21 @@
 {
-  "source_sha": "b27ee9c4c4ebc49d215738030c6b0182f15fce11",
-  "run_id": "49752057176",
-  "main_head": "f9da6293c1a6771083a8a0134520b01ca521fb17",
-  "catalog_parent": "aab6e5367c8a3577f5362221f03d2778a993aaf6",
+  "source_sha": "d41cb86721f48f4c160807d65fc18ffba38a128e",
+  "run_id": "52431437544",
+  "main_head": "5e0281df9363a9f6f03ecd22a203b83af08ea71e",
+  "catalog_parent": "a7232cc491426c00ee5b76ab15ffd968378be132",
   "references": {
     "channel": "preview",
     "packages": {
       "full": {
-        "url": "https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/v0.7.0/ac9_cloth_sim-0.7.0-full.zip",
-        "sha256": "24469aa83f3f5e8b4e32ce426d3708235b33bb27adda5d52be266c5ffe70cab0",
-        "bytes": 161363296,
+        "url": "https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/v0.8.0/ac9_cloth_sim-0.8.0-full.zip",
+        "sha256": "81899e499ab4b1ed2734fc98de2199e4f3e59c38522be80c873e1d8a05d7c4f7",
+        "bytes": 161959522,
         "reuse_existing": false
       },
       "main": {
-        "url": "https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/v0.7.0/ac9_cloth_sim-0.7.0.zip",
-        "sha256": "f007863e73eeab75b5c3efd159e47e48425d6b0fd1c027f718fe3aa330b0f62a",
-        "bytes": 3979858,
+        "url": "https://github.com/openfashion-labs/ac9_cloth_sim/releases/download/v0.8.0/ac9_cloth_sim-0.8.0.zip",
+        "sha256": "17e96a28a9ec9f947fe913846f564dca143c617d943ad4493d23c02c0fd76eae",
+        "bytes": 4578795,
         "reuse_existing": false
       },
       "runtime": {
