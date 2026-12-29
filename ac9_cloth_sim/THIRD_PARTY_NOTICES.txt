@@ -21,4 +21,8 @@ Each says at its top what was changed; every change is marked in the file ("sim_
 "aniso_membrane local patch", "AC9 ..."). The add-on's solver loads them in place of Newton's own modules, only on
 the Newton 1.6.0 they were made from (solver/newton_vbd.py, NEWTON_BASE_SHA256). The installed newton is not changed.
 
+The subgroup reductions for HIP used by the packed and small-tile kernels, Apache License 2.0, contributed by ricperry
+and MODIFIED by AC9 (OpenFashion), license text in solver/newton_patch/LICENSE:
+  solver/native_tile_reduce.py
+
 This add-on is not made or endorsed by NVIDIA.
