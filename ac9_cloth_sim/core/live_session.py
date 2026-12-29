@@ -162,7 +162,12 @@ class Session:
         root=self.root.resolve()
         if (root.parent!=getattr(self,'temp_root',Path(tempfile.gettempdir()).resolve()) or not root.name.startswith('ac9_live_session_')
                 or self.root.is_symlink() or self.root.is_junction()):raise ValueError('Unexpected Native session root')
-        if not (root/'owner.json').exists():root.rmdir();return True
-        owner=read(root/'owner.json')
-        if owner!=dict(root=str(root),token=self.token):raise ValueError('Native session owner mismatch')
+        if not getattr(self,'owner_checked',False):
+            if not (root/'owner.json').exists():root.rmdir();return True
+            owner=read(root/'owner.json')
+            if owner!=dict(root=str(root),token=self.token):raise ValueError('Native session owner mismatch')
+            # Checked once. Windows can hold a file of the ended process a moment longer: the deletion then stopped
+            # half way, after owner.json (alphabetical), and every retry refused the folder for having no owner.json,
+            # so the next Simulate said "Preparing" / "stopping..." until Blender was closed.
+            self.owner_checked=True
         shutil.rmtree(root);return True

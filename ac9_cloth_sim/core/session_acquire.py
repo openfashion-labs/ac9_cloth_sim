@@ -21,9 +21,13 @@ class GuardDenied(RuntimeError):
     """A prohibition, never permission to use a different launch path."""
 
 
+CLEANUP_S = 5.0          # an ended session's folder is tried this long; a file still held then stays in the temp folder
+
+
 def dispose(session):
     if session is None:
         return
+    ended = None
     while True:
         try:
             try:
@@ -33,9 +37,14 @@ def dispose(session):
                 if process is not None:
                     process.kill()
                     process.wait()
+            ended = ended or time.monotonic()
             if session.cleanup():return
         except (OSError, ValueError):
             pass  # retain ownership and retry; never abandon a late child
+        if ended is not None and time.monotonic() - ended > CLEANUP_S:
+            # the child is gone, only files are left: they must not hold the next run back
+            mark('native_session_folder_left')
+            return
         time.sleep(.05)
 
 
