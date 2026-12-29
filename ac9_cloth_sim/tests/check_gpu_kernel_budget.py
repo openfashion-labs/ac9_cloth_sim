@@ -53,12 +53,17 @@ VARIANTS = [
     ('native_experimental_packed', 'solve_elasticity_packed', 32),        # module='unique': its own module
     ('native_experimental_small_tiles', 'solve_elasticity_width8', 32),   # the narrow colors (ac9_elasticity_narrow)
     ('native_experimental_sparse_contacts', None, 128),
+    ('native_fused', 'accumulate_contacts', 128),
+    ('native_fused', 'solve_fused_16', 32),
+    ('native_fused', 'solve_fused_8', 32),
 ]
 # every launch in solver/ that passes a block size (file, kernel expression): a new one fails the check until it is
 # looked at and added to VARIANTS (a launch at another size builds another variant of its module)
 KNOWN_LAUNCHES = {
     ('native_experimental_sparse_contacts.py', 'accumulate'),
     ('native_experimental_sparse_contacts.py', 'accumulate_planar'),
+    ('native_fused.py', 'accumulate_contacts'),
+    ('native_fused.py', 'kernel'),                                        # solve_fused_16 / _8
     ('newton_patch/solver_vbd.py', 'solve_elasticity_tile if packed_elasticity is None else packed_elasticity'),
     ('newton_patch/solver_vbd.py', 'ac9_layer_recovery_candidates'),
 }

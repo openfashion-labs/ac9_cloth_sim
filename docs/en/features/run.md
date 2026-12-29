@@ -28,6 +28,8 @@ If you need intermediate frames, turn on **Keep Simulate Frames** **before start
 | **Gravity** | On the same row as Simulate. On | Lets the cloth hang. Turn it off to check only the seams | Also while Simulate runs |
 | **Floor (Z = 0)** | Inside **Settings**. Off | The cloth rests on a floor at height 0 (nothing is added to the scene) | Before you run |
 | **Freeze Garment While Sewing** | Inside **Settings**. On | Holds a sewn garment still until a piece you placed again is sewn on | Before you run |
+| **Solver** | Inside **Settings**. Chebyshev | How the cloth is solved. **Original** runs the usual iterations; **Fewer GPU Steps** makes the same calculation in fewer steps; **Chebyshev** also needs fewer iterations | Before you run |
+| **Iterations** | Inside **Settings**. 10 with Chebyshev, 20 with the others | How many times the cloth is solved in each step. More is stiffer and slower. Each keeps its own number | Before you run |
 
 **When gravity comes on**
 

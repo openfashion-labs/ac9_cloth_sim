@@ -213,6 +213,23 @@ def fixed_fabric(value):
         return {}
 
 
+# Simulate's solver (Settings > Solver): its identifiers are saved in the .blend. ORIGINAL runs every launch and the full
+# count, FUSED the same sums in fewer launches (solver/native_fused.py), CHEBYSHEV fewer iterations, each carried further.
+# Each kind of iteration has a count of its own, so that switching there and back loses neither.
+SOLVERS = ('ORIGINAL', 'FUSED', 'CHEBYSHEV')
+SOLVER_DEFAULT = 'CHEBYSHEV'
+ITERATIONS = 20
+ITERATIONS_CHEBYSHEV = 10
+
+
+def solver_config(st):
+    """The settings' solver as a Native 3 config: every key said, so that a kept solver goes back too."""
+    kind = st.get('solver', SOLVER_DEFAULT)
+    if kind == 'CHEBYSHEV':
+        return {'native_fused': True, 'chebyshev': {'iterations': int(st.get('iterations', ITERATIONS_CHEBYSHEV))}}
+    return {'native_fused': kind == 'FUSED', 'chebyshev': False, 'iterations': int(st.get('iterations', ITERATIONS))}
+
+
 def resolve(value, panel=None, environ=None):
     """The full settings of a job: DEFAULTS < the named set < the old environment variables, then the panel's
     values for the fabric keys left None. panel: an object with physical_fabric, fabric_weight, fabric_bending,
@@ -248,6 +265,10 @@ def resolve(value, panel=None, environ=None):
         out['fast_live'] = True
     elif panel is not None and getattr(panel, 'native_three', False):
         out['native_three'] = True
+        kind = getattr(panel, 'sim_solver', SOLVER_DEFAULT)
+        out['solver'] = kind if kind in SOLVERS else SOLVER_DEFAULT
+        out['iterations'] = int(getattr(panel, 'sim_iterations_chebyshev', ITERATIONS_CHEBYSHEV)
+                                if out['solver'] == 'CHEBYSHEV' else getattr(panel, 'sim_iterations', ITERATIONS))
     out['name'] = name
     out['from_env'] = sorted(env)
     return out

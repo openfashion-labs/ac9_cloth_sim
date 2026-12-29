@@ -11,6 +11,8 @@
 # edge-face contacts; the Native batched run (fewer graph captures and buffer writes, no bound placement before
 # each color); diagnostic counters of the planar truncation; the soft pins (self.ac9_pin_index / _target /
 # _stiffness, unset or zero-length = off).
+# 2026-12-27: Native 3's iteration runs in fewer launches (self.ac9_fused, solver/native_fused.py; unset or None =
+# off).
 
 from __future__ import annotations
 
@@ -2338,6 +2340,8 @@ class SolverVBD(SolverBase, CouplingInterface):
                 self._refresh_body_particle_contact_state(contacts, refresh=True)
             self._solve_rigid_body_iteration(state_in, state_out, control, contacts, dt)
             self._solve_particle_iteration(state_in, state_out, contacts, dt, iter_num)
+        if getattr(self, 'ac9_fused', None) is not None:
+            self.ac9_fused.finish(state_in, state_out)      # the copy each iteration made
 
         # Snapshot solved rigid contact state for next-frame warm-start.
         self._snapshot_rigid_contact_history(contacts)
@@ -3235,6 +3239,14 @@ class SolverVBD(SolverBase, CouplingInterface):
                 self._sc_mode_this_step == _Frequency.ITERATIONS and (iter_num + 1) % self._sc_freq_this_step == 0
             ):
                 self._collision_detection_penetration_free(state_in)
+
+        ac9_fused = getattr(self, 'ac9_fused', None)
+        if ac9_fused is not None:
+            if iter_num == 0:
+                ac9_fused.begin()
+            ac9_fused.iteration(state_in, contacts, dt, body_q_for_particles, body_q_prev_for_particles,
+                                body_qd_for_particles, iter_num)
+            return
 
         # Zero out forces and hessians
         self.particle_forces.zero_()

@@ -22,7 +22,10 @@ def warm(model, solver, pipe):
     solver.ac9_elasticity_narrow = solve_elasticity_width8
     solver.ac9_self_contact_queue = SparseContacts(solver)
     solver.ac9_self_contact_queue.enable_planar = True
-    for width in (16, 8):
+    from native_fused import FusedPasses
+    # the merged passes, and the separate ones that a garment with dependent points (Merge Fold) still runs
+    fused = FusedPasses(solver)
+    for width, solver.ac9_fused in ((16, None), (8, None), (16, fused), (8, fused)):
         solver.ac9_native_elastic_widths = (width,) * 3
         state, next_state = model.state(), model.state()
         contacts = pipe.contacts()

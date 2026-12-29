@@ -3432,6 +3432,8 @@ def _prepare(context, h=6.0, xinit_from=None, continue_job=None, continue_shown=
             # off (user 2026-11-29: the sewing frames were kept with no switch on)
             keep_ = keep_frames(context)
             cfg['live_keep'] = {'sew': keep_, 'all': keep_}
+        if _native_three and cfg.get('live'):
+            cfg.update(presets.solver_config(cs))       # Settings > Solver and Iterations
         if cfg.get('sew_first'):
             # Freeze Garment While Sewing (user 2026-11-24, DECISIONS cloth-sim-hold-garment-while-sewing-2026-11-24):
             # off, both sides of a stitch pull and the garment rises toward the re-placed piece

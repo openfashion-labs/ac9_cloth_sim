@@ -4117,6 +4117,24 @@ LAYER_RECOVERY = None
 if hasattr(solver, 'ac9_layer_crossings') and cfg.get('layers_coupled', True):
     from layer_patch_runtime import GraphRecovery
     LAYER_RECOVERY = GraphRecovery(globals(), out)
+# cfg 'native_fused' (default on; false = the separate launches, to compare): Native 3's iteration in 13 GPU operations
+# instead of 25, the same sums (solver/native_fused.py). Assigned in every job: a kept solver starts clean
+solver.ac9_fused = None
+if NATIVE_THREE:
+    import native_fused as _NF
+    _nf_why = 'switched off' if not cfg.get('native_fused', True) else _NF.refusal(solver, DIAG is not None)
+    # cfg 'chebyshev' (default on; false = the usual iterations, or a table over native_fused.CHEBYSHEV): fewer
+    # iterations, each carried further. A garment the merged passes refuse runs the usual ones. The count is set in
+    # every job: a kept solver goes back to the usual one
+    solver.iterations = int(cfg.get('iterations', 10))
+    _cheb = _NF.chebyshev_settings(cfg.get('chebyshev', True)) if cfg.get('chebyshev', True) else None
+    if _nf_why is None:
+        if _cheb is not None:
+            solver.iterations = _cheb['iterations']
+        solver.ac9_fused = _NF.FusedPasses(solver, chebyshev=_cheb)
+    log['native_fused'] = {'applied': _nf_why is None, 'reason': _nf_why}
+    if _cheb is not None:
+        log['chebyshev'] = dict(_cheb, applied=_nf_why is None, reason=_nf_why)
 
 _trace('graph_begin')
 if globals().get('_AC9_BUSY_BEGIN') is not None:     # the first capture of a version builds kernels (54 s seen)

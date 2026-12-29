@@ -793,6 +793,20 @@ class AC9ClothSimProps(PropertyGroup):
                                                 "stays still until the piece is sewn on. Pieces placed again and sewn "
                                                 "to each other are not held. Off: the garment is pulled toward the "
                                                 "piece and rises")
+    # how Simulate solves (core/presets.solver_config), read when a run starts; the count of the usual iterations and of
+    # Chebyshev's are kept apart, and the panel shows the one in use
+    sim_solver: EnumProperty(name="Solver", default='CHEBYSHEV', translation_context=CTX,
+        description="How Simulate solves the cloth. Read when a run starts",
+        items=[('ORIGINAL', "Original", "The usual iterations, one calculation after another"),
+               ('FUSED', "Fewer GPU Steps", "The same calculation as Original in fewer steps on the graphics card"),
+               ('CHEBYSHEV', "Chebyshev", "Fewer GPU Steps, and each iteration is carried further, so that fewer are "
+                                          "needed")])
+    sim_iterations: IntProperty(name="Iterations", default=20, min=5, max=100,
+        description="How many times the cloth is solved in each step. More is stiffer and slower. Read when a run "
+                    "starts. Default: 20")
+    sim_iterations_chebyshev: IntProperty(name="Iterations", default=10, min=4, max=50,
+        description="How many times the cloth is solved in each step with Chebyshev. More is stiffer and slower. Read "
+                    "when a run starts. Default: 10")
     live_gravity: BoolProperty(name="Gravity", default=True,
                                description="Simulate pulls the cloth down by gravity (can be switched while it runs)")
     # the stroke brush in Live / Local Sim (Ctrl+Shift+drag, user 2026-11-02, DECISIONS cloth-sim-live-stroke-2026-11-02):

@@ -256,6 +256,11 @@ def draw_run(layout, context, status=True):
     col.enabled = run is None
     col.prop(p, "floor", text="Floor (Z = 0)")
     col.prop(p, "hold_while_sewing")
+    # how Simulate solves: read at its start, as the two above; the Experimental solver has its own
+    col = body.column(align=True)
+    col.enabled = run is None and not p.accurate_research
+    col.prop(p, "sim_solver")
+    col.prop(p, "sim_iterations_chebyshev" if p.sim_solver == 'CHEBYSHEV' else "sim_iterations")
     # the stroke brush (Ctrl+Shift+drag while Simulate runs, user 2026-11-02): set once before a run; what it is and
     # its keys said above its two fields
     body.label(text_ctxt=CTX, text="Smoothing Brush (Ctrl+Shift+Drag)")
