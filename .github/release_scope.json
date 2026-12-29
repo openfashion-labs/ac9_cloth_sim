@@ -10,9 +10,7 @@
   ],
   "publication": {
     "asset_publication_approved": true,
-    "ready": false,
-    "remaining": [
-      "production_install_update_check"
-    ]
+    "ready": true,
+    "remaining": []
   }
 }
